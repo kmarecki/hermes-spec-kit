@@ -13,7 +13,7 @@ The close copies its timeline into `change-record.md`, then `archive_feature` mo
 ## When it is kept
 
 `history:` in `specs/git-conventions.md` — `always` · `large` (default: size L only) · `never`;
-not set → from the rigor (`rigor.md`: lean never · standard large · strict always);
+not set → from the rigor (`rigor.md`: mvp never · standard large · regulated always);
 `**History**: on | off` in spec.md overrides it for one feature. The phase card says which
 applies. **On**: every phase appends an entry before its commit (`history_guard` enforces).
 **Off**: no entries; the close builds the change record's timeline from the branch's git log

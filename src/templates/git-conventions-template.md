@@ -14,7 +14,7 @@ feature_prefix: feat          # e.g. feat/011-user-auth
 bugfix_prefix: bug            # e.g. bug/011-login-crash
 reopen_suffix: -bugfixing     # e.g. feat/011-user-auth-bugfixing
 branch_source: main           # source branch for reopen (main, master, develop)
-blocked_branches: main, master   # rigor lean + trunk: none (commits on main allowed)
+blocked_branches: main, master   # rigor mvp + trunk: none (commits on main allowed)
 ```
 
 ### Generated branch patterns
@@ -61,14 +61,14 @@ use the default.
 # adr_index: docs/adr/README.md # the ADR list to update; default: README.md / index.md in adr_dir
 agents_file: AGENTS.md          # the agent context file kept current at close (also CLAUDE.md if it restates it)
 merge_checklist: specs/merge-checklist.md
-# rigor: standard             # lean | standard | strict — set by the constitution (Level 0); absent = standard (spec-kit/references/rigor.md)
+# rigor: standard             # mvp | standard | regulated — set by the constitution (Level 0); absent = standard; lean / strict are read as mvp / regulated (spec-kit/references/rigor.md)
 # history: large              # always | large | never — keep specs/<feature>/history.md; absent → process level P3 only (rigor.md); spec.md `**History**: on|off` overrides
 # design_dir: docs/design       # living module design docs (design-doc-template.md); ABSENT → plan.md's Current Design is the only design, nothing else is created
 # epics_dir: specs/epics        # epics as specs/epics/NNN-name/{epic,plan,features,review}.md (NNN = tracker epic id, e.g. ADO); ABSENT → every feature is its own epic
 # epics_index: on               # on | off — keep [epics_dir]/README.md, the roadmap table (one row per epic), maintained by spec-kit-epic
 # changelog: CHANGELOG.md       # Keep-a-Changelog file the close adds an Unreleased line to; ABSENT → no changelog step
 # runbooks_dir: docs/runbooks   # operational docs the close checks for statements the diff made wrong; ABSENT → skipped
-# compliance: none            # none | baseline — baseline: per-feature security level, [SEC] tasks, security scans, human approver for high (spec-kit/references/compliance.md)
+# compliance: none            # none | baseline — rigor regulated always means baseline; baseline: per-feature security level, [SEC] tasks, security scans, human approver for high (spec-kit/references/compliance.md)
 ```
 
 The commented keys are written by the constitution's scale question (small: none · platform: adr /

@@ -89,13 +89,14 @@ _REVIEW_LABEL_RE = re.compile(r"^## Round \d+\b[^\n]*\breview:([\w.-]+)", re.M)
 _HISTORY_ENTRY_RE = re.compile(r"^## \[?([0-9T:\-+.Z]+)\]? *\| *(.*)$", re.M)
 _SIZE_RE = re.compile(r"^\*\*Size\*\*:\s*\[?([SML])\b", re.M)
 _HISTORY_RE = re.compile(r"^\*\*History\*\*:\s*\[?(on|off)\b", re.M | re.I)
-_RIGOR_RE = re.compile(r"^\*\*Rigor\*\*:\s*\[?(lean|standard|strict)\b", re.M | re.I)
+_RIGOR_RE = re.compile(r"^\*\*Rigor\*\*:\s*\[?(mvp|standard|regulated|lean|strict)\b", re.M | re.I)
 _TEST_AFTER_RE = re.compile(r"^>?\s*\*\*TDD\*\*:\s*(test-after|Bypassed)", re.M | re.I)
 _APPROVED_BY_RE = re.compile(r"^\*\*Approved-by\*\*:\s*(?!\[|pending\b)\S", re.M | re.I)
 _ORACLE_RE = re.compile(r"\boutput:|\bci:|\buser\b|\bprobe:", re.I)
-RIGOR_LEVELS = ("lean", "standard", "strict")
+RIGOR_LEVELS = ("mvp", "standard", "regulated")
+RIGOR_ALIASES = {"lean": "mvp", "strict": "regulated"}   # the names before the profiles; still read
 # references/rigor.md: size × rigor → process level (P1 light · P2 normal · P3 full)
-PROCESS_LEVEL = {"S": {"lean": 1, "standard": 1, "strict": 2}, "M": {"lean": 1, "standard": 2, "strict": 3}, "L": {"lean": 2, "standard": 3, "strict": 3}}
+PROCESS_LEVEL = {"S": {"mvp": 1, "standard": 1, "regulated": 2}, "M": {"mvp": 1, "standard": 2, "regulated": 3}, "L": {"mvp": 2, "standard": 3, "regulated": 3}}
 REVIEW_LINE_CAP = {1: 30, 2: 80, 3: 150}
 ARCHIVE_WARN_BYTES = 40_000
 _EPIC_RE = re.compile(r"^\*\*Epic\*\*:\s*\[?([A-Za-z0-9][\w.-]*)", re.M)
@@ -196,15 +197,37 @@ def _adr_dir():
     return None
 
 
+def _rigor_name(value):
+    """mvp | standard | regulated from a written value; `lean` / `strict` are read as aliases.
+    None when the value is neither."""
+    v = (value or "").strip().lower()
+    v = RIGOR_ALIASES.get(v, v)
+    return v if v in RIGOR_LEVELS else None
+
+
+def _project_rigor():
+    """The project's rigor from git-conventions.md `rigor:`; absent or unknown → standard."""
+    return _rigor_name(_conventions().get("rigor")) or "standard"
+
+
 def _rigor(fd):
     """The feature's rigor (references/rigor.md): spec.md `**Rigor**:` override, else the project's
     `rigor:` (git-conventions.md), else standard. Returns (level, source)."""
     f = fd / "spec.md"
     m = _RIGOR_RE.search(f.read_text(errors="replace")) if f.exists() else None
     if m:
-        return m.group(1).lower(), "spec override"
-    level = (_conventions().get("rigor") or "standard").lower()
-    return (level if level in RIGOR_LEVELS else "standard"), "project" if _conventions().get("rigor") else "default"
+        return _rigor_name(m.group(1)), "spec override"
+    return _project_rigor(), "project" if _conventions().get("rigor") else "default"
+
+
+def _compliance(fd=None):
+    """`baseline` or `none`. `compliance:` in git-conventions.md; rigor regulated — the project's,
+    or the feature's own `**Rigor**:` — always carries baseline (references/rigor.md)."""
+    if (_conventions().get("compliance") or "none").lower() == "baseline":
+        return "baseline"
+    if _project_rigor() == "regulated" or (fd is not None and _rigor(fd)[0] == "regulated"):
+        return "baseline"
+    return "none"
 
 
 def _process(fd):
@@ -445,7 +468,7 @@ def _acceptance_round(fd):
 
 def _acceptance_problem(fd):
     """Why acceptance does not open the gate; None when it does or the spec has no ACs.
-    Rigor lean without acceptance.md: the final self-check carries the oracle (references/rigor.md)."""
+    Process level P1 without acceptance.md: the final self-check carries the oracle (references/rigor.md)."""
     if not _parse_acs(fd):
         return None
     ar = _acceptance_round(fd)
@@ -474,9 +497,9 @@ def _review_run():
 
 
 def _security_of(fd):
-    """`compliance: baseline` → the spec's `**Security**:` level (none|low|medium|high), or
+    """Compliance baseline (the key, or rigor regulated) → the spec's `**Security**:` level (none|low|medium|high), or
     "missing" when the line is absent. None when the project keeps no compliance profile."""
-    if (_conventions().get("compliance") or "none").lower() != "baseline":
+    if _compliance(fd) != "baseline":
         return None
     f = fd / "spec.md"
     m = _SECURITY_RE.search(f.read_text(errors="replace")) if f.exists() else None
@@ -485,9 +508,9 @@ def _security_of(fd):
 
 def _approval_required(fd):
     """Why the latest final-review round must name a human approver (references/rigor.md:
-    rigor strict + size L; references/compliance.md: **Security**: high); None when no rule applies."""
-    if _rigor(fd)[0] == "strict" and (_parse_size(fd) or "M") == "L":
-        return "rigor strict + size L"
+    rigor regulated + size L; references/compliance.md: **Security**: high); None when no rule applies."""
+    if _rigor(fd)[0] == "regulated" and (_parse_size(fd) or "M") == "L":
+        return "rigor regulated + size L"
     if _security_of(fd) == "high":
         return "**Security**: high"
     return None
@@ -777,6 +800,8 @@ def project_status() -> str:
         "version": 3,
         "epics_dir": conv.get("epics_dir"),
         "design_dir": conv.get("design_dir"),
+        "rigor": _project_rigor(),
+        "compliance": _compliance(),
         "hints": hints,
         "constitution": "present" if (SPECS_DIR / "constitution.md").exists() else "absent",
         "git_conventions": "present" if (SPECS_DIR / "git-conventions.md").exists() else "absent",
@@ -1167,7 +1192,7 @@ def lint_artifacts(feature: str) -> str:
             if not m or (_task_mark(m) or " ") not in "xX":
                 continue
             tid = m.group("id")
-            if "[SEAM]" in line and rigor != "lean" and not any(e.startswith(f"{tid}-probe") for e in evidence):
+            if "[SEAM]" in line and rigor != "mvp" and not any(e.startswith(f"{tid}-probe") for e in evidence):
                 findings.append({"file": "tasks.md", "severity": "warning", "msg": f"{tid} [SEAM] marked done without evidence/{tid}-probe-*.txt"})
             if "[TEST]" in line and not test_after and not any("-red" in e for e in evidence) \
                     and (process == 3 or (process == 2 and "[AC-" in line) or "[SEC]" in line):
@@ -1283,12 +1308,16 @@ def lint_artifacts(feature: str) -> str:
         if rr and not re.search(r"\bci:\S", rtext[rr[-1].start():]):
             findings.append({"file": FINAL_REVIEW, "severity": "warning", "msg": f"review_run: {_review_run()} but the latest round cites no ci:<run> — CI evidence first, local runs only for what CI did not run (review full procedure, CI RUN)"})
     spec_rigor = _RIGOR_RE.search((fd / "spec.md").read_text(errors="replace")) if (fd / "spec.md").exists() else None
-    project_rigor = (conv.get("rigor") or "standard").lower()
-    if spec_rigor and project_rigor in RIGOR_LEVELS and RIGOR_LEVELS.index(spec_rigor.group(1).lower()) < RIGOR_LEVELS.index(project_rigor) \
+    project_rigor = _project_rigor()
+    if conv.get("rigor") and _rigor_name(conv["rigor"]) is None:
+        findings.append({"file": "specs/git-conventions.md", "severity": "warning", "msg": f"rigor: {conv['rigor']} is not mvp | standard | regulated — read as standard"})
+    if project_rigor == "regulated" and (conv.get("compliance") or "").lower() == "none":
+        findings.append({"file": "specs/git-conventions.md", "severity": "warning", "msg": "rigor: regulated always carries compliance: baseline — 'compliance: none' is ignored; delete the line or lower the rigor (references/rigor.md)"})
+    if spec_rigor and RIGOR_LEVELS.index(_rigor_name(spec_rigor.group(1))) < RIGOR_LEVELS.index(project_rigor) \
             and "rigor" not in ((fd / "decisions.md").read_text(errors="replace").lower() if (fd / "decisions.md").exists() else ""):
         findings.append({"file": "spec.md", "severity": "warning", "msg": f"**Rigor**: {spec_rigor.group(1)} lowers the project's {project_rigor} — record the ruling in decisions.md (references/rigor.md)"})
-    if conv.get("blocked_branches", "").lower() == "none" and project_rigor != "lean":
-        findings.append({"file": "specs/git-conventions.md", "severity": "warning", "msg": f"blocked_branches: none (trunk) is for rigor lean — the project is {project_rigor}"})
+    if conv.get("blocked_branches", "").lower() == "none" and project_rigor != "mvp":
+        findings.append({"file": "specs/git-conventions.md", "severity": "warning", "msg": f"blocked_branches: none (trunk) is for rigor mvp — the project is {project_rigor}"})
     security = _security_of(fd)
     if security == "missing" and (fd / "spec.md").exists():
         findings.append({"file": "spec.md", "severity": "warning", "msg": "compliance: baseline but no '**Security**: none | low | medium | high' header line (references/compliance.md §1)"})
@@ -1488,7 +1517,7 @@ def diff_scan(feature: str, base: str = None) -> str:
     _, head = _git("rev-parse", "HEAD")
     trunk = mb == head.strip() or _conventions().get("blocked_branches", "").lower() == "none"
     if trunk:
-        # On the base itself (rigor lean, trunk) merge-base..HEAD is empty. Scan from the
+        # On the base itself (rigor mvp, trunk) merge-base..HEAD is empty. Scan from the
         # feature's first commit: its spec commit, else the last close of any feature, else HEAD~1.
         start = None
         for pattern in (f"spec(phase-1-3): {feature}", f"spec(phase-1): {feature}"):

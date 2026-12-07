@@ -567,7 +567,7 @@ async def test_acceptance(s, root):
 
 
 async def test_rigor(s, root):
-    print("\n═══ rigor: lean / standard / strict ═══")
+    print("\n═══ rigor: lean / standard / strict (old names still read) ═══")
     write(root, "r1", "spec.md", "# Spec\n\n**Size**: L — x\n\n- **AC-001** (FR-001) Given a, When b, Then c — Verify: unit\n")
     d = await call(s, "get_feature_state", {"feature": "r1"})
     check("no rigor key → standard (default), L = P3 → history on",
@@ -576,7 +576,7 @@ async def test_rigor(s, root):
     conv = Path(root) / "specs/git-conventions.md"
     conv.write_text("rigor: lean\nblocked_branches: none\n")
     d = await call(s, "get_feature_state", {"feature": "r1"})
-    check("rigor lean + L = P2 → history off", d["state"]["rigor"]["level"] == "lean" and not d["state"]["history"]["on"] and d["state"]["process"] == "P2")
+    check("rigor lean + L = P2 → history off", d["state"]["rigor"]["level"] == "mvp" and not d["state"]["history"]["on"] and d["state"]["process"] == "P2")
     write(root, "r1", "spec.md", "# Spec\n\n**Size**: M — x\n\n- **AC-001** (FR-001) Given a, When b, Then c — Verify: unit\n")
     write(root, "r1", "plan.md", "# Plan\n")
     write(root, "r1", "tasks.md", "# Tasks\n> **TDD**: test-after (Principle 1 C)\n- [x] T001 [TEST] [AC-001] check — tests/a.py\n- [x] T002 [SEAM] call api — src/a.py\n")
@@ -606,7 +606,7 @@ async def test_rigor(s, root):
     check("strict: ACs without acceptance.md → gate stays closed", "acceptance" in d.get("error", "").lower(), json.dumps(d))
     write(root, "r2", "spec.md", "# Spec\n\n**Size**: S — x\n**Rigor**: lean\n")
     d = await call(s, "lint_artifacts", {"feature": "r2"})
-    check("spec lowers the rigor without a ruling → warning", any("lowers the project's strict" in f["msg"] for f in d["findings"]))
+    check("spec lowers the rigor without a ruling → warning", any("lowers the project's regulated" in f["msg"] for f in d["findings"]))
     write(root, "r2", "decisions.md", "# Decisions\n- D-1 ruling: rigor lean for this spike — \"fine\" (owner)\n")
     d = await call(s, "lint_artifacts", {"feature": "r2"})
     check("  with a ruling in decisions.md → quiet", not any("lowers" in f["msg"] for f in d["findings"]))
@@ -645,7 +645,7 @@ async def test_rigor_gates(s, root):
     write(root, "t2", "history.md", "# Process History\n")
     write(root, "t2", "review-final.md", FINAL.format(n=1, v="READY", c=head) + "**Approved-by**: [<human> — quoted]\n")
     d = await call(s, "advance_phase", {"feature": "t2", "from_phase": 5})
-    check("strict + L, placeholder approver → close blocked", "Approved-by" in d.get("error", "") and "strict + size L" in d.get("error", ""), json.dumps(d))
+    check("strict + L, placeholder approver → close blocked", "Approved-by" in d.get("error", "") and "regulated + size L" in d.get("error", ""), json.dumps(d))
     write(root, "t2", "review-final.md", FINAL.format(n=1, v="READY", c=head) + '**Approved-by**: K. Owner — "approved"\n')
     d = await call(s, "advance_phase", {"feature": "t2", "from_phase": 5})
     check("  named human → gate opens", d.get("success"), json.dumps(d))
@@ -799,6 +799,37 @@ async def test_compliance(s, root):
     check("  named human approver → gate opens", d.get("success"), json.dumps(d))
 
 
+async def test_profile_names(s, root):
+    print("\n═══ profiles: mvp / standard / regulated (lean, strict = aliases) ═══")
+    conv = Path(root) / "specs/git-conventions.md"
+    write(root, "n1", "spec.md", "# Spec\n\n**Size**: M — x\n")
+    for key, want, proc in (("mvp", "mvp", "P1"), ("lean", "mvp", "P1"), ("standard", "standard", "P2"), ("regulated", "regulated", "P3"), ("strict", "regulated", "P3")):
+        conv.write_text(f"rigor: {key}\n")
+        d = await call(s, "get_feature_state", {"feature": "n1"})
+        check(f"rigor: {key} → {want}, M = {proc}", d["state"]["rigor"]["level"] == want and d["state"]["process"] == proc and f"rigor: {want} (project)" in d["phase_card"], json.dumps(d["state"]["rigor"]))
+    conv.write_text("rigor: standard\n")
+    write(root, "n1", "spec.md", "# Spec\n\n**Size**: M — x\n**Rigor**: strict\n")
+    d = await call(s, "get_feature_state", {"feature": "n1"})
+    check("spec **Rigor**: strict → regulated (spec override)", d["state"]["rigor"] == {"level": "regulated", "source": "spec override"}, json.dumps(d["state"]["rigor"]))
+    write(root, "n1", "spec.md", "# Spec\n\n**Size**: M — x\n**Rigor**: mvp\n")
+    d = await call(s, "get_feature_state", {"feature": "n1"})
+    check("spec **Rigor**: mvp parses", d["state"]["rigor"]["level"] == "mvp")
+    d = await call(s, "lint_artifacts", {"feature": "n1"})
+    check("  and lowering standard → mvp without a ruling warns", any("lowers the project's standard" in f["msg"] for f in d["findings"]))
+    # C2: regulated forces compliance: baseline
+    write(root, "n2", "spec.md", "# Spec\n\n**Size**: S — x\n")
+    d = await call(s, "lint_artifacts", {"feature": "n2"})
+    check("standard, no compliance key → no Security warning", not any("**Security**" in f["msg"] for f in d["findings"]))
+    conv.write_text("rigor: regulated\n")
+    d = await call(s, "lint_artifacts", {"feature": "n2"})
+    check("regulated without a compliance key → baseline is forced (Security line asked)", any("'**Security**:" in f["msg"] for f in d["findings"]), json.dumps(d["findings"]))
+    d = await call(s, "project_status")
+    check("project_status reports rigor regulated + compliance baseline (forced)", d.get("rigor") == "regulated" and d.get("compliance") == "baseline", json.dumps(d))
+    conv.write_text("rigor: regulated\ncompliance: none\n")
+    d = await call(s, "lint_artifacts", {"feature": "n2"})
+    check("regulated + compliance: none → still baseline, and a warning names the conflict", any("'**Security**:" in f["msg"] for f in d["findings"]) and any("regulated" in f["msg"] and "compliance: none" in f["msg"] for f in d["findings"]), json.dumps(d["findings"]))
+
+
 async def run_in_tmp(test_fn):
     root = tempfile.mkdtemp(prefix="spec-kit-test-")
     try:
@@ -818,7 +849,8 @@ async def main():
     print("═" * 55)
     for t in [test_derivation, test_advance_validation, test_close_and_reopen, test_update_artifact,
               test_project_tools, test_next_id_and_lint, test_timestamp_and_history_guard,
-              test_size_final_review_adr_and_diff_scan, test_epics_and_design, test_acceptance, test_rigor, test_rigor_gates, test_cross_agent, test_process_levels, test_context_and_archive, test_compliance]:
+              test_size_final_review_adr_and_diff_scan, test_epics_and_design, test_acceptance, test_rigor, test_rigor_gates, test_cross_agent, test_process_levels, test_context_and_archive, test_compliance,
+              test_profile_names]:
         try:
             await run_in_tmp(t)
         except Exception as e:

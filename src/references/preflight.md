@@ -7,7 +7,7 @@ in context; open `spec-kit/references/skills/<skill>.md` only for the step you a
 ```
 1. BRANCH   git rev-parse --abbrev-ref HEAD ∈ blocked_branches (git-conventions.md)
             → BLOCK "feature branch required: git checkout -b {feature_prefix}/NNN-name"
-            `blocked_branches: none` (rigor lean, trunk) → commits on main are allowed
+            `blocked_branches: none` (rigor mvp, trunk) → commits on main are allowed
 2. MODE     specs/[feature]/bugs.md has Status: open | in-progress
             → bugfix mode: code only through 'bugfix [feature]' (plan → tasks → implement)
 3. LOG BEFORE FIX   the user reports a bug with no BUG-NNN entry

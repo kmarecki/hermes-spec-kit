@@ -31,7 +31,7 @@ its own misunderstanding. Every gate needs an **oracle** the agent did not autho
 | `final-<check>.txt` — diff scan, build, test, lint, format | every final review |
 
 The history entry's `Evidence:` field (history on) or the commit body (history off) names these files. `lint_artifacts` warns about a done `[TEST]`
-task without a RED file (P3; P2 for `[AC-###]` tests) and a done `[SEAM]` without a probe (rigor standard / strict).
+task without a RED file (P3; P2 for `[AC-###]` tests) and a done `[SEAM]` without a probe (rigor standard / regulated).
 
 ## Acceptance criteria are always documented
 
@@ -60,7 +60,7 @@ when a round labelled `review:<agent>` names an implementing agent.
 
 | Gate | Minimum evidence |
 |------|------------------|
-| Implement phase commit | `output:` RED + GREEN of the phase (test-after: GREEN); probe per seam (lean: recommended) |
+| Implement phase commit | `output:` RED + GREEN of the phase (test-after: GREEN); probe per seam (mvp: recommended) |
 | Acceptance round | `acceptance.md` round with Result + Commit; `output:`; frozen tests unchanged |
 | Bug `claimed` | `output:` of the reproducing test green; `probe:` per seam touched |
 | Bug `verified` | `Verified-by:` oracle |

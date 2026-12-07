@@ -8,7 +8,7 @@ Complete Overwrite). Bugfix mode → load tasks, bugs, the plan's rounds; append
 
 ## TDD question
 Decided by the constitution, not asked per feature (`spec-kit/references/rigor.md`): Principle 1
-A / B or rigor strict → TDD active · Principle 1 C → header `> **TDD**: test-after (Principle 1 C)`.
+A / B or rigor regulated → TDD active · Principle 1 C → header `> **TDD**: test-after (Principle 1 C)`.
 Only when the constitution has no Principle 1: ASK "Generate test tasks (TDD) or skip tests?";
 skip → `> **TDD**: Bypassed by user request` (the final review notes the weaker guarantee).
 

@@ -389,7 +389,7 @@ cd spec-kit-mcp-server && python3 test_workflow.py && python3 test_skills.py
 ### Skill shape (one screen + full procedure)
 
 Each `src/skills/<skill>.md` is a one-screen checklist (≤ 60 lines, validated by
-`test_skills.py`; the whole skill set stays under ~55k tokens): phase, persona, purpose, before-writing checks, steps, done-when
+`test_skills.py`; the whole skill set stays under ~86k tokens, 350 KB): phase, persona, purpose, before-writing checks, steps, done-when
 gates, next. The complete procedure lives in `src/references/skills/<skill>.md`
 and is read on demand. Edit both when behaviour changes; the checklist is what
 the agent holds in context across a long phase, the reference is the detail.

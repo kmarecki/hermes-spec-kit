@@ -1,22 +1,27 @@
-# Rigor — lean / standard / strict (per project)
+# Rigor — mvp / standard / regulated (per project)
 
-`ceremony = rigor (project) × size (feature, sizing.md)`. `rigor:` in `specs/git-conventions.md`,
-set by the constitution (Level 0); absent → `standard` (the workflow as before). A spec may raise
-it (`**Rigor**: strict`); lowering it needs a quoted ruling in `decisions.md`.
+`ceremony = rigor (project) × size (feature, sizing.md)`, plus the gates a feature's own content
+fires: a `[SEAM]` task → a probe; with `compliance: baseline` the `**Security**:` level
+(compliance.md). `rigor:` in `specs/git-conventions.md`, set by the constitution (Level 0); absent →
+`standard`. A spec may raise it (`**Rigor**: regulated`); lowering it needs a quoted ruling in
+`decisions.md`. `lean` and `strict` in older files read as `mvp` and `regulated`. `regulated`
+always carries `compliance: baseline`.
 
 ## Level 0 — context (constitution, asked first, both modes)
 
 | Who / stakes | Rigor | Doc scale | Compliance |
 |---|---|---|---|
-| hobby · learning · experiment | **lean** | small | none |
-| indie / solo product | **lean** (standard once it has paying users) | small | none · baseline with personal data |
+| hobby · learning · experiment | **mvp** | small | none |
+| indie / solo product · a product before launch (lifecycle prototype) | **mvp** — `graduation:` in the constitution says what moves it to standard (paying users, production data) | small; the MVP may be one light epic | none · baseline with personal data |
 | startup / small team (2–5) | **standard** | small or platform | baseline with personal data |
-| established product / platform (6+, several deployables) | **standard** or **strict** | platform | baseline |
-| regulated / safety-critical (trait) | **strict** — forced | platform | baseline |
+| established product / platform (6+, several deployables) | **standard** | platform | baseline |
+| regulated / safety-critical / audited changes (trait) | **regulated** — forced | platform | baseline — forced |
 
-## Principle defaults — purpose matrix → rigor → traits (the stricter wins; lean may relax the matrix)
+A rigor change applies to features specified after it; a spec may pin its own.
 
-| Principle | lean | standard | strict |
+## Principle defaults — purpose matrix → rigor → traits (the stricter wins; mvp may relax the matrix)
+
+| Principle | mvp | standard | regulated |
 |---|---|---|---|
 | 1 Testing | C (libraries: B) | matrix | A |
 | 2 Linting | C — framework defaults | matrix | A |
@@ -26,45 +31,67 @@ it (`**Rigor**: strict`); lowering it needs a quoted ruling in `decisions.md`.
 | 9 Code review | C | matrix | A |
 | others | matrix | matrix | stricter of matrix and A |
 
-## Process level — P1 light · P2 normal · P3 full (`ceremony = rigor × size`)
+## Process level — P1 light · P2 normal · P3 full (`rigor × size`)
 
-| Size | lean | standard | strict |
+| Size | mvp | standard | regulated |
 |---|---|---|---|
 | S | P1 | P1 | P2 |
 | M | P1 | P2 | P3 |
 | L | P2 | P3 | P3 |
 
-Phase card `process: P2`; compliance adds security evidence on top.
+Phase card `process: P2`; compliance adds security evidence on top. How spec, plan and tasks are
+committed follows the size alone (sizing.md).
 
 | Practice | P1 | P2 | P3 |
 |---|---|---|---|
-| Branch | lean: trunk (`blocked_branches: none`, Principle 5 = A) · else feature branch | feature branch | feature branch + PR |
-| spec / plan / tasks | S shapes (sizing.md), auto-chained, one `spec(phase-1-3)` commit | template, one commit per phase | template (+ compliance rows), per phase |
-| TDD | from Principle 1 (lean: never asked; C → test-after) | from Principle 1 | RED/GREEN every phase |
+| Branch | mvp: trunk (`blocked_branches: none`, Principle 5 = A) · else feature branch | feature branch | feature branch + PR |
+| TDD | from Principle 1 (mvp: never asked; C → test-after) | from Principle 1 | RED/GREEN every phase |
 | RED evidence file | none — `<phase>-green.txt` (or `ci:`) | `<phase>-red.txt` only for a phase with an `[AC-###]` test or a `[SEAM]` | `<phase>-red.txt` + `-green.txt` per phase |
-| Probe per `[SEAM]` | lean: recommended · else required | required | required |
+| Probe per `[SEAM]` | mvp: recommended · else required; a seam fixture names its probe file | required | required |
 | Commits | implementation in ONE commit; lint once before it | per phase; lint + history guard at phase end | per phase; lint before every commit |
-| Pre-implement review | skip | lite | full |
-| Devil's advocate | pre-implement: optional · final: **required** — the same reviewer, inline | pre-implement: **required** · final: optional | both **required**, by a **different agent** (the other agent, else a separate sub-agent) · objections never capped at any level |
-| Acceptance | one recorded run **or** the user's quoted "works" in the final round | acceptance loop | loop + `ci:<id>` |
-| Re-runs | one run, or cite CI | bugfix rounds re-run what the fix touched; the final review cites CI (`review_run`) | final review cites CI on the final commit; local only what CI did not run |
-| Final review | self-check round ≤ 30 lines: checklist + diff scan, one line per section, the floor's oracle quoted | exceptions only, ≤ 80 lines; round N+1 records the delta | ≤ 150 lines; the other agent; strict L: named human `**Approved-by**:` |
+| Pre-implement review | skip — Security medium / high: lite | lite | full |
+| Devil's advocate | pre-implement: optional · final: **required**, inline by the reviewer | pre-implement: **required** · final: optional | both **required**, by a **different agent** (the other agent, else a separate sub-agent) · objections never capped at any level |
+| Acceptance | one recorded run **or** the user's quoted "works" in the final round | by `acceptance_run` | by `acceptance_run`, + `ci:<id>` |
+| Final review | ≤ 30 lines: checklist + diff scan, one line per section, the floor's oracle quoted | exceptions only, ≤ 80 lines; round N+1 records the delta | ≤ 150 lines; regulated L: named human `**Approved-by**:` |
 | Close | short `close.md`, change record optional, AGENTS.md patch, ADR only if obvious; health = the server's | close + change record; health = the server's | `summarize` (full gap table) + change record |
 | `history.md` (when `history:` is not set) | off | off — timeline from git at close | on |
 | Cold at close (`archive_feature`) | history, verified bugs, earlier rounds → `*-archive.md` (forensics only) | same | same; lint warns at 40 KB live |
-| Engineering guidelines | lean: one line · else MUSTs → merge-checklist P-items | MUSTs → P-items | + architecture tests |
+| Engineering guidelines | mvp: one line · else MUSTs → merge-checklist P-items | MUSTs → P-items | + architecture tests |
 
 Lint warns past the line caps and at 40 KB per live file; `next_id` reads the archives.
+
+## Keys the constitution writes per rigor
+
+In `specs/merge-checklist.md` unless marked *(gc)* = `specs/git-conventions.md`. An absent key keeps
+the behaviour in the **Absent** column, so an existing project changes only when it adds the key.
+
+| Key — what it decides | Absent | mvp | standard | regulated |
+|---|---|---|---|---|
+| `acceptance_run` — when the acceptance round runs | `before-review`: the accept loop, then the final review | `after-review`: final review → one fix batch → ONE round on the final code commit (read from CI when `review_run: ci`) | `after-review` | `after-review` |
+| `review_max_rounds` — final-review rounds before a human decides; round 2+ is the delta; non-blocking findings are offered as "defer" first | unlimited | 1 | 2 | 2 — at the cap with a CRITICAL / HIGH open, a named human decides |
+| `final_review` — who runs the final review | P1 self-check · P2 the other agent or a fresh-context sub-agent · P3 the other agent | `fresh` | `fresh` | `other-agent`; the round header names the model |
+| `premerge_findings` — where a final-review finding is tracked before the first merge | `bugs`: a BUG entry and the bugfix chain | `tasks`: a `BF-###` task + a row in the round's findings table (fix commit, verified by) | `tasks` | `tasks` |
+| `test_freeze` — the guard on `[AC-###]` tests after RED | `hash` | `off` | `diff`: the reviewer reads their diff since RED | `hash`, whitespace ignored |
+| `demo_checkpoint` — a `[DEMO]` task ends the first implement phase; assumptions marked `Confirm at: demo` are confirmed in bulk | `off` | `ui` | `ui` | `ui` |
+| `lanes` — name → paths → commands; a commit re-runs and stales only the lanes it touches | one lane: any code commit stales every run | unset | set when detected | set |
+| `trigger_paths` — security / seam / ui / migration globs the diff scan checks against what the spec declared | no check | unset | unset | set; a mismatch blocks |
+| `sync_before_review` *(gc)* — implement ends by taking in the base branch; drift is not a bug | `none` | `merge` | `merge` | `merge` |
+| `ci_before_pr` *(gc)* — the pipeline passes on the branch before the PR is opened | `optional` | `optional` | `required` when CI exists | `required` |
+| `evidence_images` — screenshots in git | `commit` | `external` | `external` | `commit`, only what a manual AC cites |
+
+Specs and docs never stale a run; a green `ci:<id>` on unchanged code is cited, not repeated
+(`review_run`). `bugs.md` stays the place for user-reported bugs, acceptance failures and everything
+after the first merge, whatever `premerge_findings` says.
 
 ## Floor — never below, at any rigor
 
 A spec exists · something **not written by the agent** shows it works (test output, `ci:`, or the
 user's quoted words — P1 without `acceptance.md`: named in the final round, lint checks for it) ·
 the diff scan (secrets, conflict markers) runs — on trunk it scans from the feature's spec commit ·
-the close patches AGENTS.md. Strict + size L: `**Approved-by**:` a named human (gate).
+the close patches AGENTS.md. Regulated + size L: `**Approved-by**:` a named human (gate).
 
 ## Test-after (Principle 1 = C, or TDD bypassed)
 
 tasks.md header `> **TDD**: test-after (Principle 1 C)`; implement writes code, then the tests
 for the phase's ACs and regressions; `evidence/<phase>-green.txt` only, no RED file;
-`acceptance_freeze` after GREEN. Lint does not ask for RED files.
+`acceptance_freeze` after GREEN (unless `test_freeze: off`). Lint does not ask for RED files.
