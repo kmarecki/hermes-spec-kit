@@ -317,6 +317,35 @@ specs/006-multi-layered-visualizer/
 
 All existing specs are compatible with Hermes Agent skills.
 
+## Moving a project to the profiles (mvp / standard / regulated)
+
+Nothing has to change on the day of the upgrade: `rigor: lean` and `rigor: strict` are read as
+`mvp` and `regulated`, and every new key is optional — a project without it behaves as before.
+Three things do change without a key:
+
+- `rigor: strict` (now `regulated`) always means `compliance: baseline`. Specs without a
+  `**Security**:` line get a lint warning; add `none | low | medium | high — reason`.
+- Sizes S **and** M commit spec + plan + tasks once (`spec(phase-1-3)`); only L commits per phase.
+- A done `[SEAM]` task that names a fixture file is asked (lint warning; regulated: error) to
+  name the probe file the fixture was built from.
+
+To adopt the rest, run `spec-kit constitution` on the existing project. It reads
+`project_status`: how many of the 12 principles the constitution answers, whether `rigor:` is
+set, and which profile keys are unset — and offers an amendment that asks only those. Existing
+text is never rewritten; a constitution that predates the principles keeps its own rules and
+gains the missing sections. Then confirm the proposed keys (one table):
+
+| Where | Keys |
+|---|---|
+| `specs/git-conventions.md` | `rigor: mvp \| standard \| regulated` · `sync_before_review` · `ci_before_pr` |
+| `specs/merge-checklist.md` | `acceptance_run` · `review_max_rounds` · `final_review` · `premerge_findings` · `test_freeze` · `demo_checkpoint` · `evidence_images` · `regen` · `lanes` · `trigger_paths` |
+
+Features already in flight: a key applies from the next phase gate. Switching
+`acceptance_run` to `after-review` mid-feature only changes the order of the remaining steps;
+existing acceptance and review rounds stay valid. An existing `acceptance-freeze.json` keeps its
+byte hashes; files frozen after `test_freeze` is written use the whitespace-insensitive hash.
+`decisions.md` files without the `Confirm at` column are not linted for it.
+
 ## Rollback Plan
 
 If migration doesn't work:

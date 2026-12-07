@@ -70,9 +70,14 @@ The system has three operational layers plus an optional MCP state layer:
    append, insert, or targeted patch. This is enforced at every phase.
 5. **Phase 6 is mandatory** — a feature is not complete until Close/Summarize is
    done. This prevents feature accretion and ensures traceability.
-6. **Ceremony follows size** — S / M / L (`references/sizing.md`) make the workflow and the
-   artifacts progressively leaner (S = a bugfix or small enhancement: a few-line spec with 1–2
-   ACs, one commit for spec+plan+tasks, no pre-implement review). Evidence never shrinks:
+6. **Ceremony follows rigor × size, risk fires its own gates** — the project's rigor (`mvp` /
+   `standard` / `regulated`, `references/rigor.md`; `lean` / `strict` are aliases) and the
+   feature's size S / M / L (`references/sizing.md`) give the process level P1–P3; S and M commit
+   spec+plan+tasks once. Risk is not a size: a `[SEAM]` fires a probe, a `**Security**:` level
+   (`compliance: baseline`, always on at `regulated`) fires its own evidence and review. The
+   optional profile keys (`KEY_SPECS` in server.py, the table in rigor.md) each keep the previous
+   behaviour when absent — add a key the same way: parse in `_keys()`, absent = before, a test for
+   absent and present, a commented line in the template. Evidence never shrinks:
    RED/GREEN files, probes per seam, the acceptance round documenting every AC, the oracle
    rule, the final review, the change record.
 7. **Scale is opt-in** — `adr_dir`, `design_dir`, `epics_dir` in git-conventions.md decide
@@ -88,7 +93,7 @@ The system has three operational layers plus an optional MCP state layer:
 
 | Mode | When | Trigger | Phase Sequence | User Involvement |
 |------|------|---------|---------------|-----------------|
-| **Specify** (default) | New feature, low uncertainty | "Create a spec for..." | Constitution → Specify (asks Size S/M/L; ACs with ids + verify level) → [Clarify] → Plan → Tasks → [Review] → Implement → Accept loop (auto) → Test → Final review → Close | Manual — user says "plan", "implement", etc.; size S auto-chains specify → plan → tasks |
+| **Specify** (default) | New feature, low uncertainty | "Create a spec for..." | Constitution → Specify (asks Size S/M/L; ACs with ids + verify level) → [Clarify] → Plan → Tasks → [Review] → Implement → Accept loop (auto) → Test → Final review → Close | Manual — user says "plan", "implement", etc.; sizes S and M chain specify → plan → tasks; `acceptance_run: after-review` puts the final review before one acceptance round |
 | **Bugfix** | Working feature with known bugs | "bugfix [feature]" | Auto-chain: Plan → Tasks → Implement → Test → Final review → Close | Minimal — inner loop is automatic |
 | **Reopen** | Closed feature needs more work | "reopen [feature]" | Creates bugfix branch from main, preserves original close, routes through bugfix loop | Additive-only edits; must close again |
 
@@ -204,18 +209,18 @@ outside its owning skill context.
 | `get_feature_state` | Derived phase, status, artifacts, task/bug counts + phase card | Phase detection, status queries |
 | `get_next_actions` | Available actions + the ten-line **phase card** | Before any write; after context compaction |
 | `advance_phase` | Validate a transition against the files (writes nothing) | In the phase skill that owns the transition |
-| `project_status` | Constitution/git-conventions present?, feature count, legacy state file? | Workflow bootstrap check |
+| `project_status` | Constitution/git-conventions present?, `constitution_state` (principles n of 12, rigor key, graduation), `profile` (the rigor's keys: template, unset, differs), epics with open follow-ups, hints | Workflow bootstrap check; constitution (amend, Step 7) |
 | `project_set_constitution` | Confirm `specs/constitution.md` exists (stores nothing) | In constitution skill |
 | `list_features` | Every feature's derived phase/status/bug counts | Status queries, diagnostics |
 | `reopen_feature` | Check closed-on-disk, return branch hint (writes nothing) | Reopen flow |
-| `close_feature` | Validate close: close doc with Architecture Decisions, fresh READY final review, no open bugs, verified bugs have Verified-by; lists claimed-unverified | Before the Phase 6 commit |
+| `close_feature` | Validate close: close doc with Architecture Decisions, fresh READY final review inside its cap, no open bugs, verified bugs have Verified-by, `ci_before_pr`; lists claimed-unverified; returns `facts` + `facts_md` | Before the Phase 6 commit |
 | `update_artifact` | Confirm an artifact is on disk (or absent) | After writing an artifact file |
 | `auto_detect_features` | Derived state of every feature; flags a legacy state.json | First-use, diagnostics |
 | `next_id` | Next BUG-NNN / T### / BF-### by scanning the files; next ADR number in the project's ADR dir | Before adding an entry / an ADR |
-| `acceptance_freeze` | Checksum the `[TEST] [AC-###]` test files after their RED run; refuse silent changes | Implement, after each RED sub-phase |
+| `acceptance_freeze` | Checksum the `[TEST] [AC-###]` test files after their RED run; refuse silent changes (`test_freeze`: hash · diff · off) | Implement, after each RED sub-phase |
 | `acceptance_status` | AC → test → result matrix from spec.md, tasks.md and JUnit/TRX files; regressions; frozen changes | Accept mode (each loop round) |
-| `diff_scan` | Mechanical merge-readiness scan of the branch diff (conflicts, secrets, forbidden files, focused tests, TODOs, unplanned files) | Final review (phase 5.5) |
-| `lint_artifacts` | Schema lint of bugs.md / tasks.md / ACs / rounds; probes per [SEAM]; RED files per done [TEST] | Before every commit |
+| `diff_scan` | Mechanical merge-readiness scan of the branch diff (conflicts, secrets, forbidden files, focused tests, TODOs, unplanned files; `behind-base` with `sync_before_review`; `missed-trigger` with `trigger_paths`) | Implement tail; final review (phase 5.5) |
+| `lint_artifacts` | Schema lint of bugs.md / tasks.md / ACs / rounds; probes per [SEAM] and the fixture's probe citation; RED files per done [TEST]; the profile keys' rules (reviewer and model, cap decision, finding rows, `Confirm at`, `[DEMO]`, CI summary, images, epic defaults and follow-ups) | Before every commit |
 | `timestamp` | Real UTC time | Every history entry and evidence file |
 | `history_guard` | Is there a fresh history entry for this phase since the last commit? | Pre-commit guard |
 | `append_history` | Append a fixed-field, time-stamped, word-capped history entry | End of every phase / bugfix / regression / close |

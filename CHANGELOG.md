@@ -8,6 +8,32 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed — profiles `mvp` / `standard` / `regulated`; leanness from defaults, chaining and gates that fire on a trigger
+Design and evidence: `research/lean-profiles-design-2026-12.md`. No skill, artifact or MCP tool was removed.
+- **Names**: `rigor: mvp | standard | regulated`; `lean` and `strict` are read as aliases (also in `**Rigor**:`).
+  `regulated` always carries `compliance: baseline`. Size budget of the skill set raised to 350 KB.
+- **Keys, each optional — absent keeps the previous behaviour** (`references/rigor.md`, templates carry them
+  commented): `acceptance_run` (one acceptance round after the final review), `review_max_rounds` (the cap
+  escalates to a person: `owner_decision`, `**Cap-decision**:`), `final_review` (+ the model in the round header),
+  `premerge_findings: tasks` (findings as `BF-###` tasks with fix commit and Verified by), `test_freeze`
+  (`hash` whitespace-insensitive · `diff` · `off`), `demo_checkpoint` (`[DEMO]` task), `lanes` (staleness by
+  path), `trigger_paths` (`diff_scan` `missed-trigger`), `sync_before_review` + `regen` (implement tail;
+  `diff_scan` `behind-base`), `ci_before_pr`, `evidence_images`.
+- **Without a key**: sizes S and M chain specify → plan → tasks into one commit; with compliance the security
+  row no longer raises the size and a P1 feature with Security medium / high still gets the lite pre-implement
+  review; a `[SEAM]` fixture names its probe (lint); `decisions.md` gains `Confirm at` and only blocking
+  questions are asked at once; a constitution without Principle 1 is asked once, with an offer to amend it.
+- **Close**: `close_feature` returns `facts` / `facts_md` (CI ids, reviewer and model per round, who verified each
+  bug, deferred findings, unconfirmed assumptions) for the `## Facts` block of close.md and the change record.
+- **Epic**: rigor scaling (mvp: E1–E3 in one pass), light epic for an MVP, `**Feature defaults**:`, `## Follow-ups`
+  in features.md, compliance rows; `project_status` lists epics with open follow-ups.
+- **Constitution**: amends a constitution older than the principles instead of halting (`project_status`
+  `constitution_state`, `profile`); writes the profile's keys after one confirmation table; asks greenfield
+  projects once for CI, base branch and merge style; proposes CI keys, lanes and trigger paths from a brownfield
+  repository; records `Graduation:` for mvp.
+- **Server**: `_keys()` parser for both files, `keys` / `pre_implement_review` / `assumptions` / `facts` in the
+  state, the set keys on the phase card (still ten lines); `test_workflow.py` covers every key absent and present.
+
 ### Added — `context.md` per feature; the close makes the folder cold
 - `get_next_actions` generates `specs/<feature>/context.md` (≤ 2 KB, no timestamp: phase-card facts, FR list, AC
   outcomes from the latest acceptance round, open assumptions, "Read next" with open tasks / bugs, the cold files).

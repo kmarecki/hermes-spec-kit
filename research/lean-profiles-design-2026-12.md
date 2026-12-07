@@ -1,7 +1,7 @@
 # Lean profiles — mvp / standard / regulated: design
 
-> **Status:** design, 2026-12-07. Nothing here has been applied. Written against `feat/compliance-baseline`
-> at `a64127a`. Evidence: 27 features of the `oesgpoint` repository read in full (521 logged bugs, 65
+> **Status:** implemented on `feat/lean-profiles` (2026-12-07, steps 1–8 of §9, one commit each; both test
+> files green). The installers have not been run. Designed against `feat/compliance-baseline` at `a64127a`. Evidence: 27 features of the `oesgpoint` repository read in full (521 logged bugs, 65
 > final-review rounds, 77 acceptance rounds), plus that repository's git history.
 
 ## 1. Constraints set by the owner
@@ -178,16 +178,22 @@ Each step is one commit with both test files green and both installers run.
 7. K2, K3, K5–K9: the constitution.
 8. `docs/compliance.md`, `user-guide.md`, `migration.md`, CHANGELOG.
 
-### State of `feat/lean-profiles` (2026-12-07, uncommitted, tests not run)
+### State of `feat/lean-profiles` (2026-12-07)
 
-- `src/references/rigor.md` rewritten: new names with aliases, Level 0 (K1), C2, C3b, and one table
-  of the keys per rigor. The rows "spec / plan / tasks" and "Re-runs" are gone; the acceptance,
-  final-review and devil's-advocate rows now point at their keys.
-- `src/references/sizing.md` rewritten: C3 and C5.
-- `test_skills.py` budget 260 KB → 350 KB; the skill set is at 262 KB after the two rewrites.
-- These two references are ahead of the skills, the templates and the server, which still say
-  `lean` / `strict` and know none of the new keys. Do not run the installers from this branch
-  until steps 1–5 are done.
+Steps 1–8 are committed, one commit per step, `test_workflow.py` and `test_skills.py` green at each.
+The installers were not run from the branch: run `scripts/install.sh`, then
+`scripts/install-claude.sh`, after review — they replace the toolkit every project on this machine uses.
+
+Decisions taken while implementing, where the design left room:
+
+- The review cap counts rounds with a new `Reviewed-commit`; a specs-only owner round does not count.
+- A round past the cap carries `**Cap-decision**: <human> — "<words>"`; lint warns, rigor regulated blocks the close.
+- `lanes` and `trigger_paths` are indented blocks under their key in the merge checklist (`name: globs → command`).
+- `test_freeze` absent keeps the byte hash; the whitespace-insensitive hash starts when the key is written, so
+  existing `acceptance-freeze.json` files stay valid.
+- C9 (fixture cites its probe) has no key: a lint warning at mvp and standard, an error at regulated.
+- The profile's key values live in the server too (`project_status.profile`); `test_skills.py` checks they match `rigor.md`.
+- `## Facts` missing from a close document is a lint warning at rigor regulated only.
 
 ## 10. First consumer: oesgpoint
 

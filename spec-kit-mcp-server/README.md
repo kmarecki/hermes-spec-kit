@@ -77,6 +77,30 @@ Claude Code: restart; tools appear as `mcp__spec-kit__*`.
 | `close.md` (+ `change-record.md`), no open bug | 6 / `closed` |
 | close doc + `bugs.md` with open or in-progress bug | 5 / `reopened` |
 
+## Profile keys
+
+Optional keys in `specs/merge-checklist.md` and `specs/git-conventions.md`, parsed by `_keys()`
+(`KEY_SPECS`, plus the `lanes` and `trigger_paths` blocks). An absent, commented or placeholder key
+reads as the value the server had before the key existed; an unreadable value is a lint warning.
+The state carries them as `keys` (with `set` and `invalid`), the phase card lists the ones written.
+
+| Key | Read by |
+|---|---|
+| `acceptance_run` | `get_next_actions` (review before acceptance), the 5→6 gate's order, the phase card |
+| `review_max_rounds` | `final_review.code_rounds / cap / at_cap`; action `owner_decision`; `**Cap-decision**:` (lint; rigor regulated: the close gate) |
+| `lanes` | staleness of review and acceptance rounds (`stale_lanes`); without it any code commit outside `specs/` stales a round |
+| `premerge_findings` | lint of the review's finding rows against `BF-###` tasks |
+| `test_freeze` | `acceptance_freeze`, `acceptance_status.frozen_changed / changed_since_red`, lint |
+| `final_review`, `evidence_images` | lint of the latest round header and of `evidence/` |
+| `demo_checkpoint` | lint: a `[DEMO]` task, and assumptions still waiting for the demo |
+| `trigger_paths`, `sync_before_review` | `diff_scan`: `missed-trigger`, `behind-base` |
+| `ci_before_pr` | `close_feature` |
+| `regen` | shown on the phase card; the implement tail runs it |
+
+`project_status.profile` returns the values the constitution writes for the project's rigor
+(`PROFILE_TEMPLATE` — the same table as `src/references/rigor.md`; `test_skills.py` checks they
+agree), which of them are unset and which differ. `close_feature` returns `facts` and `facts_md`.
+
 ## Bug tracking
 
 File-based, deliberately. `bugs.md` is the single source of truth; only `spec-kit-test` writes it.

@@ -484,6 +484,36 @@ def test_hermes_paths_resolve():
     check("  a real test-after header does", bool(test_after.search("# T\n> **TDD**: test-after (Principle 1 C)\n")))
 
 
+def test_profile_keys_in_sync():
+    """The server's profile keys, the rigor.md table and the templates name the same keys and values."""
+    print("\n═══ Profile keys: server ↔ rigor.md ↔ templates ═══")
+    src = (REPO / "spec-kit-mcp-server" / "server.py").read_text()
+    ns = {}
+    start, end = src.index("KEY_SPECS = {"), src.index("PRINCIPLE_NAMES = (")
+    exec(src[start:end], {"re": re}, ns)   # plain dict literals — no mcp import needed
+    rigor = (REFERENCES_DIR / "rigor.md").read_text()
+    mc = (TEMPLATES_DIR / "merge-checklist-template.md").read_text()
+    gc = (TEMPLATES_DIR / "git-conventions-template.md").read_text()
+    keys = list(ns["KEY_SPECS"]) + ["lanes", "trigger_paths"]
+    rows = {m.group(1): [c.strip() for c in m.group(0).strip().strip("|").split("|")]
+            for m in re.finditer(r"^\| `([a-z_]+)`[^\n]*$", rigor, re.M)}
+    missing = [k for k in keys if k not in rows]
+    check("every server key has a row in rigor.md's keys table", not missing, f"missing: {missing}")
+    for key in keys:
+        where = ns["KEY_SPECS"].get(key, ("merge-checklist",))[0]
+        tmpl = mc if where == "merge-checklist" else gc
+        check(f"{key}: commented line in the {where} template", f"# {key}:" in tmpl)
+    bad = []
+    for col, name in ((2, "mvp"), (3, "standard"), (4, "regulated")):
+        for key, value in ns["PROFILE_TEMPLATE"][name].items():
+            cell = rows.get(key, [""] * 5)[col]
+            if f"`{value}`" not in cell and not re.match(rf"{re.escape(str(value))}\b", cell):
+                bad.append(f"{name}.{key}: server {value!r}, rigor.md {cell[:40]!r}")
+    check("PROFILE_TEMPLATE values match the rigor.md columns", not bad, "; ".join(bad))
+    check("rigor names: server levels and aliases are the ones rigor.md documents",
+          ns.get("TRIGGER_KINDS") == ("security", "seam", "ui", "migration") and all(n in rigor for n in ("mvp", "standard", "regulated", "`lean`", "`strict`")))
+
+
 def test_claude_edition_parity():
     """Generate the Claude Code edition into a temp dir and compare it with the Hermes sources."""
     import subprocess, tempfile
@@ -548,6 +578,7 @@ def main():
         test_workflow_diagram_phases,
         test_mcp_tool_names_match_server,
         test_hermes_paths_resolve,
+        test_profile_keys_in_sync,
         test_claude_edition_parity,
     ]
 

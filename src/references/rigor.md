@@ -76,6 +76,7 @@ the behaviour in the **Absent** column, so an existing project changes only when
 | `lanes` — name → paths → commands; a commit re-runs and stales only the lanes it touches | one lane: any code commit stales every run | unset | set when detected | set |
 | `trigger_paths` — security / seam / ui / migration globs the diff scan checks against what the spec declared | no check | unset | unset | set; a mismatch blocks |
 | `sync_before_review` *(gc)* — implement ends by taking in the base branch; drift is not a bug | `none` | `merge` | `merge` | `merge` |
+| `regen` — the command that regenerates derived files, run in the implement tail after the sync | none | when the project generates code | same | same |
 | `ci_before_pr` *(gc)* — the pipeline passes on the branch before the PR is opened | `optional` | `optional` | `required` when CI exists | `required` |
 | `evidence_images` — screenshots in git | `commit` | `external` | `external` | `commit`, only what a manual AC cites |
 

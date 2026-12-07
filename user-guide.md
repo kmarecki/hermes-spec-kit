@@ -720,29 +720,59 @@ the ACs by the id in the test name. Failures become bugs, the bugfix chain runs,
 acceptance round repeats — until every automated AC passes, or it stops and asks after 5
 rounds, no progress, a needed spec or frozen-test change, or a run that cannot execute.
 
-### Rigor (lean / standard / strict) — per project
-The constitution's first question (Level 0) asks who the project is for: hobby / indie →
-**lean**, team → **standard**, platform → standard or **strict**, regulated / safety-critical →
-**strict** (forced). It is written as `rigor:` in `specs/git-conventions.md` (absent = standard);
-a spec may raise it with `**Rigor**:`, lowering needs a ruling. `ceremony = rigor × size`:
+### Rigor (mvp / standard / regulated) — per project
+The constitution's first question (Level 0) asks who the project is for: hobby, learning, indie
+or a product before launch → **mvp**; startup or established product → **standard**; regulated,
+safety-critical or audited changes → **regulated** (forced, and always with
+`compliance: baseline`). It is written as `rigor:` in `specs/git-conventions.md` (absent =
+standard); `lean` and `strict` in older files read as `mvp` and `regulated`. A spec may raise it
+with `**Rigor**:`, lowering needs a ruling. An mvp project records what **graduates** it to
+standard; the change applies to features specified after it.
 
-- **lean** — trunk (commits on `main`, `blocked_branches: none`), only 4 principles asked, TDD
-  follows Principle 1 (C → test-after, no RED files), default size S, spec + plan + tasks in one
-  commit and the implementation in one, no acceptance loop, a one-paragraph self-check as the
-  final review, change record optional, no history.md.
-- **standard** — the workflow described in this guide.
-- **strict** — RED/GREEN on every phase, acceptance loop + CI, the final review by another agent,
-  a named human approver for L, change record required, history.md always.
+`ceremony = rigor × size`, plus the gates a feature's own content fires (a seam → a probe; with
+compliance, the security level):
+
+- **mvp** — trunk allowed, only 4 principles asked, TDD follows Principle 1, default size S, one
+  implementation commit, a short final review (one round, then a person decides), no history.md.
+  The MVP may be one light epic whose first row is the walking slice.
+- **standard** — feature branch, per-phase commits, a fresh-context final review (two rounds).
+- **regulated** — RED/GREEN on every phase, the final review by another agent with its model
+  named, a named human for size L and Security high, the CI summary committed, change record at
+  every size, history.md always.
+
+**Profile keys.** The constitution writes a set of keys for the chosen rigor into
+`specs/merge-checklist.md` and `specs/git-conventions.md`, after showing them as one table. Every
+key is optional: a project that does not have it behaves as before.
+
+| Key | What it decides | mvp / standard / regulated |
+|---|---|---|
+| `acceptance_run` | `after-review`: final review → one fix batch → ONE acceptance round on the final code commit | after-review (all) |
+| `review_max_rounds` | review rounds before a person decides; the cap escalates, it never passes a review | 1 / 2 / 2 |
+| `final_review` | `self-check` · `fresh` · `other-agent`; the round header names the model | fresh / fresh / other-agent |
+| `premerge_findings` | `tasks`: a final-review finding is a `BF-###` task and a row in the round, not a bug entry | tasks (all) |
+| `test_freeze` | `hash` (whitespace ignored) · `diff` (the reviewer reads the change) · `off` | off / diff / hash |
+| `demo_checkpoint` | a `[DEMO]` task ends the first implement phase; assumptions marked `Confirm at: demo` are confirmed there | ui (all) |
+| `lanes` | name → paths → commands; a commit re-runs and stales only the lanes it touches; docs never stale a round | — / when detected / set |
+| `trigger_paths` | security / seam / ui / migration paths the diff scan checks against what the spec declared | — / — / set, blocking |
+| `sync_before_review`, `regen` | implement ends by taking in the base branch and regenerating derived files; drift is not a bug | merge (all) |
+| `ci_before_pr` | the pipeline passes on the branch before the PR is opened | optional / required with CI / required |
+| `evidence_images` | screenshots in git, or linked | external / external / commit what a manual AC cites |
+
+**Fewer questions.** Only blocking questions are asked at once (data model, external contract,
+security model, destructive operation, scope nobody asked for). Everything else is taken as the
+recommended option, recorded in `decisions.md` with `Confirm at: demo | final-review`, and
+confirmed in bulk at that checkpoint.
 
 The floor never moves: a spec exists, something not written by the agent shows it works (test
 output, CI, or your quoted words), the diff scan runs, and the close patches AGENTS.md. TDD is
-no longer asked per feature — the tasks phase reads it from the constitution. See
-`references/rigor.md`.
+not asked per feature — the tasks phase reads it from the constitution. See `references/rigor.md`.
 
 ### Size tiers (S / M / L)
-Specify always asks for the tier, with its recommendation first. S trims the templates and
-chains specify → plan → tasks into one commit; M is the default; L adds the full artifact
-set and a required pre-implement review. See `references/sizing.md`.
+The size decides how long the artifacts are and how the framing is committed: S and M chain
+specify → plan → tasks into one commit after you confirm the spec (the chain stops at clarify
+while a marker remains); L commits per phase and gets the full pre-implement review. Risk is not
+a size: with `compliance: baseline` the security level carries it, and a small authorization
+change still gets the lite pre-implement review. See `references/sizing.md`.
 
 ### Security compliance (opt-in, `compliance: baseline`)
 Set `compliance: baseline` in `specs/git-conventions.md`. Specify then asks a **security level**
@@ -912,11 +942,11 @@ The server uses the official [mcp Python SDK](https://pypi.org/project/mcp/) (`F
 | `mcp_spec_kit_get_feature_state` | Derived phase, artifacts, task/bug counts, phase card |
 | `mcp_spec_kit_get_next_actions` | Available actions + the phase card |
 | `mcp_spec_kit_advance_phase` | Validate a transition against the files (writes nothing) |
-| `mcp_spec_kit_project_status` | Constitution present?, feature count, legacy state file? |
+| `mcp_spec_kit_project_status` | Constitution present? and what it answers (principles, rigor), the rigor's profile keys and which are unset, epics with open follow-ups, hints |
 | `mcp_spec_kit_project_set_constitution` | Confirm `specs/constitution.md` exists |
 | `mcp_spec_kit_list_features` | Every feature's derived state |
 | `mcp_spec_kit_reopen_feature` | Check the feature is closed; return the branch hint |
-| `mcp_spec_kit_close_feature` | Validate the close (no open bugs, verified bugs have Verified-by) |
+| `mcp_spec_kit_close_feature` | Validate the close (no open bugs, verified bugs have Verified-by, review fresh and inside its cap, `ci_before_pr`) and return the `## Facts` block |
 | `mcp_spec_kit_update_artifact` | Confirm an artifact is on disk |
 | `mcp_spec_kit_auto_detect_features` | Derived state of all features |
 | `mcp_spec_kit_next_id` | Next BUG / T / BF id |
