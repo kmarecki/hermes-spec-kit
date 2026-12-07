@@ -9,8 +9,17 @@ Complete Overwrite). Bugfix mode → load tasks, bugs, the plan's rounds; append
 ## TDD question
 Decided by the constitution, not asked per feature (`spec-kit/references/rigor.md`): Principle 1
 A / B or rigor regulated → TDD active · Principle 1 C → header `> **TDD**: test-after (Principle 1 C)`.
-Only when the constitution has no Principle 1: ASK "Generate test tasks (TDD) or skip tests?";
-skip → `> **TDD**: Bypassed by user request` (the final review notes the weaker guarantee).
+Only when the constitution has no Principle 1 (a constitution older than the principles): ASK
+"Generate test tasks (TDD) or skip tests?"; skip → `> **TDD**: Bypassed by user request` (the
+final review notes the weaker guarantee). Then offer, once: "Record this as Principle 1 in the
+constitution (an amendment, PATCH version) so features stop asking?" — yes → `spec-kit-constitution`
+amends only that principle; no → a `decisions.md` ruling, and the next feature asks again.
+
+## Demo task (`demo_checkpoint`, merge-checklist)
+`ui` — the feature has a `component`, `e2e` or `manual` AC, or touches a `trigger_paths` ui path ·
+`always` — every feature · `off` / absent — none. Phase 1 is then the thinnest slice the user can
+see running, and its last task is `T### [DEMO] Show <what> running to the user — <entry path>`.
+Tasks whose shape depends on an assumption marked `Confirm at: demo` come after it.
 
 ## Layout
 - S: one flat list, `[TEST]` tasks first, then code. M/L: Setup/Foundational → one phase per

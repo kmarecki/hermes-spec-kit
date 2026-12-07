@@ -11,8 +11,16 @@ Phase N (Setup → Foundational → stories → Polish; S: the one flat list is 
               then mcp_spec_kit_acceptance_freeze(feature)   # SHA of every [AC-###] test file
 ═══ SEAMS ═══ for each [SEAM] task: read-only probe of the real system/data FIRST
               → evidence/<TASK>-probe-<seam>.txt (command + result); the fixture has the SAME
-              shape (columns, rows per key, types). A hand-built fixture without a probe is how
-              a fix passes green and fails in production. All sizes.
+              shape (columns, rows per key, types) and NAMES its probe file — "_probe":
+              "specs/<feature>/evidence/<TASK>-probe-<seam>.txt" in the fixture, a comment line,
+              or "(probe:evidence/…)" on the task line. A hand-built fixture without a probe is
+              how a fix passes green and fails in production. Fixtures hold no personal,
+              production or licensed data: reduce the probe's rows to invented values of the
+              same shape. All sizes.
+═══ DEMO ═══  a [DEMO] task (demo_checkpoint) closes the first phase: run the app, walk the slice
+              with the user, read out the decisions.md assumptions marked "Confirm at: demo" and
+              record their answers in one exchange. The first walk of the running app finds what
+              green tests do not; later phases build on a confirmed slice.
 ═══ GREEN ═══ for each code task: the simplest code that passes (hardcode now, refactor in
               Polish). Then run ONLY this phase's tests (tee → evidence/<phase>-green.txt);
               run the build — TypeScript MUST compile (Vitest/Jest swallow type errors).

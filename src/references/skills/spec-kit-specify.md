@@ -29,8 +29,18 @@ ASK "Size for [feature]?"  1. <RECOMMENDED> (Recommended) — <signals>   2./3. 
   (Claude Code: AskUserQuestion, recommended option first)
 WRITE **Size**: <answer> — <reason>   RECORD the ruling in decisions.md (quote); unattended → assumption
 ```
-Size S after the user confirms the spec: run `spec-kit-plan` (short) and `spec-kit-tasks` (flat),
-ONE commit `spec(phase-1-3): [feature] spec, plan, tasks`.
+Size S and M, after the user confirms the spec: run `spec-kit-plan` (S: short) and `spec-kit-tasks`
+(S: flat) without a prompt, ONE commit `spec(phase-1-3): [feature] spec, plan, tasks`. While a
+`[NEEDS CLARIFICATION]` marker remains the chain stops at `spec-kit-clarify` and resumes after it.
+The pre-implement review stays its own step after the commit. L: one commit per phase.
+
+## Questions — blocking or confirmed later
+Ask now only a question whose wrong answer is expensive to undo: the data model, an external
+contract, the security model, a destructive operation, scope the description did not ask for.
+Every other open point is taken as the recommended option and recorded in `decisions.md` as an
+`assumption` with `Confirm at: demo` (anything the user can see in the running slice) or
+`final-review` (the rest) — confirmed in bulk at that checkpoint, not one prompt at a time. Never
+ask about process logistics (branch names, commit granularity, which file) — the conventions answer those.
 
 ## MCP, then commit
 `mcp_spec_kit_update_artifact(spec.md)` · `mcp_spec_kit_advance_phase(from_phase=1)` (returns the

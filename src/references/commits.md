@@ -1,6 +1,6 @@
 # Commits
 
-Process level P1 (`rigor.md`): spec + plan + tasks in one commit `spec(phase-1-3)`, the implementation in one `feat: [feature] - [summary]`, on `main` when `blocked_branches: none`. Otherwise every phase ends in ONE commit, preceded by its `history.md` entry when history is on for the
+Size S and M (`sizing.md`): spec + plan + tasks in one commit `spec(phase-1-3)`. Process level P1 (`rigor.md`): the implementation in one `feat: [feature] - [summary]`, on `main` when `blocked_branches: none`. Otherwise every phase ends in ONE commit, preceded by its `history.md` entry when history is on for the
 feature (`history-tracking.md`: default size L only). Project overrides: `specs/git-conventions.md`.
 
 ## Per-skill messages
@@ -8,7 +8,7 @@ feature (`history-tracking.md`: default size L only). Project overrides: `specs/
 | Skill | Scope | Message |
 |-------|-------|---------|
 | constitution | `specs/constitution.md` | `spec(phase-0): constitution for [PROJECT]` |
-| specify | `spec.md`, `decisions.md`, `history.md` | `spec(phase-1): [feature] spec` — size S: `spec(phase-1-3): [feature] spec, plan, tasks` |
+| specify | `spec.md`, `decisions.md`, `history.md` | size L: `spec(phase-1): [feature] spec` — size S / M: `spec(phase-1-3): [feature] spec, plan, tasks` |
 | clarify | `clarify.md`, `spec.md` | `spec(phase-1.5): [feature] clarifications` |
 | plan | plan artifacts | `spec(phase-2): [feature] plan` · bugfix: `spec(phase-2): [feature] bugfix plan (BUG-NNN, …)` |
 | tasks | `tasks.md` | `spec(phase-3): [feature] tasks` · bugfix: `spec(phase-3): [feature] bugfix tasks (BUG-NNN, …)` |

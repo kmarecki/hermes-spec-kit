@@ -21,11 +21,15 @@ in context; open `spec-kit/references/skills/<skill>.md` only for the step you a
             a CLOSED feature's folder never. Code outside Implement → BLOCK
             history ON for this feature (phase card; history-tracking.md) and history.md missing
             → create it (spec-kit/templates/history-template.md)
-6. ASSUMPTIONS      at every ASK / WAIT with no human answer: record an `assumption` in
-            decisions.md (question, taken, alternative) — never an invented "ruling"; a human
-            answer → `ruling` quoting them. Only questions the USER would want to decide (scope,
-            behaviour, user-visible trade-offs) go here; a design choice inside the plan's remit
-            is plan.md content, not an assumption.
+6. QUESTIONS        BLOCKING — ask now, WAIT: the data model · an external contract · the security
+            model · a destructive operation · scope nobody asked for · deferring a HIGH or
+            security objection of a devil's advocate. EVERYTHING ELSE the user would want to
+            decide (behaviour, user-visible trade-offs): take the recommended option, record an
+            `assumption` in decisions.md (question, taken, alternative, `Confirm at: demo |
+            final-review`) and go on — it is confirmed in bulk at the [DEMO] task or in the final
+            review's owner round. No human at an ASK → an `assumption`, never an invented
+            "ruling"; a human answer → `ruling` quoting them. Process logistics are never asked;
+            a design choice inside the plan's remit is plan.md content, not an assumption.
 ```
 
 ## Commit procedure (every skill that writes artifacts)

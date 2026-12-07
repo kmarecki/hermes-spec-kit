@@ -27,7 +27,7 @@ metadata:
 3. Constitution gates (advisory) — violations justified in Complexity Tracking.
 4. **External Seams** table — every DB function, HTTP contract, message, file format the feature touches (implement probes each). **Acceptance Test Strategy** — per AC: level, harness, test file, needs, result source (`spec-kit/references/acceptance.md`). The Security & Privacy rows of the spec get a design answer here (where the check lives). Deployed-env ACs → settled here, ONE PR (`acceptance.md` §2). `**Security**: high` (`compliance: baseline`) → `## Threat Model` per new boundary crossing (`spec-kit/references/compliance.md` §3); open residual risk → ASK its owner, ruling in `decisions.md`.
 5. `research.md`: decision → rationale → alternatives, per real technology choice only.
-6. Questions the user would want to decide → ASK; no human → `decisions.md` assumption. Design choices within the plan's remit stay in plan.md.
+6. Blocking questions (preflight 6: data model, external contract, security model, destructive operation, invented scope) → ASK now; other questions the user would want to decide → `decisions.md` assumption with `Confirm at: demo | final-review`. Design choices within the plan's remit stay in plan.md. A schema / data migration → a rollback line.
 7. Bugfix mode: per open bug, root cause → ONE dated round under `## Rounds (ADR log)` (Context / Decision / Consequences / Plan Ref) → set `Plan Ref` in `bugs.md`. Never edit earlier rounds or `## Current Design`.
 
 ## Done when
@@ -36,4 +36,4 @@ metadata:
 - [ ] history.md entry, then commit (`spec-kit/references/preflight.md` procedure): `spec(phase-2): [feature] plan` (bugfix: `… bugfix plan (BUG-NNN, …)`).
 
 ## Next
-`spec-kit-tasks` (bugfix mode and size S: automatically).
+`spec-kit-tasks` (bugfix mode and size S / M: automatically, same commit).

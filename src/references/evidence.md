@@ -22,7 +22,7 @@ its own misunderstanding. Every gate needs an **oracle** the agent did not autho
 
 | File | When |
 |------|------|
-| `<TASK>-probe-<seam>.txt` — read-only probe before a `[SEAM]` fixture | every `[SEAM]` task |
+| `<TASK>-probe-<seam>.txt` — read-only probe before a `[SEAM]` fixture; the fixture names this file (lint) and holds no personal, production or licensed data | every `[SEAM]` task |
 | `<phase>-red.txt` — the phase's `[TEST]` tasks failing for the right reason | P3: every phase · P2: a phase with an `[AC-###]` test or a `[SEAM]` · P1 / test-after: none (`rigor.md`) |
 | `<phase>-green.txt` — the phase's tests passing | every implement phase |
 | `<TASK>-characterisation.txt` — legacy code pinned before change | when it applies |

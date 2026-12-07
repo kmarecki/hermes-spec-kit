@@ -39,7 +39,7 @@ style: conventional-commits    # conventional-commits | custom
 | Operation | Message |
 |-----------|---------|
 | Constitution | `spec(phase-0): constitution for {PROJECT}` |
-| Spec + plan + tasks (size S) | `spec(phase-1-3): {feature} spec, plan, tasks` |
+| Spec + plan + tasks (size S / M) | `spec(phase-1-3): {feature} spec, plan, tasks` |
 | Implement phase | `feat: {feature} Phase {N} - {Phase Name}` |
 | Regression umbrella | `fix: {feature} BF-REGRESSION-001 - fix regressions` |
 | Bugfix (per task) | `fix: {feature} BF-{###} - description` |

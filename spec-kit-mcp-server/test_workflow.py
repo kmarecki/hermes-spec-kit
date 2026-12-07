@@ -1055,6 +1055,119 @@ async def test_tail_findings_and_sync(s, root):
     check("  after the merge → quiet", not any(f["check"] == "behind-base" for f in d["findings"]) and d["behind_base"] == 0)
 
 
+async def test_framing_review_by_risk_and_chain(s, root):
+    print("\n═══ C3b: the pre-implement review follows the risk · C5: S and M are chained ═══")
+    conv = Path(root) / "specs/git-conventions.md"
+    spec = lambda size, sec="": f"# Spec\n\n**Size**: {size} — x\n" + (f"**Security**: {sec} — x\n" if sec else "")
+    pre = lambda d: d["state"]["pre_implement_review"]
+    conv.write_text("rigor: mvp\ncompliance: baseline\n")
+    write(root, "b1", "spec.md", spec("M", "low")); write(root, "b1", "plan.md", "# Plan\n")
+    d = await call(s, "get_feature_state", {"feature": "b1"})
+    check("mvp + M = P1, Security low → no pre-implement review", pre(d) == "skip" and d["state"]["process"] == "P1", json.dumps(pre(d)))
+    check("  phase 3 card: S / M chained into one spec(phase-1-3) commit", "spec(phase-1-3)" in d["phase_card"] and "pre-implement review: skip" in d["phase_card"], d["phase_card"])
+    for sec in ("medium", "high"):
+        write(root, "b1", "spec.md", spec("M", sec))
+        d = await call(s, "get_feature_state", {"feature": "b1"})
+        check(f"P1 + Security {sec} → lite review with its devil's advocate", pre(d) == "lite" and f"pre-implement review: lite (Security {sec})" in d["phase_card"], d["phase_card"])
+    conv.write_text("rigor: mvp\n")
+    write(root, "b1", "spec.md", spec("M"))
+    d = await call(s, "get_feature_state", {"feature": "b1"})
+    check("P1 without compliance → skip, as before", pre(d) == "skip")
+    conv.write_text("rigor: standard\n")
+    d = await call(s, "get_feature_state", {"feature": "b1"})
+    check("standard + M = P2 → lite", pre(d) == "lite")
+    write(root, "b1", "spec.md", spec("L"))
+    d = await call(s, "get_feature_state", {"feature": "b1"})
+    check("standard + L = P3 → full; L commits per phase", pre(d) == "full" and "spec(phase-1-3)" not in d["phase_card"] and "spec(phase-3)" in d["phase_card"], d["phase_card"])
+
+
+async def test_missed_triggers(s, root):
+    print("\n═══ C4: trigger_paths — the diff against what the spec declared ═══")
+    mc = Path(root) / "specs/merge-checklist.md"; conv = Path(root) / "specs/git-conventions.md"
+    conv.write_text("rigor: standard\ncompliance: baseline\n")
+    git(root, "init", "-q", "-b", "main")
+    write(root, "m1", "spec.md", "# Spec\n\n**Size**: M — x\n**Security**: low — x\n\n- **AC-001** (FR-001) Given a, When b, Then c — Verify: unit\n")
+    write(root, "m1", "plan.md", "# Plan\n- src/auth/policy.py · src/clients/erp.py · web/src/page.ts · db/migrations/004.sql\n")
+    write(root, "m1", "tasks.md", "# Tasks\n- [x] T001 [TEST] [AC-001] change — src/auth/policy.py\n")
+    code_commit(root, "README.md", "x\n", "base")
+    git(root, "checkout", "-q", "-b", "feat/m1")
+    for path in ("src/auth/policy.py", "src/clients/erp.py", "web/src/page.ts", "db/migrations/004.sql"):
+        (Path(root) / path).parent.mkdir(parents=True, exist_ok=True); (Path(root) / path).write_text("x\n")
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", "feat: m1")
+    missed = lambda d: {f["trigger"]: f for f in d["findings"] if f["check"] == "missed-trigger"}
+    d = await call(s, "diff_scan", {"feature": "m1", "base": "main"})
+    check("no trigger_paths (today) → no missed-trigger finding", not missed(d))
+    mc.write_text("```\ntrigger_paths:\n  security: src/auth/**\n  seam: src/clients/**\n  ui: web/src/**\n  migration: db/migrations/**\n```\n")
+    d = await call(s, "diff_scan", {"feature": "m1", "base": "main"}); m = missed(d)
+    check("all four mismatches reported, each with its files", set(m) == {"security", "seam", "ui", "migration"} and m["security"]["files"] == ["src/auth/policy.py"] and "Security**: low" in m["security"]["msg"], json.dumps(d["findings"]))
+    check("  standard: warnings — the scan still succeeds", all(f["severity"] == "warning" for f in m.values()) and d["success"])
+    conv.write_text("rigor: regulated\n")
+    d = await call(s, "diff_scan", {"feature": "m1", "base": "main"}); m = missed(d)
+    check("  regulated: blocking", all(f["severity"] == "error" for f in m.values()) and d["success"] is False)
+    write(root, "m1", "spec.md", "# Spec\n\n**Size**: M — x\n**Security**: medium — authz\n\n- **AC-001** (FR-001) Given a, When b, Then c — Verify: unit\n- **AC-002** (FR-001) Given a, When b, Then c — Verify: manual (visual)\n")
+    write(root, "m1", "plan.md", "# Plan\n- src/auth/policy.py · src/clients/erp.py · web/src/page.ts · db/migrations/004.sql\n\nRollback: drop column, script 004-down.sql\n")
+    write(root, "m1", "tasks.md", "# Tasks\n- [x] T001 [TEST] [AC-001] change — src/auth/policy.py\n- [x] T002 [SEAM] erp client — src/clients/erp.py\n")
+    d = await call(s, "diff_scan", {"feature": "m1", "base": "main"})
+    check("declared: Security medium, a [SEAM] task, a manual AC, a rollback line → quiet", not missed(d) and d["success"], json.dumps(d["findings"]))
+
+
+async def test_questions_demo_fixtures(s, root):
+    print("\n═══ C7: Confirm at · C8: demo checkpoint · C9: a fixture cites its probe ═══")
+    mc = Path(root) / "specs/merge-checklist.md"; conv = Path(root) / "specs/git-conventions.md"
+    head8 = "| ID | Date (UTC) | Kind | Phase | Question | Taken | Alternative not taken | Source |\n|---|---|---|---|---|---|---|---|\n"
+    head9 = "| ID | Date (UTC) | Kind | Phase | Question | Taken | Alternative not taken | Source | Confirm at |\n|---|---|---|---|---|---|---|---|---|\n"
+    write(root, "q1", "spec.md", "# Spec\n\n**Size**: M — x\n\n- **AC-001** (FR-001) Given a, When b, Then c — Verify: component\n")
+    write(root, "q1", "plan.md", "# Plan\n")
+    write(root, "q1", "tasks.md", "# Tasks\n**Implemented-by**: claude\n- [x] T001 [TEST] [AC-001] grid — web/src/grid.spec.ts\n- [ ] T002 more — web/src/grid.ts\n")
+    write(root, "q1", "decisions.md", "# Decisions\n\n" + head8 + "| D-001 | 2026-12-07 | assumption | Phase 2 | page size? | 50 | 100 | agent:claude |\n")
+    d = await call(s, "lint_artifacts", {"feature": "q1"}); msgs = " | ".join(f["msg"] for f in d["findings"])
+    check("decisions.md without the column (today) → no Confirm-at lint; no demo lint without the key", "Confirm at" not in msgs and "[DEMO]" not in msgs, msgs)
+    write(root, "q1", "decisions.md", "# Decisions\n\n" + head9 + "| D-001 | 2026-12-07 | assumption | Phase 2 | page size? | 50 | 100 | agent:claude | |\n| D-002 | 2026-12-07 | assumption | Phase 2 | sort order? | name | date | agent:claude | demo |\n| D-003 | 2026-12-07 | ruling | Phase 1 | size? | M | — | user: \"M\" | — |\n")
+    d = await call(s, "lint_artifacts", {"feature": "q1"}); msgs = " | ".join(f["msg"] for f in d["findings"])
+    check("an assumption with an empty Confirm at → warning; demo / a ruling are fine", "D-001" in msgs and "Confirm at" in msgs and "D-002" not in msgs and "D-003" not in msgs, msgs)
+    st = await call(s, "get_feature_state", {"feature": "q1"})
+    check("state lists the assumptions still to confirm, by checkpoint", st["state"]["assumptions"] == {"demo": ["D-002"], "final-review": [], "unset": ["D-001"]}, json.dumps(st["state"].get("assumptions")))
+    mc.write_text("```\ndemo_checkpoint: ui\n```\n")
+    d = await call(s, "lint_artifacts", {"feature": "q1"}); msgs = " | ".join(f["msg"] for f in d["findings"])
+    check("demo_checkpoint: ui + a component AC, no [DEMO] task → warning", "[DEMO]" in msgs, msgs)
+    write(root, "q1", "tasks.md", "# Tasks\n**Implemented-by**: claude\n- [x] T001 [TEST] [AC-001] grid — web/src/grid.spec.ts\n- [x] T002 [DEMO] show the running grid — web/src/grid.ts\n")
+    d = await call(s, "lint_artifacts", {"feature": "q1"}); msgs = " | ".join(f["msg"] for f in d["findings"])
+    check("  [DEMO] done while D-002 still awaits the demo → warning naming it", "T002 [DEMO]" in msgs and "D-002" in msgs, msgs)
+    write(root, "q1", "decisions.md", "# Decisions\n\n" + head9 + "| D-001 | 2026-12-07 | assumption | Phase 2 | page size? | 50 | 100 | agent:claude | final-review |\n| D-002 | 2026-12-07 | assumption | Phase 2 | sort order? | name | date | agent:claude | confirmed 2026-12-08 — user: \"name is right\" |\n")
+    d = await call(s, "lint_artifacts", {"feature": "q1"}); msgs = " | ".join(f["msg"] for f in d["findings"])
+    st = await call(s, "get_feature_state", {"feature": "q1"})
+    check("  confirmed at the demo → quiet; D-001 waits for the final review", "[DEMO]" not in msgs and "Confirm at" not in msgs and st["state"]["assumptions"] == {"demo": [], "final-review": ["D-001"], "unset": []}, msgs + json.dumps(st["state"]["assumptions"]))
+    write(root, "q2", "spec.md", "# Spec\n\n**Size**: S — x\n\n- **AC-001** (FR-001) Given a, When b, Then c — Verify: unit\n")
+    write(root, "q2", "tasks.md", "# Tasks\n- [ ] T001 [TEST] [AC-001] rule — tests/rule.py\n")
+    d = await call(s, "lint_artifacts", {"feature": "q2"})
+    check("demo_checkpoint: ui, no UI-level AC → no [DEMO] asked", not any("[DEMO]" in f["msg"] for f in d["findings"]))
+    mc.write_text("```\ndemo_checkpoint: always\n```\n")
+    d = await call(s, "lint_artifacts", {"feature": "q2"})
+    check("demo_checkpoint: always → asked", any("[DEMO]" in f["msg"] for f in d["findings"]))
+    mc.unlink()
+
+    write(root, "q3", "spec.md", "# Spec\n\n**Size**: M — x\n")
+    write(root, "q3", "tasks.md", "# Tasks\n**Implemented-by**: claude\n- [x] T001 [SEAM] erp fixture — tests/fixtures/erp.json\n- [x] T002 [SEAM] call the api — src/api.py\n")
+    (Path(root) / "specs/q3/evidence").mkdir(); (Path(root) / "specs/q3/evidence/T001-probe-erp.txt").write_text("curl …\n"); (Path(root) / "specs/q3/evidence/T002-probe-api.txt").write_text("curl …\n")
+    (Path(root) / "tests/fixtures").mkdir(parents=True); (Path(root) / "tests/fixtures/erp.json").write_text('{"rows": []}\n')
+    cites = lambda d: [f for f in d["findings"] if "cites no probe" in f["msg"]]
+    d = await call(s, "lint_artifacts", {"feature": "q3"})
+    check("a [SEAM] fixture that names no probe file → warning (standard); a task without a fixture is not asked", len(cites(d)) == 1 and "T001" in cites(d)[0]["msg"] and cites(d)[0]["severity"] == "warning", json.dumps(d["findings"]))
+    conv.write_text("rigor: regulated\n")
+    d = await call(s, "lint_artifacts", {"feature": "q3"})
+    check("  regulated → error", cites(d) and cites(d)[0]["severity"] == "error")
+    (Path(root) / "tests/fixtures/erp.json").write_text('{"_probe": "specs/q3/evidence/T001-probe-erp.txt", "rows": []}\n')
+    d = await call(s, "lint_artifacts", {"feature": "q3"})
+    check("  the fixture names its probe file → quiet", not cites(d), json.dumps(d["findings"]))
+    (Path(root) / "tests/fixtures/erp.json").write_text('{"rows": []}\n')
+    write(root, "q3", "tasks.md", "# Tasks\n**Implemented-by**: claude\n- [x] T001 [SEAM] erp fixture — tests/fixtures/erp.json (probe:evidence/T001-probe-erp.txt)\n")
+    d = await call(s, "lint_artifacts", {"feature": "q3"})
+    check("  or the task line does → quiet", not cites(d))
+    write(root, "q3", "tasks.md", "# Tasks\n**Implemented-by**: claude\n- [x] T001 [SEAM] erp fixture — tests/fixtures/erp.json (probe:evidence/T009-probe-nope.txt)\n")
+    d = await call(s, "lint_artifacts", {"feature": "q3"})
+    check("  a cited probe file that does not exist does not count", len(cites(d)) == 1)
+
+
 async def run_in_tmp(test_fn):
     root = tempfile.mkdtemp(prefix="spec-kit-test-")
     try:
@@ -1076,7 +1189,8 @@ async def main():
               test_project_tools, test_next_id_and_lint, test_timestamp_and_history_guard,
               test_size_final_review_adr_and_diff_scan, test_epics_and_design, test_acceptance, test_rigor, test_rigor_gates, test_cross_agent, test_process_levels, test_context_and_archive, test_compliance,
               test_profile_names, test_keys_parsed,
-              test_tail_acceptance_after_review, test_tail_review_cap, test_tail_lanes, test_tail_findings_and_sync]:
+              test_tail_acceptance_after_review, test_tail_review_cap, test_tail_lanes, test_tail_findings_and_sync,
+              test_framing_review_by_risk_and_chain, test_missed_triggers, test_questions_demo_fixtures]:
         try:
             await run_in_tmp(t)
         except Exception as e:

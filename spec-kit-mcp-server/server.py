@@ -458,6 +458,8 @@ def _parse_results(paths):
     return cases
 
 
+_FIXTURE_RE = re.compile(r"fixture|testdata|golden", re.I)
+_PROBE_NAME_RE = re.compile(r"[\w.-]+-probe-[\w.-]+\.txt")
 _NOT_TEST_EXT = {"txt", "md", "json", "xml", "yml", "yaml", "sh", "ps1", "net", "com", "io", "org", "eu"}
 
 
@@ -673,6 +675,49 @@ def _security_of(fd):
     return m.group(1).lower() if m else "missing"
 
 
+def _pre_review(fd):
+    """The pre-implement review this feature gets (references/rigor.md): by process level — P1
+    skip, P2 lite, P3 full — except that the review follows the risk, not the size: at P1 a
+    **Security**: medium / high feature still gets the lite review with its devil's advocate.
+    Returns (level, why)."""
+    p, sec = _process(fd), _security_of(fd)
+    if p == 1:
+        return ("lite", f"Security {sec}") if sec in ("medium", "high") else ("skip", "P1")
+    return ("lite", "P2") if p == 2 else ("full", "P3")
+
+
+def _decisions(fd):
+    """Rows of the decisions.md table as dicts keyed by the lower-cased header; ([], False) when
+    the file or table is absent. The bool says whether the table has a `Confirm at` column."""
+    f = fd / "decisions.md"
+    if not f.exists():
+        return [], False
+    header, rows = None, []
+    for line in f.read_text(errors="replace").splitlines():
+        if not line.lstrip().startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if header is None and cells and cells[0].lower() == "id":
+            header = [c.lower() for c in cells]
+        elif header and re.match(r"D-\d+", cells[0]):
+            rows.append(dict(zip(header, cells + [""] * (len(header) - len(cells)))))
+    return rows, bool(header and "confirm at" in header)
+
+
+def _assumptions(fd):
+    """Assumptions still waiting for a human, by the checkpoint that confirms them
+    (decisions.md `Confirm at`: demo | final-review; `confirmed …` / `reversed …` = settled)."""
+    out = {"demo": [], "final-review": [], "unset": []}
+    for row in _decisions(fd)[0]:
+        if row.get("kind", "").lower() != "assumption":
+            continue
+        at = row.get("confirm at", "").lower().strip("` ")
+        if at.startswith(("confirmed", "reversed")):
+            continue
+        out["demo" if at.startswith("demo") else "final-review" if at.startswith("final") else "unset"].append(row["id"])
+    return out
+
+
 def _approval_required(fd):
     """Why the latest final-review round must name a human approver (references/rigor.md:
     rigor regulated + size L; references/compliance.md: **Security**: high); None when no rule applies."""
@@ -803,6 +848,9 @@ def _derive(feature):
         "review_run": _review_run(),
         "keys": _keys(),
         "process": f"P{_process(fd)}",
+        "pre_implement_review": _pre_review(fd)[0],
+        "pre_implement_review_why": _pre_review(fd)[1],
+        "assumptions": _assumptions(fd),
         "health": _health(fd, tasks, bugs, _parse_acs(fd)),
         "history": dict(zip(("on", "source"), _history_setting(fd, size))),
         "final_review": _final_review(fd) if phase >= 5 else None,
@@ -841,10 +889,14 @@ def _phase_card(state):
         5: "bugs.md only — log before fix; verified needs an oracle",
         6: "close.md + change-record.md, plan.md Current Design, spec/plan deviation patches, ADRs, AGENTS.md",
     }[phase]
+    chained = state["size"] in ("S", "M")   # references/sizing.md: S and M frame in one commit, L per phase
+    pre = f"pre-implement review: {state['pre_implement_review']}" + (f" ({state['pre_implement_review_why']})" if state["pre_implement_review_why"].startswith("Security") else "")
     gate = {
-        1: "spec.md written → commit spec(phase-1)",
-        2: "plan artifacts written → commit spec(phase-2)",
-        3: "tasks.md written, TDD from the constitution (Principle 1 / rigor) → commit spec(phase-3)",
+        1: "spec.md written and confirmed → plan and tasks follow without a prompt (clarify first while a marker remains) → ONE commit spec(phase-1-3)" if chained
+           else "spec.md written → commit spec(phase-1)",
+        2: "plan artifacts written → tasks follow; ONE commit spec(phase-1-3) with spec and tasks" if chained else "plan artifacts written → commit spec(phase-2)",
+        3: ("tasks.md written, TDD from the constitution (Principle 1 / rigor) → ONE commit spec(phase-1-3) with spec and plan" if chained
+            else "tasks.md written, TDD from the constitution (Principle 1 / rigor) → commit spec(phase-3)") + f" · {pre}",
         4: "phase evidence saved (GREEN; RED by process level, test-after: GREEN only), probes per [SEAM], tasks [X], history entry with Implemented-by → one commit per phase (P1: one); then "
            + ("the tail (sync, regen, changed lanes' checks) and the final review — acceptance runs once, after it" if state["keys"]["acceptance_run"] == "after-review" else "accept"),
         5: f"{state['bugs']['open']} open, {state['bugs']['claimed']} claimed-unverified → verify with user/ci/other-agent or run 'bugfix {f}'; then the final review ({FINAL_REVIEW}) must say READY",
@@ -1419,6 +1471,18 @@ def lint_artifacts(feature: str) -> str:
             tid = m.group("id")
             if "[SEAM]" in line and rigor != "mvp" and not any(e.startswith(f"{tid}-probe") for e in evidence):
                 findings.append({"file": "tasks.md", "severity": "warning", "msg": f"{tid} [SEAM] marked done without evidence/{tid}-probe-*.txt"})
+            if "[SEAM]" in line:
+                fixtures = [t for t in _PATH_TOKEN_RE.findall(line) if _FIXTURE_RE.search(t) and "evidence/" not in t]
+                cited = set(_PROBE_NAME_RE.findall(line))
+                for fx in fixtures:
+                    try:
+                        if Path(fx).is_file() and Path(fx).stat().st_size < 1_000_000:
+                            cited |= set(_PROBE_NAME_RE.findall(Path(fx).read_text(errors="replace")))
+                    except OSError:
+                        pass
+                if fixtures and not any(c in evidence for c in cited):
+                    findings.append({"file": "tasks.md", "severity": "error" if rigor == "regulated" else "warning",
+                                     "msg": f"{tid} [SEAM] fixture {fixtures[0]} cites no probe file — name evidence/{tid}-probe-<seam>.txt on the task line (probe:…) or inside the fixture (references/evidence.md)"})
             if "[TEST]" in line and not test_after and not any("-red" in e for e in evidence) \
                     and (process == 3 or (process == 2 and "[AC-" in line) or "[SEC]" in line):
                 findings.append({"file": "tasks.md", "severity": "warning", "msg": f"{tid} [TEST] marked done but no *-red* file in evidence/ ({'[SEC] at every level, compliance.md §6' if '[SEC]' in line else f'process P{process}, rigor.md'})"})
@@ -1532,6 +1596,21 @@ def lint_artifacts(feature: str) -> str:
         rr = list(_ROUND_RE.finditer(rtext))
         if rr and not re.search(r"\bci:\S", rtext[rr[-1].start():]):
             findings.append({"file": FINAL_REVIEW, "severity": "warning", "msg": f"review_run: {_review_run()} but the latest round cites no ci:<run> — CI evidence first, local runs only for what CI did not run (review full procedure, CI RUN)"})
+    pending = _assumptions(fd)
+    if _decisions(fd)[1] and pending["unset"]:
+        findings.append({"file": "decisions.md", "severity": "warning", "msg": f"assumption(s) {pending['unset']} without 'Confirm at' (demo | final-review) — a blocking question is asked now; everything else names the checkpoint that confirms it (references/preflight.md 6)"})
+    demo = state["keys"]["demo_checkpoint"]
+    if demo != "off" and (fd / "tasks.md").exists() and not any((fd / c).exists() for c in CLOSE_DOCS):
+        ttext = (fd / "tasks.md").read_text(errors="replace")
+        demo_lines = [l for l in ttext.splitlines() if "[DEMO]" in l and _TASK_RE.match(l)]
+        ui_globs = state["keys"]["trigger_paths"].get("ui", [])
+        has_ui = any(a["level"] in ("component", "e2e", "manual") for a in _parse_acs(fd)) or bool(ui_globs and _matching(_PATH_TOKEN_RE.findall(ttext), ui_globs))
+        if not demo_lines and _parse_tasks(ttext) and (demo == "always" or has_ui):
+            findings.append({"file": "tasks.md", "severity": "warning", "msg": f"demo_checkpoint: {demo} but no [DEMO] task — the first implement phase ends by showing the running slice to the user (references/rigor.md)"})
+        for l in demo_lines:
+            m = _TASK_RE.match(l)
+            if (_task_mark(m) or " ") in "xX" and pending["demo"]:
+                findings.append({"file": "tasks.md", "severity": "warning", "msg": f"{m.group('id')} [DEMO] is done but {pending['demo']} still await confirmation at the demo — set their 'Confirm at' to 'confirmed <date> — user: \"<words>\"' or reverse them"})
     fr_state = _final_review(fd)
     if fr_state.get("cap_decision_missing"):
         findings.append({"file": FINAL_REVIEW, "severity": "error" if fr_state["cap_blocks"] else "warning",
@@ -1842,6 +1921,24 @@ def diff_scan(feature: str, base: str = None) -> str:
 
     fd = _feature_dir(feature)
     planned_text = "".join((fd / a).read_text(errors="replace") for a in ("tasks.md", "plan.md", "spec.md") if (fd / a).exists())
+    triggers = _keys()["trigger_paths"]
+    if triggers:
+        # references/rigor.md trigger_paths: what the diff touches against what the spec declared
+        live = [p for st, p in changed if st != "D"]
+        sec = _security_of(fd)
+        tasks_text = (fd / "tasks.md").read_text(errors="replace") if (fd / "tasks.md").exists() else ""
+        declared = {
+            "security": (sec is None or sec in ("medium", "high"), f"but spec.md says **Security**: {sec} — raise the level or have the owner rule on it"),
+            "seam": ("[SEAM]" in tasks_text, "but no task carries [SEAM] — the seam needs a probe"),
+            "ui": (any(a["level"] in ("manual", "e2e") for a in _parse_acs(fd)), "but no AC is verified `manual` or `e2e` — nobody walks the running UI"),
+            "migration": (bool(re.search(r"roll-?\s?back|forward-only|one-way", planned_text, re.I)), "but spec / plan / tasks have no rollback line"),
+        }
+        for kind, globs in triggers.items():
+            hits = _matching(live, globs)
+            ok, why = declared[kind]
+            if hits and not ok:
+                findings.append({"check": "missed-trigger", "trigger": kind, "severity": "error" if _rigor(fd)[0] == "regulated" else "warning",
+                                 "file": None, "files": hits[:20], "msg": f"{len(hits)} changed file(s) under the {kind} paths {why}"})
     unplanned = [p for st, p in changed if st != "D" and p not in planned_text and Path(p).name not in planned_text]
     if unplanned:
         findings.append({"check": "unplanned-change", "severity": "info", "file": None,

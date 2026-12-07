@@ -36,7 +36,10 @@ constitution or CI, pre-existing debt elsewhere, broad stack opinions, taste.
 | Best practice: research current guidance for each major technology / pattern | | ✓ |
 | Bugfix coverage (bugfix mode): every open bug → BF task + verifying test | ✓ | ✓ |
 
-**Devil's advocate** (P1: optional · P2: required, a separate pass by the same reviewer · P3:
+P1 has no pre-implement review — unless the spec says `**Security**: medium` or `high`: then the M
+(lite) column and the devil's advocate below run, whatever the size. The review follows the risk.
+
+**Devil's advocate** (P1: optional — required for Security medium / high · P2: required, a separate pass by the same reviewer · P3:
 required, a different agent — the other agent, else a separate sub-agent, another model when
 available — briefed with the plan and the code, not the review so far):
 1. the strongest case against the plan, and the simplest alternative delivering ~80 % of the value;

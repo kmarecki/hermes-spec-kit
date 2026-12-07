@@ -5,7 +5,9 @@ Opt-in: `compliance: baseline` in `specs/git-conventions.md`; rigor `regulated` 
 
 ## 1. Security level — per feature, asked at specify beside the size
 
-`**Security**: none | low | medium | high — <reason>`. The highest signal wins; the user may raise
+`**Security**: none | low | medium | high — <reason>`. The level — not the size — carries the
+security risk: it adds its gates to a feature of any size, and at P1 a medium / high feature still
+gets the lite pre-implement review. The highest signal wins; the user may raise
 it; lowering it below a signal needs a quoted ruling in `decisions.md`.
 
 | Level | Signals | Adds |
