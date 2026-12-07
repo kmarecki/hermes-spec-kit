@@ -14,7 +14,7 @@ metadata:
 # spec-kit-implement
 
 **Phase**: 4 · **Persona**: disciplined engineer building to spec — no scope creep, no unrequested refactoring; builder, not designer.
-**Purpose**: execute `tasks.md` phase by phase — the phase's tests RED, then code GREEN, then one commit. `BF-###` tasks run the same cycle.
+**Purpose**: execute `tasks.md` phase by phase — the phase's tests RED, then code GREEN, then one commit. `BF-###` tasks run the same cycle — a bug's, or (`premerge_findings: tasks`) a final-review finding's: the whole batch, then one delta round.
 **Full procedure**: `spec-kit/references/skills/spec-kit-implement.md` (bugfix / quickfix, regression umbrella, re-run). **Rules that bind**: `spec-kit/references/evidence.md` (your word is not evidence; RED/GREEN/probe files every tier) · `spec-kit/references/commits.md`.
 
 ## Before writing
@@ -34,11 +34,12 @@ metadata:
 - A question the user would want to decide → `decisions.md` assumption (preflight 6).
 
 ## After all phases
-6. Spec has ACs → route `accept [feature]` (P1: ONE recorded run, no loop — failures → bugs, the user decides; else `spec-kit-test` accept mode — full fast suites + this feature's e2e, failures → bugs → bugfix chain). No ACs → full regression `evidence/regression-<date>.txt` + `ci:<id>`; failures → `BF-REGRESSION-001`.
-7. Build verification. MCP: `mcp_spec_kit_advance_phase(from_phase=4)`.
+6. **Tail** (keys on the phase card; full procedure): `sync_before_review: merge | rebase` → take in the base branch now — what the base breaks is fixed in the tail commit, drift is not a bug; `regen:` → run it, commit what it changes; then the local checks of the lanes the branch touched (`lanes`; none → build, test, lint) **and `format_check`** → `evidence/tail-<lane>.txt`; red → fix, re-run that lane only.
+7. `acceptance_run: after-review` → route the **final review**; the one acceptance round follows it. Else: spec has ACs → route `accept [feature]` (P1: ONE recorded run, no loop — failures → bugs, the user decides; else `spec-kit-test` accept mode — full fast suites + this feature's e2e, failures → bugs → bugfix chain). No ACs → full regression `evidence/regression-<date>.txt` + `ci:<id>`; failures → `BF-REGRESSION-001`.
+8. Build verification. MCP: `mcp_spec_kit_advance_phase(from_phase=4)`.
 
 ## Done when
 - [ ] Every phase committed with its evidence files (process level) and its history entry (or tasks.md `Implemented-by` when history is off); AC tests frozen after RED; every `[SEAM]` has a matching `probe:`; fixed bugs `claimed`, none `verified` here; all tasks `[X]`.
 
 ## Next
-`accept [feature]` (automatic with ACs) → `spec-kit-test` for user-found bugs → **final review** (`spec-kit-review`) by the other agent or a fresh-context sub-agent. **No PR yet** — one PR, after the close.
+`accept [feature]` (automatic with ACs) → `spec-kit-test` for user-found bugs → **final review** (`spec-kit-review`) by the other agent or a fresh-context sub-agent; `acceptance_run: after-review` → the final review first, then one `accept` round. **No PR yet** — one PR, after the close.

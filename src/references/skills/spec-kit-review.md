@@ -71,7 +71,9 @@ CI RUN      review_run (merge-checklist; default local) — branch pushed (not �
             · skipped / not run → local · failed → ❌. Local always: diff_scan, probes, rulings.
             No CLI / auth / timeout → all local, said in the round. A required approval may be
             the PR's: `**Approved-by**: <name> — pr:<id>` (the approval read, never assumed).
-§1  spec has ACs → latest acceptance round PASS and not stale (else NOT READY: "run accept");
+§1  spec has ACs → latest acceptance round PASS and not stale (else NOT READY: "run accept") —
+    acceptance_run: after-review → no round is needed yet: write "acceptance: pending — one round
+    after this review"; deferred / manual ACs are settled in that round or an owner round;
     frozen tests unchanged. Deferred e2e → run now if the stack is up (evidence/final-AC-###.txt)
     else 👤; manual ACs → the user's quoted words or 👤.
     For each FR / SC / edge case: find the code (path:line) and the proving test — write ONLY
@@ -104,9 +106,31 @@ VERDICT  CRITICAL / HIGH or blocking ❌           → NOT READY
     (intentional) / log a bug / defer to close; PR description: what / why / how verified /
     risks / rollback / strongest objections and how they were answered
 ```
+## Convergence — rounds 2+, the cap, findings as tasks
+```
+ROUND N+1  the delta only: the commits since the last Reviewed-commit, the findings they answer,
+           and the checks of the lanes they touched (lanes; the phase card names them). Nothing
+           already ✅ is re-derived. A fix that adds behaviour beyond its finding (a new branch,
+           endpoint, setting) → its plan round gets the pre-implement devil's-advocate check first.
+NON-BLOCKING findings (MEDIUM, non-blocking ❌) → ASK the owner once, for the list, options in
+           this order: defer (follow-up — the default) · fix now (reopens the review) · drop.
+           "Fix now" costs a delta round and a new acceptance round; say so.
+premerge_findings: tasks  → a CRITICAL / HIGH finding is a BF-### task (mcp_spec_kit_next_id
+           kind="BF"; tasks.md, before "Dependencies") and its §3 row names it. ONE fix batch
+           (spec-kit-implement), then the delta round's row: … | BF-### | <fix sha> | ci:<id> /
+           review:<agent> / user |. bugs.md keeps user-reported bugs, acceptance failures and
+           everything after the first merge; a finding there is logged before it is fixed, as ever.
+review_max_rounds  counts rounds that reviewed new code (a specs-only owner round does not).
+           At the cap with CRITICAL / HIGH open → STOP. ASK the owner: another fix round · defer
+           the finding (a ruling — never silent) · accept the risk. The answer is quoted as
+           "**Cap-decision**: <human> — "<words>"" in the next round. Rigor regulated: a named
+           human, and the close refuses a round past the cap without it. The cap never passes a
+           review; it moves the decision to a person.
+```
+
 An unverified blocking item is ❌ unless the user accepts the risk in writing (quote in
-decisions.md and the round). A code commit after Reviewed-commit makes the round stale; a
-specs-only commit (the owner's answers, Round N+1) does not.
+decisions.md and the round). A code commit after Reviewed-commit makes the round stale (with `lanes`: a commit in a lane's
+paths); a specs-only commit (the owner's answers, Round N+1) or a docs commit does not.
 
 **Nitpick filter**: formatting, import order, naming that is clear, 2–3-line repetition,
 micro-optimisations without a measured problem, edge cases the spec does not require → delete.

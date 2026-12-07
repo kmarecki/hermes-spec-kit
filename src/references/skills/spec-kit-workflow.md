@@ -16,6 +16,11 @@ never check it again). Constitution principles are injected into phase skills as
 | all tasks done, ACs, no fresh PASS round | **accept due** |
 | no open bug, acceptance PASS (or no ACs), no fresh READY round | **final review due** · AWAITING-OWNER → the owner's answers |
 | review-final READY / READY-WITH-FOLLOWUPS, fresh | **must close** |
+| `acceptance_run: after-review` (merge-checklist) | the two rows above swap: all tasks done → **final review due**; review passing, no fresh PASS round → **accept due** (one round); both fresh → **must close** |
+| `review_max_rounds` reached, latest round NOT READY | **owner decision due** — ask: another fix round, defer, or accept the risk (`**Cap-decision**:`) |
+
+Fresh = no commit after the round touches a lane's paths (`lanes`), or any code outside `specs/`
+when the project keeps no lanes.
 | close.md / implementation-summary.md | complete · + open bugs → reopened |
 
 Drift: a close doc with ⚠️ / ❌ artifact rows → "run `refresh [feature]`".
@@ -36,6 +41,7 @@ bugfix [feature]:
 quickfix [feature]: explicit opt-in only — plan section + task + fix in ONE commit; docs still exist
 test [feature]: logs and STOPS; new bugs mid-round wait for the next round
 accept [feature]: spec-kit-test accept mode → FAIL → bugfix (auto) → accept again … until PASS
+  (acceptance_run: after-review — a FAIL → bugfix → the delta review → accept again)
   or a stop condition (max rounds, no progress, spec / frozen-test change, run cannot execute) → ASK
 all bugs verified (oracle each) → suggest the final review, then close — never auto-close
 ```

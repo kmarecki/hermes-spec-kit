@@ -13,7 +13,7 @@ feature (`history-tracking.md`: default size L only). Project overrides: `specs/
 | plan | plan artifacts | `spec(phase-2): [feature] plan` · bugfix: `spec(phase-2): [feature] bugfix plan (BUG-NNN, …)` |
 | tasks | `tasks.md` | `spec(phase-3): [feature] tasks` · bugfix: `spec(phase-3): [feature] bugfix tasks (BUG-NNN, …)` |
 | review (pre) | review report | `spec(review): [feature] review findings` |
-| implement | code + `tasks.md` `[X]` + evidence + history | `feat: [feature] Phase N - [name]` · bugfix: `fix: [feature] BF-### - description` · quickfix: `fix: [feature] BF-### - description (plan+tasks+fix)` · regression: `fix: [feature] BF-REGRESSION-001 - fix regressions` |
+| implement | code + `tasks.md` `[X]` + evidence + history | `feat: [feature] Phase N - [name]` · tail: `chore: [feature] sync with <base>` / `chore: [feature] regenerate` · bugfix: `fix: [feature] BF-### - description` · quickfix: `fix: [feature] BF-### - description (plan+tasks+fix)` · regression: `fix: [feature] BF-REGRESSION-001 - fix regressions` |
 | test | `bugs.md` | `spec(phase-5): [feature] bug log` |
 | test (accept) | `acceptance.md`, evidence, `bugs.md` | `spec(phase-5): [feature] acceptance round N (RESULT a/b)` |
 | review (final) | `review-final.md`, evidence, `bugs.md` | `spec(review): [feature] final review (verdict: X)` |

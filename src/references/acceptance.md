@@ -100,7 +100,12 @@ acceptance_max_rounds:    5
 Matching is scoped to the files on the feature's `[TEST] [AC-###]` tasks (`foreign_ac_matches`).
 Only specs/docs/evidence changed since a green `ci:<id>` → cite it (`**Runs**: ci:<id>`), no re-run.
 
-## 6. The loop
+## 6. The loop — or one round (`acceptance_run`, merge-checklist)
+
+`before-review` (key absent): the loop below, then the final review. `after-review`: implement →
+final review → one fix batch → ONE round on the final code commit, its results read from CI when
+`review_run: ci`. A failing criterion then appears after the review: it is a bug, the fix gets
+the delta review, and the round runs again. The gates of §7 are the same either way.
 
 ```
 round = 1
@@ -135,6 +140,7 @@ Inside the loop every question that cannot wait is an **assumption** in decision
 ## 7. Gates
 
 - `advance_phase(5→6)` and `close_feature` refuse a feature whose spec has ACs unless the
-  latest acceptance round is `PASS` and no code commit follows its `**Commit**`.
+  latest acceptance round is `PASS` and no code commit follows its `**Commit**` (with `lanes`:
+  no commit in a lane's paths).
 - The final review's §1 reads the latest PASS round: `deferred` e2e and `manual` ACs must be
   verified there (a targeted run, or the user's quoted confirmation) or the verdict cannot be READY.

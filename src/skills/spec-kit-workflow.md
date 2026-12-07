@@ -27,7 +27,9 @@ metadata:
 |---|---|
 | all tasks `[X]`, spec has ACs, no fresh PASS round | **accept** → `spec-kit-test` (accept mode) |
 | no open bug, acceptance PASS (or no ACs), no fresh READY review | **final review** → `spec-kit-review` |
-| final review READY / READY-WITH-FOLLOWUPS, fresh | **must close** → `spec-kit-summarize` |
+| `acceptance_run: after-review` — all tasks `[X]`, no fresh passing review | **final review** first; CRITICAL / HIGH → one fix batch → delta round; `review_max_rounds` reached → **ASK** the owner |
+| `acceptance_run: after-review` — review passing, no fresh PASS round | **accept**: ONE round on the final code commit |
+| final review READY / READY-WITH-FOLLOWUPS and acceptance PASS, both fresh | **must close** → `spec-kit-summarize` |
 | close doc with ⚠️/❌ artifact rows | warn "drift — run refresh" |
 
 Inject constitution principles as guidance (not gates) when routing.

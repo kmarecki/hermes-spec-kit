@@ -12,6 +12,7 @@
 **Verdict**: READY | READY-WITH-FOLLOWUPS | AWAITING-OWNER | NOT READY
 **Reviewed-commit**: [short sha of HEAD when the review ran]
 **Approved-by**: [`compliance: baseline` + Security high only — <human> — "<quoted words>"; delete otherwise]
+**Cap-decision**: [only in a round past `review_max_rounds` — <human> — "<quoted words>"; delete otherwise]
 **Base**: [branch] @ [merge-base sha] · **Size**: S | M | L · **Implemented-by**: [agent, from the history.md implement entries]
 **Counts**: CRITICAL N · HIGH N · MEDIUM N · checklist failures N · awaiting owner N
 
@@ -34,9 +35,11 @@ Contracts / data model vs code: [matches / differs — how]. Unplanned behaviour
 
 ### 3. Findings (code quality, best practice, tests)
 
-| ID | Severity | Category | `path:line` | Finding | Fix |
-|----|----------|----------|-------------|---------|-----|
-| Q1 | CRITICAL / HIGH / MEDIUM | architecture / errors / security / data / concurrency / duplication / complexity / API / tests | | | |
+| ID | Severity | Category | `path:line` | Finding | Fix | Task | Fix commit | Verified by |
+|----|----------|----------|-------------|---------|-----|------|------------|-------------|
+| Q1 | CRITICAL / HIGH / MEDIUM | architecture / errors / security / data / concurrency / duplication / complexity / API / tests | | | | BUG-NNN · `premerge_findings: tasks`: BF-### · deferred | [delta round: sha] | [ci:<id> / review:<agent> / user] |
+
+Q ids continue across rounds; the delta round repeats a fixed finding's row with its fix commit and Verified by.
 
 Stack practice checked: [per framework the diff leans on — follows / deviates (source)] *(skip for S)*.
 Tests: [prove §1 behaviour, not implementation; fixtures match `probe:` files; RED + GREEN file per phase].
@@ -60,6 +63,6 @@ Tests: [prove §1 behaviour, not implementation; fixtures match `probe:` files; 
 
 ### 6. Outcome
 
-- Bugs logged (CRITICAL / HIGH / blocking): [BUG-NNN, … / none] · Follow-ups (MEDIUM): [list / none]
+- Bugs logged — or `BF-###` tasks (CRITICAL / HIGH / blocking): [ids / none] · Follow-ups (MEDIUM, the owner chose: defer / fix now / drop): [list / none]
 - Awaiting the owner: [SC-00N manual check … / deviation FR-00N ruling … / none] → a specs-only Round N+1 turns AWAITING-OWNER into READY
 - PR description: what / why / how verified (evidence + ci) / risks / rollback / strongest objections and how they were answered

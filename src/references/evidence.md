@@ -28,6 +28,7 @@ its own misunderstanding. Every gate needs an **oracle** the agent did not autho
 | `<TASK>-characterisation.txt` — legacy code pinned before change | when it applies |
 | `acceptance-r<N>.txt` (+ `-AC-###.txt` per command/probe AC) | every acceptance round |
 | `acceptance-freeze.json` — SHA of the AC tests after RED | every feature with ACs |
+| `tail-<lane>.txt` — the changed lanes' local checks + format check after sync / regen | end of implement (`rigor.md` keys) |
 | `final-<check>.txt` — diff scan, build, test, lint, format | every final review |
 
 The history entry's `Evidence:` field (history on) or the commit body (history off) names these files. `lint_artifacts` warns about a done `[TEST]`

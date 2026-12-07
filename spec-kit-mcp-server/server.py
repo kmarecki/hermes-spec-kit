@@ -102,6 +102,7 @@ ARCHIVE_WARN_BYTES = 40_000
 _EPIC_RE = re.compile(r"^\*\*Epic\*\*:\s*\[?([A-Za-z0-9][\w.-]*)", re.M)
 _MODULES_RE = re.compile(r"^\*\*Modules\*\*:\s*(.+)$", re.M)
 _SECURITY_RE = re.compile(r"^\*\*Security\*\*:\s*\[?(none|low|medium|high)\b", re.M | re.I)
+_FINDING_ROW_RE = re.compile(r"^\|\s*`?(Q\d+)`?\s*\|\s*(CRITICAL|HIGH|MEDIUM)\s*\|.*$", re.M)
 _ROUND_RE = re.compile(r"^## Round (\d+)\b[^\n]*$", re.M)
 _VERDICT_RE = re.compile(r"\*\*Verdict\*\*:\s*(READY-WITH-FOLLOWUPS|AWAITING-OWNER|NOT READY|READY)\b")
 _REVIEWED_COMMIT_RE = re.compile(r"\*\*Reviewed-commit\*\*:\s*([0-9a-f]{7,40})\b")
@@ -339,6 +340,57 @@ def _code_changed_since(commit):
     return True  # the commit is gone (rebased/amended) — it no longer names this code
 
 
+def _glob_re(pattern):
+    """A path glob as a regex: `**` any depth, `*` within one segment, a trailing `/` = the tree."""
+    p = pattern.strip().lstrip("./")
+    if p.endswith("/"):
+        p += "**"
+    out, i = "", 0
+    while i < len(p):
+        if p.startswith("**/", i):
+            out, i = out + "(?:.*/)?", i + 3
+        elif p.startswith("**", i):
+            out, i = out + ".*", i + 2
+        elif p[i] == "*":
+            out, i = out + "[^/]*", i + 1
+        elif p[i] == "?":
+            out, i = out + "[^/]", i + 1
+        else:
+            out, i = out + re.escape(p[i]), i + 1
+    return re.compile(out + r"\Z")
+
+
+def _matching(paths, globs):
+    """The paths any of the globs matches, in order."""
+    rxs = [_glob_re(g) for g in globs]
+    return [p for p in paths if any(rx.match(p) for rx in rxs)]
+
+
+def _stale_since(commit):
+    """(stale, stale_lanes) for a round recorded at `commit`. Without `lanes` (merge-checklist):
+    any commit touching code outside specs/ stales it — as before. With `lanes`: only a commit
+    touching a lane's paths does, and the lanes touched are named (their commands are what the
+    next round re-runs); paths in no lane — docs — never stale a round."""
+    lanes = _keys()["lanes"]
+    if not lanes:
+        return _code_changed_since(commit), []
+    if _git("rev-parse", "--git-dir")[0] != 0:
+        return None, []
+    rc, out = _git("log", "--name-only", "--format=", f"{commit}..HEAD", "--", ".", ":(exclude)specs")
+    if rc != 0:
+        return True, list(lanes)   # the commit is gone (rebased/amended)
+    paths = sorted({l.strip() for l in out.splitlines() if l.strip()})
+    touched = [name for name, lane in lanes.items() if _matching(paths, lane["paths"])]
+    return bool(touched), touched
+
+
+def _lanes_hint(names):
+    """' — lanes: web (`npm test`)' for the lanes a stale round must re-run; '' when none."""
+    lanes = _keys()["lanes"]
+    parts = [f"{n} (`{lanes[n]['command']}`)" if lanes.get(n, {}).get("command") else n for n in names]
+    return f" — lanes: {', '.join(parts)}; re-run only these" if parts else ""
+
+
 def _parse_acs(fd):
     """Acceptance criteria from spec.md: [{id, num, frs, level, reason}] in file order."""
     spec = fd / "spec.md"
@@ -456,14 +508,15 @@ def _acceptance_round(fd):
     """The latest round of acceptance.md: result, commit, staleness."""
     f = fd / ACCEPTANCE
     if not f.exists():
-        return {"present": False, "rounds": 0, "result": None, "commit": None, "stale": None}
+        return {"present": False, "rounds": 0, "result": None, "commit": None, "stale": None, "stale_lanes": []}
     text = f.read_text(errors="replace")
     rounds = list(_ROUND_RE.finditer(text))
     last = text[rounds[-1].start():] if rounds else text
     rm, cm = _ACC_RESULT_RE.search(last), _ACC_COMMIT_RE.search(last)
     commit = cm.group(1) if cm else None
+    stale, stale_lanes = _stale_since(commit) if commit else (None, [])
     return {"present": True, "rounds": len(rounds), "result": rm.group(1) if rm else None,
-            "commit": commit, "stale": _code_changed_since(commit) if commit else None}
+            "commit": commit, "stale": stale, "stale_lanes": stale_lanes}
 
 
 def _acceptance_problem(fd):
@@ -475,13 +528,15 @@ def _acceptance_problem(fd):
     if not ar["present"] and _process(fd) == 1:
         return None
     if not ar["present"]:
+        if _keys()["acceptance_run"] == "after-review":
+            return f"no {ACCEPTANCE} — run the one acceptance round on the final code commit ('accept [feature]', acceptance_run: after-review)"
         return f"no {ACCEPTANCE} — run the acceptance loop ('accept [feature]') first"
     if ar["result"] != "PASS":
         return f"{ACCEPTANCE}: latest round is {ar['result'] or 'without a **Result**'} — every automated AC must pass"
     if ar["commit"] is None:
         return f"{ACCEPTANCE}: latest round has no '**Commit**:' sha"
     if ar["stale"]:
-        return f"{ACCEPTANCE}: code changed after the passing round's commit {ar['commit']} — re-run 'accept [feature]'"
+        return f"{ACCEPTANCE}: code changed after the passing round's commit {ar['commit']} — re-run 'accept [feature]'{_lanes_hint(ar['stale_lanes'])}"
     return None
 
 
@@ -628,23 +683,54 @@ def _approval_required(fd):
     return None
 
 
+_CAP_DECISION_RE = re.compile(r"^\*\*Cap-decision\*\*:\s*(?!\[|pending\b)\S", re.M | re.I)
+
+
+def _code_rounds(fd):
+    """How many final-review rounds reviewed new code: rounds of review-archive.md + review-final.md
+    whose Reviewed-commit differs from the round before. A specs-only round (the owner's answers on
+    the same commit) does not count toward `review_max_rounds`."""
+    shas = []
+    for name in ("review-archive.md", FINAL_REVIEW):
+        f = fd / name
+        if not f.exists():
+            continue
+        text = f.read_text(errors="replace")
+        rounds = list(_ROUND_RE.finditer(text))
+        for i, m in enumerate(rounds):
+            cm = _REVIEWED_COMMIT_RE.search(text[m.start():rounds[i + 1].start() if i + 1 < len(rounds) else len(text)])
+            shas.append(cm.group(1) if cm else None)
+    return sum(1 for i, c in enumerate(shas) if c is None or i == 0 or c != shas[i - 1])
+
+
 def _final_review(fd):
-    """The latest round of review-final.md: verdict, reviewed commit, whether code changed since,
-    and whether a required human approval is missing."""
+    """The latest round of review-final.md: verdict, reviewed commit, whether code changed since
+    (and in which lanes), whether a required human approval is missing, and where the feature
+    stands against `review_max_rounds`."""
+    cap = _keys()["review_max_rounds"]
     f = fd / FINAL_REVIEW
     if not f.exists():
-        return {"present": False, "rounds": 0, "verdict": None, "reviewed_commit": None, "stale": None}
+        return {"present": False, "rounds": 0, "verdict": None, "reviewed_commit": None, "stale": None,
+                "stale_lanes": [], "code_rounds": 0, "cap": cap, "at_cap": False}
     text = f.read_text(errors="replace")
     rounds = list(_ROUND_RE.finditer(text))
     last = text[rounds[-1].start():] if rounds else text
     vm = _VERDICT_RE.search(last)
     cm = _REVIEWED_COMMIT_RE.search(last)
     commit = cm.group(1) if cm else None
-    stale = _code_changed_since(commit) if commit else None
+    verdict = vm.group(1) if vm else None
+    stale, stale_lanes = _stale_since(commit) if commit else (None, [])
     why = _approval_required(fd)
-    return {"present": True, "rounds": len(rounds), "verdict": vm.group(1) if vm else None,
-            "reviewed_commit": commit, "stale": stale,
-            "approval_missing": why if (why and not _APPROVED_BY_RE.search(last)) else None}
+    code_rounds = _code_rounds(fd)
+    past_cap = cap is not None and code_rounds > cap and not _CAP_DECISION_RE.search(last)
+    return {"present": True, "rounds": len(rounds), "verdict": verdict,
+            "reviewed_commit": commit, "stale": stale, "stale_lanes": stale_lanes,
+            "approval_missing": why if (why and not _APPROVED_BY_RE.search(last)) else None,
+            "code_rounds": code_rounds, "cap": cap,
+            # at the cap with a blocker open: stop and ask — the cap escalates, it never passes
+            "at_cap": cap is not None and code_rounds >= cap and verdict == "NOT READY",
+            "cap_decision_missing": past_cap,
+            "cap_blocks": past_cap and _rigor(fd)[0] == "regulated"}
 
 
 def _final_review_problem(fr):
@@ -655,14 +741,20 @@ def _final_review_problem(fr):
         return f"{FINAL_REVIEW}: latest round has no '**Verdict**:' line"
     if fr["verdict"] == "AWAITING-OWNER":
         return f"{FINAL_REVIEW}: latest verdict is AWAITING-OWNER — get the owner's answers and append a specs-only Round N+1"
+    if fr.get("at_cap"):
+        return (f"{FINAL_REVIEW}: NOT READY at the review cap (review_max_rounds: {fr['cap']}) — stop and ask the owner: "
+                "another fix round, defer the finding, or accept the risk; quote the answer as '**Cap-decision**:' in the next round")
     if fr["verdict"] not in PASSING_VERDICTS:
         return f"{FINAL_REVIEW}: latest verdict is {fr['verdict']} — fix the findings (bugfix loop) and re-review"
     if fr["reviewed_commit"] is None:
         return f"{FINAL_REVIEW}: latest round has no '**Reviewed-commit**:' sha"
     if fr["stale"]:
-        return f"{FINAL_REVIEW}: code changed after the reviewed commit {fr['reviewed_commit']} — re-run the final review"
+        return f"{FINAL_REVIEW}: code changed after the reviewed commit {fr['reviewed_commit']} — re-run the final review (the delta){_lanes_hint(fr.get('stale_lanes') or [])}"
     if fr.get("approval_missing"):
         return f"{FINAL_REVIEW}: {fr['approval_missing']} needs '**Approved-by**: <human> — \"<quoted words>\"' (or '— pr:<id>', the PR approval) in the latest round (references/rigor.md, compliance.md §5)"
+    if fr.get("cap_blocks"):
+        return (f"{FINAL_REVIEW}: round past review_max_rounds: {fr['cap']} without '**Cap-decision**: <human> — \"<quoted words>\"' — "
+                "rigor regulated needs the named human who allowed it (references/rigor.md)")
     return None
 
 
@@ -753,13 +845,20 @@ def _phase_card(state):
         1: "spec.md written → commit spec(phase-1)",
         2: "plan artifacts written → commit spec(phase-2)",
         3: "tasks.md written, TDD from the constitution (Principle 1 / rigor) → commit spec(phase-3)",
-        4: "phase evidence saved (GREEN; RED by process level, test-after: GREEN only), probes per [SEAM], tasks [X], history entry with Implemented-by → one commit per phase (P1: one); then accept",
+        4: "phase evidence saved (GREEN; RED by process level, test-after: GREEN only), probes per [SEAM], tasks [X], history entry with Implemented-by → one commit per phase (P1: one); then "
+           + ("the tail (sync, regen, changed lanes' checks) and the final review — acceptance runs once, after it" if state["keys"]["acceptance_run"] == "after-review" else "accept"),
         5: f"{state['bugs']['open']} open, {state['bugs']['claimed']} claimed-unverified → verify with user/ci/other-agent or run 'bugfix {f}'; then the final review ({FINAL_REVIEW}) must say READY",
         6: "final review READY and fresh, every bug verified/superseded, close.md (Architecture Decisions) + change-record.md → one commit spec(phase-6)",
     }[phase]
     fr = state.get("final_review") or {}
+    def _stale_note(r, what):
+        if not r.get("stale"):
+            return ""
+        return f" — STALE (lanes: {', '.join(r['stale_lanes'])}), {what}" if r.get("stale_lanes") else f" — STALE, {what}"
+    after = state["keys"]["acceptance_run"] == "after-review"
+    cap_note = f" — cap {fr.get('cap')} reached: stop and ask the owner" if fr.get("at_cap") else ""
     review_line = (f"final review: {fr.get('verdict') or 'missing verdict'} @ {fr.get('reviewed_commit') or '?'}"
-                   f"{' — STALE, re-review' if fr.get('stale') else ''}" if fr.get("present")
+                   f"{_stale_note(fr, 're-review')}{cap_note}" if fr.get("present")
                    else "final review: not run" if phase >= 5 else None)
     if review_line and state.get("review_run", "local") != "local":
         review_line += f" · review_run: {state['review_run']} — cite ci:<run>/<job>, re-run locally only what CI did not run"
@@ -767,7 +866,8 @@ def _phase_card(state):
     if acc.get("round"):
         r = acc["round"]
         acc_line = (f"acceptance: {acc['criteria']} ACs · round {r['rounds']} {r['result'] or '?'} @ {r['commit'] or '?'}"
-                    f"{' — STALE, re-run accept' if r['stale'] else ''}" if r["present"]
+                    f"{_stale_note(r, 're-run accept')}" if r["present"]
+                    else f"acceptance: {acc['criteria']} ACs · not run — one round after the final review (acceptance_run: after-review)" if after
                     else f"acceptance: {acc['criteria']} ACs · not run — 'accept {f}' before the final review")
     else:
         acc_line = None
@@ -1015,12 +1115,21 @@ def get_next_actions(feature: str) -> str:
     if state["bugs"]["claimed"]:
         actions.append({"action": "verify", "description": f"{state['bugs']['claimed']} claimed bug(s) need an oracle (user / ci / review:<other-agent>)"})
     acc_problem = _acceptance_problem(_feature_dir(feature)) if phase == 5 else None
-    if acc_problem:
-        actions.append({"action": "accept", "description": f"Run the acceptance loop — {acc_problem}"})
-    if phase == 5 and not state["bugs"]["open"] and not acc_problem:
-        problem = _final_review_problem(state["final_review"])
-        if problem:
-            actions.append({"action": "final_review", "description": f"Run the final (merge-readiness) review — {problem}"})
+    review_problem = _final_review_problem(state["final_review"]) if phase == 5 else None
+    after = state["keys"]["acceptance_run"] == "after-review"
+    review_action = ({"action": "owner_decision", "description": review_problem} if (state["final_review"] or {}).get("at_cap")
+                     else {"action": "final_review", "description": f"Run the final (merge-readiness) review — {review_problem}"})
+    if after:
+        # references/rigor.md: final review → one fix batch → ONE acceptance round on the final code commit
+        if review_problem and not state["bugs"]["open"]:
+            actions.append(review_action)
+        elif acc_problem and not review_problem:
+            actions.append({"action": "accept", "description": f"Run the one acceptance round on the final code commit — {acc_problem}"})
+    else:
+        if acc_problem:
+            actions.append({"action": "accept", "description": f"Run the acceptance loop — {acc_problem}"})
+        if review_problem and not state["bugs"]["open"] and not acc_problem:
+            actions.append(review_action)
     if phase == 6 and status != "closed":
         actions.append({"action": "close_feature", "description": "Write close.md / implementation-summary.md"})
     return _json({"current_phase": phase, "phase_name": state["phase_name"], "status": status,
@@ -1039,7 +1148,10 @@ def _validate_phase(state, to_phase):
             blocking = [b["id"] for b in bugs if b["status"] in ("open", "in-progress")]
             if blocking:
                 return False, f"Prerequisite not met: open bugs {blocking} — run bugfix first"
-        problem = _acceptance_problem(fd) or _final_review_problem(_final_review(fd))
+        gates = [_acceptance_problem(fd), _final_review_problem(_final_review(fd))]
+        if _keys()["acceptance_run"] == "after-review":
+            gates.reverse()   # the review comes first, the one acceptance round after it
+        problem = gates[0] or gates[1]
         if problem:
             return False, f"Prerequisite not met: {problem}"
     return True, None
@@ -1420,6 +1532,29 @@ def lint_artifacts(feature: str) -> str:
         rr = list(_ROUND_RE.finditer(rtext))
         if rr and not re.search(r"\bci:\S", rtext[rr[-1].start():]):
             findings.append({"file": FINAL_REVIEW, "severity": "warning", "msg": f"review_run: {_review_run()} but the latest round cites no ci:<run> — CI evidence first, local runs only for what CI did not run (review full procedure, CI RUN)"})
+    fr_state = _final_review(fd)
+    if fr_state.get("cap_decision_missing"):
+        findings.append({"file": FINAL_REVIEW, "severity": "error" if fr_state["cap_blocks"] else "warning",
+                         "msg": f"{fr_state['code_rounds']} code rounds, review_max_rounds: {fr_state['cap']} — the latest round needs '**Cap-decision**: <human> — \"<quoted words>\"' (who allowed the extra round; references/rigor.md)"})
+    if state["keys"]["premerge_findings"] == "tasks" and (fd / FINAL_REVIEW).exists():
+        rows = {}
+        for name in ("review-archive.md", FINAL_REVIEW):
+            if (fd / name).exists():
+                for m in _FINDING_ROW_RE.finditer((fd / name).read_text(errors="replace")):
+                    rows.setdefault(m.group(1), []).append((m.group(2), [c.strip() for c in m.group(0).strip().strip("|").split("|")]))
+        task_state = {t["id"].replace("BF", "BF-").replace("BF--", "BF-"): t["done"] for t in _parse_tasks((fd / "tasks.md").read_text(errors="replace"))} if (fd / "tasks.md").exists() else {}
+        for rid, hits in rows.items():
+            sev = hits[0][0]
+            text = " | ".join(" | ".join(cells) for _, cells in hits)
+            bfs = sorted(set(re.findall(r"BF-\d+", text)))
+            if sev in ("CRITICAL", "HIGH") and not bfs and "deferred" not in text.lower():
+                findings.append({"file": FINAL_REVIEW, "severity": "warning", "msg": f"{rid} ({sev}) names no BF-### task (premerge_findings: tasks) — add the task and its id to the row, or mark the row deferred with the owner's ruling"})
+            for bf in bfs:
+                if bf not in task_state:
+                    findings.append({"file": FINAL_REVIEW, "severity": "warning", "msg": f"{rid} names {bf}, which is not in tasks.md"})
+                elif task_state[bf] and fr_state.get("verdict") in PASSING_VERDICTS and not any(
+                        len(cells) >= 3 and re.fullmatch(r"`?[0-9a-f]{7,40}`?", cells[-2]) and re.search(r"ci:\S|review:\S|\buser\b|output:\S", cells[-1]) for _, cells in hits):
+                    findings.append({"file": FINAL_REVIEW, "severity": "warning", "msg": f"{bf} ({rid}) is done but no findings row records its fix commit and Verified by (the delta round's row: … | {bf} | <sha> | ci:<id> / review:<agent> / user |)"})
     for bad in state["keys"]["invalid"]:
         findings.append({"file": "specs/merge-checklist.md" if bad.split(":")[0] in ("lanes", "trigger_paths") or KEY_SPECS[bad.split(":")[0]][0] == "merge-checklist" else "specs/git-conventions.md",
                          "severity": "warning", "msg": f"{bad} — read as absent (references/rigor.md, the keys table)"})
@@ -1662,6 +1797,15 @@ def diff_scan(feature: str, base: str = None) -> str:
         findings.append({"check": "merge-conflict", "severity": "warning", "file": None,
                          "msg": "git merge-tree --write-tree unavailable (git < 2.38) — check conflicts by hand"})
 
+    behind = 0
+    if not trunk:
+        rc_b, out_b = _git("rev-list", "--count", f"HEAD..{base}")
+        behind = int(out_b.strip()) if rc_b == 0 and out_b.strip().isdigit() else 0
+        sync = _keys()["sync_before_review"]
+        if behind and sync != "none":
+            findings.append({"check": "behind-base", "severity": "warning", "file": None,
+                             "msg": f"{behind} commit(s) behind {base} — sync_before_review: {sync} it in before the review (implement tail); drift from the base is not a bug"})
+
     _, names = _git("diff", "--name-status", "--no-renames", f"{mb}..HEAD", "--", ".", ":(exclude)specs")
     changed = []
     for line in names.splitlines():
@@ -1705,7 +1849,7 @@ def diff_scan(feature: str, base: str = None) -> str:
                          "files": unplanned[:50]})
 
     errors = sum(f["severity"] == "error" for f in findings)
-    return _json({"success": errors == 0, "base": base, "merge_base": mb[:12], "files_changed": len(changed),
+    return _json({"success": errors == 0, "base": base, "merge_base": mb[:12], "behind_base": behind, "files_changed": len(changed),
                   "errors": errors, "warnings": sum(f["severity"] == "warning" for f in findings),
                   "findings": findings, "scanned_at": _now()})
 

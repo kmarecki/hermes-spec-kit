@@ -897,6 +897,164 @@ async def test_keys_parsed(s, root):
     check("  …and carry every key as a commented line", all(f"# {key}:" in mc for key in ("acceptance_run", "review_max_rounds", "final_review", "premerge_findings", "test_freeze", "demo_checkpoint", "evidence_images", "regen", "lanes", "trigger_paths")) and all(f"# {key}:" in gc for key in ("sync_before_review", "ci_before_pr")))
 
 
+def head_of(root):
+    return subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=root, capture_output=True, text=True).stdout.strip()
+
+
+def code_commit(root, path, text, msg="feat: change"):
+    f = Path(root) / path
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(text)
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", msg)
+    return head_of(root)
+
+
+ACC_PASS = "# Acceptance\n\n## Round 1 — x\n\n**Result**: PASS\n**Commit**: {c}\n"
+SPEC_AC = "# Spec\n\n**Size**: M — x\n\n- **AC-001** (FR-001) Given a, When b, Then c — Verify: unit\n"
+
+
+async def test_tail_acceptance_after_review(s, root):
+    print("\n═══ C11: acceptance_run after-review — review first, one round on the final code commit ═══")
+    mc = Path(root) / "specs/merge-checklist.md"
+    git(root, "init", "-q", "-b", "main")
+    write(root, "a1", "spec.md", SPEC_AC); write(root, "a1", "plan.md", "# Plan\n")
+    write(root, "a1", "tasks.md", "# Tasks\n- [x] T001 [TEST] [AC-001] t — tests/a.py\n")
+    c1 = code_commit(root, "src/a.py", "x = 1\n")
+    acts = lambda d: [a["action"] for a in d["available_actions"]]
+    d = await call(s, "get_next_actions", {"feature": "a1"})
+    check("key absent (today): accept is offered, the final review is not", "accept" in acts(d) and "final_review" not in acts(d), json.dumps(acts(d)))
+    check("  card: accept before the final review", "before the final review" in d["phase_card"], d["phase_card"])
+    mc.write_text("```\nacceptance_run: after-review\n```\n")
+    d = await call(s, "get_next_actions", {"feature": "a1"})
+    check("after-review: the final review is offered first, accept is not", "final_review" in acts(d) and "accept" not in acts(d), json.dumps(acts(d)))
+    check("  card: one round after the final review", "after the final review" in d["phase_card"], d["phase_card"])
+    d = await call(s, "advance_phase", {"feature": "a1", "from_phase": 5})
+    check("  5→6 blocked — names the final review first", "review-final.md" in d.get("error", ""), json.dumps(d))
+    write(root, "a1", "review-final.md", FINAL.format(n=1, v="NOT READY", c=c1))
+    d = await call(s, "get_next_actions", {"feature": "a1"})
+    check("  NOT READY round → still the review's turn (fix batch, delta round), no accept", "final_review" in acts(d) and "accept" not in acts(d), json.dumps(acts(d)))
+    write(root, "a1", "review-final.md", FINAL.format(n=1, v="READY-WITH-FOLLOWUPS", c=c1))
+    d = await call(s, "get_next_actions", {"feature": "a1"})
+    check("review READY-WITH-FOLLOWUPS, no acceptance round → accept (one round)", "accept" in acts(d) and "final_review" not in acts(d), json.dumps(d["available_actions"]))
+    d = await call(s, "advance_phase", {"feature": "a1", "from_phase": 5})
+    check("  5→6 blocked until that round exists", "acceptance" in d.get("error", "").lower(), json.dumps(d))
+    write(root, "a1", "acceptance.md", ACC_PASS.format(c=c1))
+    d = await call(s, "advance_phase", {"feature": "a1", "from_phase": 5})
+    check("acceptance PASS on the reviewed code → must close", d.get("success"), json.dumps(d))
+    c2 = code_commit(root, "src/a.py", "x = 2\n", "fix: late")
+    d = await call(s, "get_next_actions", {"feature": "a1"})
+    check("a code commit after both → the delta review first, then accept again", "final_review" in acts(d) and "accept" not in acts(d), json.dumps(acts(d)))
+
+
+async def test_tail_review_cap(s, root):
+    print("\n═══ C12: review_max_rounds — the cap escalates, never passes ═══")
+    mc = Path(root) / "specs/merge-checklist.md"; conv = Path(root) / "specs/git-conventions.md"
+    git(root, "init", "-q", "-b", "main")
+    write(root, "v1", "spec.md", "# Spec\n\n**Size**: M — x\n"); write(root, "v1", "plan.md", "# Plan\n")
+    write(root, "v1", "tasks.md", "# Tasks\n**Implemented-by**: claude\n- [x] T001 t — src/a.py\n")
+    c1 = code_commit(root, "src/a.py", "x = 1\n"); c2 = code_commit(root, "src/a.py", "x = 2\n"); c3 = code_commit(root, "src/a.py", "x = 3\n")
+    acts = lambda d: [a["action"] for a in d["available_actions"]]
+    two = FINAL.format(n=1, v="NOT READY", c=c1) + FINAL.format(n=2, v="NOT READY", c=c2)
+    write(root, "v1", "review-final.md", "# Final review\n" + two)
+    d = await call(s, "get_next_actions", {"feature": "v1"})
+    check("no cap (today): two NOT READY rounds → just another review", "owner_decision" not in acts(d) and d["available_actions"] and "final_review" in acts(d), json.dumps(acts(d)))
+    mc.write_text("```\nreview_max_rounds: 2\n```\n")
+    d = await call(s, "get_next_actions", {"feature": "v1"})
+    st = await call(s, "get_feature_state", {"feature": "v1"})
+    check("cap 2, round 2 NOT READY → owner_decision (stop and ask), no third review offered", "owner_decision" in acts(d) and "final_review" not in acts(d), json.dumps(d["available_actions"]))
+    check("  state counts the code rounds and the cap", st["state"]["final_review"]["code_rounds"] == 2 and st["state"]["final_review"]["cap"] == 2 and st["state"]["final_review"]["at_cap"] is True, json.dumps(st["state"]["final_review"]))
+    check("  card says so", "cap 2 reached" in d["phase_card"], d["phase_card"])
+    three = two + FINAL.format(n=3, v="READY", c=c3)
+    write(root, "v1", "review-final.md", "# Final review\n" + three)
+    d = await call(s, "lint_artifacts", {"feature": "v1"})
+    check("round 3 past the cap without **Cap-decision** → lint warning", any("Cap-decision" in f["msg"] for f in d["findings"]), json.dumps(d["findings"]))
+    d = await call(s, "advance_phase", {"feature": "v1", "from_phase": 5})
+    check("  standard: the gate still opens (a warning, not a block)", d.get("success"), json.dumps(d))
+    conv.write_text("rigor: regulated\n")
+    write(root, "v1", "spec.md", "# Spec\n\n**Size**: M — x\n**Security**: low — x\n"); write(root, "v1", "history.md", "# Process History\n")
+    d = await call(s, "advance_phase", {"feature": "v1", "from_phase": 5})
+    check("  regulated: past the cap without a named human → blocked", "Cap-decision" in d.get("error", ""), json.dumps(d))
+    write(root, "v1", "review-final.md", "# Final review\n" + three + "**Cap-decision**: [<human> — quoted]\n")
+    d = await call(s, "advance_phase", {"feature": "v1", "from_phase": 5})
+    check("  a placeholder is not a decision", "Cap-decision" in d.get("error", ""), json.dumps(d))
+    write(root, "v1", "review-final.md", "# Final review\n" + three + '**Cap-decision**: K. Owner — "one more round, then we ship"\n')
+    d = await call(s, "advance_phase", {"feature": "v1", "from_phase": 5})
+    check("  named human quoted → gate opens", d.get("success"), json.dumps(d))
+    conv.write_text("rigor: standard\n"); mc.write_text("```\nreview_max_rounds: 1\n```\n")
+    write(root, "v1", "review-final.md", "# Final review\n" + FINAL.format(n=1, v="AWAITING-OWNER", c=c3) + FINAL.format(n=2, v="READY", c=c3))
+    d = await call(s, "lint_artifacts", {"feature": "v1"}); st = await call(s, "get_feature_state", {"feature": "v1"})
+    check("a specs-only owner round (same reviewed commit) does not count toward the cap", st["state"]["final_review"]["code_rounds"] == 1 and not any("Cap-decision" in f["msg"] for f in d["findings"]), json.dumps(st["state"]["final_review"]))
+
+
+async def test_tail_lanes(s, root):
+    print("\n═══ C13: lanes — a commit stales only the lanes it touches ═══")
+    mc = Path(root) / "specs/merge-checklist.md"
+    git(root, "init", "-q", "-b", "main")
+    write(root, "l1", "spec.md", SPEC_AC); write(root, "l1", "plan.md", "# Plan\n")
+    write(root, "l1", "tasks.md", "# Tasks\n- [x] T001 [TEST] [AC-001] t — tests/a.py\n")
+    c1 = code_commit(root, "src/api/a.py", "x = 1\n")
+    write(root, "l1", "acceptance.md", ACC_PASS.format(c=c1)); write(root, "l1", "review-final.md", FINAL.format(n=1, v="READY", c=c1))
+    code_commit(root, "docs/guide.md", "# guide\n", "docs: guide")
+    d = await call(s, "get_feature_state", {"feature": "l1"})
+    check("no lanes (today): a docs commit outside specs/ stales the round", d["state"]["final_review"]["stale"] is True and d["state"]["acceptance"]["round"]["stale"] is True)
+    mc.write_text("```\nlanes:\n  api: src/api/**, tests/api/** → make test-api\n  web: web/** → npm test\n```\n")
+    d = await call(s, "get_feature_state", {"feature": "l1"})
+    check("lanes set: a commit outside every lane stales nothing", d["state"]["final_review"]["stale"] is False and d["state"]["acceptance"]["round"]["stale"] is False and d["state"]["final_review"]["stale_lanes"] == [], json.dumps(d["state"]["final_review"]))
+    d = await call(s, "advance_phase", {"feature": "l1", "from_phase": 5})
+    check("  the gate stays open", d.get("success"), json.dumps(d))
+    code_commit(root, "web/app/main.ts", "let x = 1\n", "feat: web")
+    d = await call(s, "get_next_actions", {"feature": "l1"})
+    st = await call(s, "get_feature_state", {"feature": "l1"})
+    check("a commit in web/** → stale, lane web only", st["state"]["final_review"]["stale"] is True and st["state"]["final_review"]["stale_lanes"] == ["web"] and st["state"]["acceptance"]["round"]["stale_lanes"] == ["web"], json.dumps(st["state"]["final_review"]))
+    check("  the card names the lane and its command", "lanes: web" in d["phase_card"] and any("npm test" in a.get("description", "") for a in d["available_actions"]), d["phase_card"] + json.dumps(d["available_actions"]))
+    code_commit(root, "tests/api/test_a.py", "def test_a(): pass\n", "test: api")
+    st = await call(s, "get_feature_state", {"feature": "l1"})
+    check("  a second lane touched → both, in the file's order", st["state"]["final_review"]["stale_lanes"] == ["api", "web"], json.dumps(st["state"]["final_review"]["stale_lanes"]))
+
+
+async def test_tail_findings_and_sync(s, root):
+    print("\n═══ C14: premerge_findings tasks · C10: sync_before_review ═══")
+    mc = Path(root) / "specs/merge-checklist.md"; conv = Path(root) / "specs/git-conventions.md"
+    write(root, "g1", "spec.md", "# Spec\n\n**Size**: M — x\n"); write(root, "g1", "plan.md", "# Plan\n")
+    write(root, "g1", "tasks.md", "# Tasks\n**Implemented-by**: claude\n- [x] T001 t — src/a.py\n")
+    row = "| ID | Severity | Category | `path:line` | Finding | Fix | Task | Fix commit | Verified by |\n|---|---|---|---|---|---|---|---|---|\n"
+    r1 = FINAL.format(n=1, v="NOT READY", c="abc1234") + row + "| Q1 | HIGH | security | src/a.py:3 | tenant id unchecked | check it | | | |\n| Q2 | MEDIUM | tests | src/a.py:9 | weak assert | — | deferred | | |\n"
+    write(root, "g1", "review-final.md", "# Final review\n" + r1)
+    d = await call(s, "lint_artifacts", {"feature": "g1"})
+    check("key absent (today): a HIGH finding without a task is not linted", not any("Q1" in f["msg"] for f in d["findings"]), json.dumps(d["findings"]))
+    mc.write_text("```\npremerge_findings: tasks\n```\n")
+    d = await call(s, "lint_artifacts", {"feature": "g1"}); msgs = " | ".join(f["msg"] for f in d["findings"])
+    check("tasks: a HIGH finding row without BF-### → warning; the deferred MEDIUM is quiet", "Q1 (HIGH)" in msgs and "Q2" not in msgs, msgs)
+    r1 = r1.replace("check it | | | |", "check it | BF-001 | | |")
+    write(root, "g1", "review-final.md", "# Final review\n" + r1)
+    d = await call(s, "lint_artifacts", {"feature": "g1"}); msgs = " | ".join(f["msg"] for f in d["findings"])
+    check("  BF-001 named but not in tasks.md → warning", "BF-001" in msgs and "not in tasks.md" in msgs, msgs)
+    write(root, "g1", "tasks.md", "# Tasks\n**Implemented-by**: claude\n- [x] T001 t — src/a.py\n- [x] BF-001 [TEST] tenant check — src/a.py\n")
+    r2 = FINAL.format(n=2, v="READY", c="abc1235")
+    write(root, "g1", "review-final.md", "# Final review\n" + r1 + r2)
+    d = await call(s, "lint_artifacts", {"feature": "g1"}); msgs = " | ".join(f["msg"] for f in d["findings"])
+    check("  BF-001 done, passing round, no row with its fix commit + Verified by → warning", "BF-001" in msgs and "fix commit" in msgs, msgs)
+    write(root, "g1", "review-final.md", "# Final review\n" + r1 + r2 + row + "| Q1 | HIGH | security | src/a.py:3 | tenant id unchecked | fixed | BF-001 | 9f8e7d6 | review:codex |\n")
+    d = await call(s, "lint_artifacts", {"feature": "g1"}); msgs = " | ".join(f["msg"] for f in d["findings"])
+    check("  the delta round's row carries fix commit + Verified by → quiet", "BF-001" not in msgs and "Q1" not in msgs, msgs)
+
+    git(root, "init", "-q", "-b", "main")
+    code_commit(root, "src/a.py", "x = 1\n", "base")
+    git(root, "checkout", "-q", "-b", "feat/g1")
+    code_commit(root, "src/b.py", "y = 1\n")
+    git(root, "checkout", "-q", "main"); code_commit(root, "src/c.py", "z = 1\n", "feat: other"); code_commit(root, "src/c.py", "z = 2\n", "feat: other 2")
+    git(root, "checkout", "-q", "feat/g1")
+    d = await call(s, "diff_scan", {"feature": "g1", "base": "main"})
+    check("sync key absent (today): being behind the base is not reported", not any(f["check"] == "behind-base" for f in d["findings"]) and "behind_base" in d and d["behind_base"] == 2, json.dumps(d)[:300])
+    conv.write_text("sync_before_review: merge\n")
+    d = await call(s, "diff_scan", {"feature": "g1", "base": "main"})
+    f = [f for f in d["findings"] if f["check"] == "behind-base"]
+    check("sync_before_review: merge → warning: 2 commits behind, sync first — not a bug", f and f[0]["severity"] == "warning" and "2 commit" in f[0]["msg"] and "merge" in f[0]["msg"], json.dumps(d["findings"]))
+    git(root, "merge", "-q", "--no-edit", "main")
+    d = await call(s, "diff_scan", {"feature": "g1", "base": "main"})
+    check("  after the merge → quiet", not any(f["check"] == "behind-base" for f in d["findings"]) and d["behind_base"] == 0)
+
+
 async def run_in_tmp(test_fn):
     root = tempfile.mkdtemp(prefix="spec-kit-test-")
     try:
@@ -917,7 +1075,8 @@ async def main():
     for t in [test_derivation, test_advance_validation, test_close_and_reopen, test_update_artifact,
               test_project_tools, test_next_id_and_lint, test_timestamp_and_history_guard,
               test_size_final_review_adr_and_diff_scan, test_epics_and_design, test_acceptance, test_rigor, test_rigor_gates, test_cross_agent, test_process_levels, test_context_and_archive, test_compliance,
-              test_profile_names, test_keys_parsed]:
+              test_profile_names, test_keys_parsed,
+              test_tail_acceptance_after_review, test_tail_review_cap, test_tail_lanes, test_tail_findings_and_sync]:
         try:
             await run_in_tmp(t)
         except Exception as e:

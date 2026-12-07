@@ -32,7 +32,9 @@ Phase N (Setup → Foundational → stories → Polish; S: the one flat list is 
 - Re-run: find the first incomplete phase, resume at its RED; keep earlier `[X]` marks.
 - After compaction or at every sub-phase start: `mcp_spec_kit_get_next_actions` (the phase card).
 
-## Bugfix mode (BF-### tasks)
+## Bugfix mode (BF-### tasks) — bugs, and final-review findings with `premerge_findings: tasks`
+A finding's `BF-###` has no bugs.md entry: step 3 is its row in the round's findings table, filled
+by the delta round (fix commit, Verified by). The findings of one round are fixed as ONE batch.
 ```
 0. READ  — the code of the bug area; cross-check the bugs.md Plan Ref against what the code
            really does. Contradiction → STOP, flag it. (Never fix from the report alone.)
@@ -48,8 +50,25 @@ round". Trivial test-only fixes (missing assertion, wrong fixture) may be fixed 
 **Quickfix** (`quickfix [feature]`, explicit opt-in): plan section + task + fix in ONE commit
 `fix: [feature] BF-### - description (plan+tasks+fix)`; the documents still exist; tests still written.
 
-## After the last phase
-- Spec has ACs → route `accept [feature]` (`spec-kit-test`): the full fast suites + this
+## After the last phase — the tail
+Runs before the feature is handed to a reviewer, so the review and CI see what the merge will see.
+```
+SYNC   sync_before_review (git-conventions): none → skip · merge → git fetch; git merge <base> ·
+       rebase → git rebase <base> (only a branch nobody else pulled). Conflicts and whatever the
+       base broke are fixed here and committed "chore: [feature] sync with <base>" — no BUG entry,
+       no bugfix chain: drift is not a defect of the feature.
+REGEN  regen: (merge-checklist) → run it (generated clients, snapshots, lock files); commit the
+       result with the sync or as "chore: [feature] regenerate".
+LANES  lanes: set → the commands of the lanes whose paths the branch changed, nothing else ·
+       unset → build, test, lint.  Always format_check — a format failure found by CI costs a
+       review round. Output → evidence/tail-<lane>.txt. Red → fix, re-run that lane.
+```
+A commit stales a review or acceptance round only when it touches a lane's paths (no `lanes`: any
+code outside `specs/`); specs and docs never do. The phase card names the stale lanes.
+
+- `acceptance_run: after-review` → route the final review; the acceptance round runs once, after
+  the review and its fix batch, on the final code commit.
+- Else, spec has ACs → route `accept [feature]` (`spec-kit-test`): the full fast suites + this
   feature's e2e specs, failures → bugs → bugfix chain → accept again. Build verification first.
 - Legacy spec without ACs → full suite → `evidence/regression-<date>.txt` + `ci:<run-id>` when a
   pipeline exists (no pipeline → "unverified claim"); failures → classify NEW vs PRE-EXISTING,
