@@ -96,6 +96,15 @@ message); history off → `spec-kit/scripts/spec-kit-history.sh [feature]` (date
 run on the branch now, before the squash. The record is the one page an auditor reads and the
 one that survives the squash-merge.
 
+## Facts block
+The health figure says how many tasks, bugs and ACs are done; it was 100 % before most late bugs.
+`mcp_spec_kit_close_feature` returns `facts` and `facts_md`: the CI runs the latest review and
+acceptance rounds cite, reviewer and model per review round, who verified each bug, findings the
+owner deferred, assumptions nobody confirmed. Paste `facts_md` into `close.md` and
+`change-record.md` unedited; "none" lines stay. An unconfirmed assumption is put to the owner now
+(one list) or stays listed — never silently dropped. Deferred findings also go to the epic's
+`## Follow-ups` (or the tracker when the feature has no epic).
+
 ## Reopen
 Close doc exists → APPEND `## Reopened — <date>` (previous health → new health, changed
 artifacts, new gaps, decisions); the original close is never edited. A requirement that went
@@ -104,6 +113,6 @@ from ✅ to worse → ASK: new entry (recommended) or overwrite.
 ## Finish
 ❌ Not Done gaps → `open` bugs (`mcp_spec_kit_next_id`). `mcp_spec_kit_update_artifact(close.md)` ·
 `mcp_spec_kit_close_feature` (errors: open bugs, verified without oracle, review missing / NOT READY /
-stale, no Architecture Decisions) · `mcp_spec_kit_lint_artifacts` · ONE commit
+stale / past the review cap without a named decision, no Architecture Decisions, `ci_before_pr: required` without a `ci:<run>`) · `mcp_spec_kit_lint_artifacts` · ONE commit
 `spec(phase-6): [feature] close (health: N%)` after the history entry (preflight commit procedure). Report: mode,
 health, tasks, bugs, patches, ADRs, AGENTS.md, change record. Then open THE PR (`spec-kit/references/commits.md`).

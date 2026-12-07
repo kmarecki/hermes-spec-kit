@@ -4,6 +4,10 @@
 **Spec Health**: N% = (resolved + acknowledged) / total · **TDD**: active / bypassed
 **Change record**: `change-record.md` (the auditor's page — ticket, risk, approvals, rollback, timeline)
 
+## Facts
+
+[`facts_md` from `mcp_spec_kit_close_feature`, pasted: CI · review rounds (reviewer, model, verdict, commit) · bugs verified by · open follow-ups · unconfirmed assumptions · health]
+
 ## Evidence
 
 | Gate | Oracle | Reference |

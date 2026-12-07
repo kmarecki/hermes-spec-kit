@@ -22,6 +22,10 @@
 | **Rollback** | [revert PR / redeploy previous artefact / data rollback steps; "forward-only because …"] |
 | **Known follow-ups** | [MEDIUM findings, deferred ACs, open bugs by id / none] |
 
+## Facts
+
+[the same `## Facts` lines as close.md — what the health figure does not measure]
+
 ## Timeline
 
 History on: one row per `history.md` entry. History off: `spec-kit/scripts/spec-kit-history.sh [feature]` on the branch before the squash (date · author · subject) — this page is what survives:

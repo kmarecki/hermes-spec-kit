@@ -18,6 +18,12 @@ self-review. Another agent not among them available → it reviews → `review:<
 **fresh-context sub-agent** given ONLY this procedure, the feature path, BASE and the project
 rule files — never the implementation transcript → `self-review by <agent> (fresh context: yes)`.
 Else `self-review by <agent>`. A self-review opens the merge gate; it never verifies a bug.
+`final_review` (merge-checklist), when written, replaces this order: `self-check` — the implementing
+agent's checklist round · `fresh` — the other agent or a fresh-context sub-agent, never the
+implementing context · `other-agent` — an agent that did not implement; rigor regulated refuses
+anything else (lint error). With the key written every round header names the reviewing model:
+`## Round N — <date> — review:<agent> · model: <model id>` — two reviews by the same model are
+one opinion, and the record should show it.
 **Order of reading for the final review**: diff and spec first, acceptance.md, then plan, then
 `decisions.md` last — so the author's rationale does not anchor the verdict.
 
@@ -72,6 +78,9 @@ CI RUN      review_run (merge-checklist; default local) — branch pushed (not �
             nothing re-run. Source commit ≠ REVIEWED_COMMIT → not evidence. Per check (ci_jobs
             maps it): succeeded → final-<check>.txt = the status lines, evidence ci:<run>/<job>
             · skipped / not run → local · failed → ❌. Local always: diff_scan, probes, rulings.
+            Write evidence/final-ci.txt: run id, source commit, one line per job with its
+            result — CI runs expire, the committed summary is the record (regulated: lint error
+            when missing or for another commit).
             No CLI / auth / timeout → all local, said in the round. A required approval may be
             the PR's: `**Approved-by**: <name> — pr:<id>` (the approval read, never assumed).
 §1  spec has ACs → latest acceptance round PASS and not stale (else NOT READY: "run accept") —

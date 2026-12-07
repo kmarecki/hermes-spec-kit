@@ -30,6 +30,8 @@ its own misunderstanding. Every gate needs an **oracle** the agent did not autho
 | `acceptance-freeze.json` — SHA of the AC tests after RED | every feature with ACs |
 | `tail-<lane>.txt` — the changed lanes' local checks + format check after sync / regen | end of implement (`rigor.md` keys) |
 | `final-<check>.txt` — diff scan, build, test, lint, format | every final review |
+| `final-ci.txt` — run id, source commit, result per job | `review_run: ci \| pr` (regulated: required) |
+| screenshots | `evidence_images: commit` (regulated: only what a manual AC cites) · `external`: linked, not committed |
 
 The history entry's `Evidence:` field (history on) or the commit body (history off) names these files. `lint_artifacts` warns about a done `[TEST]`
 task without a RED file (P3; P2 for `[AC-###]` tests) and a done `[SEAM]` without a probe (rigor standard / regulated).

@@ -67,6 +67,11 @@ files). From then on a frozen test may only change with the user's approval
 (`acceptance_freeze refreeze=true reason="<quoted ruling>"` + a decisions.md ruling) — this is
 what stops a loop from "passing" by weakening the tests.
 
+`test_freeze` (merge-checklist) chooses the guard: `hash` — as above, and with the key written the
+hash ignores whitespace, so a formatter does not trip it (key absent: the byte hash, as before) ·
+`diff` — nothing is refused; `acceptance_status` and lint list the AC tests changed since RED and
+the final review reads their diff and says whether a change weakens a criterion · `off` — no guard.
+
 TDD bypassed: the acceptance tests are written after the code; freeze at the first
 acceptance round; the final review notes the weaker guarantee.
 

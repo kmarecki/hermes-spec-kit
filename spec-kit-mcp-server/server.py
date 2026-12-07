@@ -494,16 +494,115 @@ def _sha(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def _frozen_changed(fd):
+def _digest(path):
+    """The digest a freeze records now. Key `test_freeze` written → `ws:<sha>` of the content with
+    all whitespace removed (a formatter does not trip it); key absent → the byte SHA-256, as before."""
+    if "test_freeze" in _keys()["set"]:
+        return "ws:" + hashlib.sha256(re.sub(rb"\s+", b"", Path(path).read_bytes())).hexdigest()
+    return _sha(path)
+
+
+def _digest_matches(path, digest):
+    """Compare a file with a recorded digest of either kind (older freezes keep their byte hash)."""
+    if digest.startswith("ws:"):
+        return "ws:" + hashlib.sha256(re.sub(rb"\s+", b"", Path(path).read_bytes())).hexdigest() == digest
+    return _sha(path) == digest
+
+
+def _frozen_drift(fd):
     """Frozen acceptance-test files whose content differs from the freeze (or that vanished)."""
     fr = _freeze(fd)
     if not fr:
         return []
-    changed = []
-    for path, digest in fr.get("files", {}).items():
-        if not Path(path).exists() or _sha(path) != digest:
-            changed.append(path)
-    return changed
+    return [path for path, digest in fr.get("files", {}).items()
+            if not Path(path).exists() or not _digest_matches(path, digest)]
+
+
+def _frozen_changed(fd):
+    """The drift that BLOCKS: `test_freeze: hash` (or the key absent). `diff` leaves the judgement
+    to the reviewer (see _changed_since_red); `off` keeps no guard."""
+    return _frozen_drift(fd) if _keys()["test_freeze"] == "hash" else []
+
+
+def _changed_since_red(fd):
+    """`test_freeze: diff` — the AC test files that changed since their RED run; the final review
+    reads their diff and says whether a change weakens a criterion."""
+    return _frozen_drift(fd) if _keys()["test_freeze"] == "diff" else []
+
+
+_ROUND_REVIEWER_RE = re.compile(r"(review:[\w.-]+|self-review(?: by [\w.-]+)?)", re.I)
+_ROUND_MODEL_RE = re.compile(r"\bmodel:\s*`?([\w.:/-]+)", re.I)
+_CI_REF_RE = re.compile(r"\bci:[^\s|)\],;<>`]+")
+_IMAGE_EXT = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".mp4", ".webm", ".mov")
+
+
+def _round_facts(fd):
+    """Every final-review round (archive first): number, reviewer label, model, verdict, commit."""
+    out = []
+    for name in ("review-archive.md", FINAL_REVIEW):
+        f = fd / name
+        if not f.exists():
+            continue
+        text = f.read_text(errors="replace")
+        rounds = list(_ROUND_RE.finditer(text))
+        for i, m in enumerate(rounds):
+            body = text[m.start():rounds[i + 1].start() if i + 1 < len(rounds) else len(text)]
+            rm, mm = _ROUND_REVIEWER_RE.search(m.group(0)), _ROUND_MODEL_RE.search(m.group(0))
+            vm, cm = _VERDICT_RE.search(body), _REVIEWED_COMMIT_RE.search(body)
+            out.append({"round": int(m.group(1)), "reviewer": rm.group(1) if rm else None, "model": mm.group(1) if mm else None,
+                        "verdict": vm.group(1) if vm else None, "commit": cm.group(1) if cm else None})
+    return out
+
+
+def _last_round_text(fd, name):
+    f = fd / name
+    if not f.exists():
+        return ""
+    text = f.read_text(errors="replace")
+    rounds = list(_ROUND_RE.finditer(text))
+    return text[rounds[-1].start():] if rounds else text
+
+
+def _facts(fd, tasks, bugs):
+    """What the health figure does not measure (references/rigor.md, close): the CI runs cited by
+    the latest review and acceptance rounds, reviewer and model per round, who verified each bug,
+    deferred findings, assumptions nobody confirmed. Read from the files; the close pastes it."""
+    ci = []
+    for ref in _CI_REF_RE.findall(_last_round_text(fd, FINAL_REVIEW) + "\n" + _last_round_text(fd, ACCEPTANCE)):
+        if ref not in ci:
+            ci.append(ref)
+    archived = _parse_bugs((fd / "bugs-archive.md").read_text(errors="replace")) if (fd / "bugs-archive.md").exists() else []
+    follow = []
+    for name in ("review-archive.md", FINAL_REVIEW):
+        if (fd / name).exists():
+            for m in _FINDING_ROW_RE.finditer((fd / name).read_text(errors="replace")):
+                cells = [c.strip() for c in m.group(0).strip().strip("|").split("|")]
+                item = f"{m.group(1)} ({m.group(2)}): {cells[4] if len(cells) > 4 else ''}".rstrip(": ")
+                if "deferred" in m.group(0).lower() and item not in follow:
+                    follow.append(item)
+    pending = _assumptions(fd)
+    return {"ci": ci, "rounds": _round_facts(fd),
+            "bugs_verified_by": {b["id"]: b["verified_by"] for b in archived + bugs if b["status"] == "verified" and b["verified_by"]},
+            "claimed_unverified": [b["id"] for b in bugs if b["status"] == "claimed"],
+            "follow_ups": follow,
+            "unconfirmed_assumptions": sorted(pending["demo"] + pending["final-review"] + pending["unset"]),
+            "health": _health(fd, tasks, bugs, _parse_acs(fd))}
+
+
+def _facts_md(facts):
+    """The facts as the `## Facts` block of close.md / change-record.md."""
+    rounds = "; ".join(f"{r['round']} {r['reviewer'] or 'unlabelled'} · {r['model'] or 'model not named'} · {r['verdict'] or '?'} @ {r['commit'] or '?'}" for r in facts["rounds"])
+    return "\n".join([
+        "## Facts",
+        "",
+        f"- CI: {', '.join(facts['ci']) or 'none cited'}",
+        f"- Review rounds: {rounds or 'none'}",
+        f"- Bugs verified by: {' · '.join(f'{k} {v}' for k, v in facts['bugs_verified_by'].items()) or 'no verified bug'}"
+        + (f" · claimed, unverified: {', '.join(facts['claimed_unverified'])}" if facts["claimed_unverified"] else ""),
+        f"- Open follow-ups: {'; '.join(facts['follow_ups']) or 'none'}",
+        f"- Unconfirmed assumptions: {', '.join(facts['unconfirmed_assumptions']) or 'none'}",
+        f"- Health: {facts['health']} % — done tasks, verified bugs and passing ACs only; it does not measure the lines above",
+    ]) + "\n"
 
 
 def _acceptance_round(fd):
@@ -852,6 +951,7 @@ def _derive(feature):
         "pre_implement_review_why": _pre_review(fd)[1],
         "assumptions": _assumptions(fd),
         "health": _health(fd, tasks, bugs, _parse_acs(fd)),
+        "facts": _facts(fd, tasks, bugs) if phase >= 5 else None,
         "history": dict(zip(("on", "source"), _history_setting(fd, size))),
         "final_review": _final_review(fd) if phase >= 5 else None,
         "acceptance": ({"criteria": len(acs), "round": _acceptance_round(fd) if phase >= 5 else None}
@@ -1315,9 +1415,13 @@ def close_feature(feature: str) -> str:
                 unverified.append(b["id"])
             elif b["status"] == "verified" and not VERIFIED_BY_RE.match(b["verified_by"]):
                 problems.append(f"{b['id']} is verified without a Verified-by oracle")
+    facts = state["facts"] or _facts(fd, [], [])
+    if _keys()["ci_before_pr"] == "required" and not facts["ci"]:
+        problems.append("ci_before_pr: required — the latest final-review round cites no ci:<run> for the reviewed commit; the pipeline passes on the branch before the PR is opened")
     if problems:
-        return _json({"error": "Cannot close: " + "; ".join(problems)})
+        return _json({"error": "Cannot close: " + "; ".join(problems), "facts": facts})
     return _json({"success": True, "feature": feature, "status": "closed",
+                  "facts": facts, "facts_md": _facts_md(facts),
                   "claimed_unverified": unverified,
                   "note": "list claimed_unverified bugs in the close document" if unverified else "all bugs verified or superseded"})
 
@@ -1547,6 +1651,9 @@ def lint_artifacts(feature: str) -> str:
         changed = _frozen_changed(fd)
         if changed:
             findings.append({"file": FREEZE_FILE, "severity": "error", "msg": f"frozen acceptance tests changed: {changed} — revert, or re-freeze with the user's approval (acceptance_freeze refreeze=true)"})
+        drift = _changed_since_red(fd)
+        if drift:
+            findings.append({"file": FREEZE_FILE, "severity": "warning", "msg": f"AC tests changed since RED: {drift} — test_freeze: diff: the final review reads their diff (git log -p -- <file>) and says whether a change weakens a criterion"})
 
     if (fd / ACCEPTANCE).exists():
         text = (fd / ACCEPTANCE).read_text(errors="replace")
@@ -1596,6 +1703,36 @@ def lint_artifacts(feature: str) -> str:
         rr = list(_ROUND_RE.finditer(rtext))
         if rr and not re.search(r"\bci:\S", rtext[rr[-1].start():]):
             findings.append({"file": FINAL_REVIEW, "severity": "warning", "msg": f"review_run: {_review_run()} but the latest round cites no ci:<run> — CI evidence first, local runs only for what CI did not run (review full procedure, CI RUN)"})
+    regulated = _rigor(fd)[0] == "regulated"
+    header = _ROUND_RE.search(_last_round_text(fd, FINAL_REVIEW))
+    if header and "final_review" in state["keys"]["set"]:
+        h, want = header.group(0), state["keys"]["final_review"]
+        label = _ROUND_REVIEWER_RE.search(h)
+        other = bool(label) and label.group(1).lower().startswith("review:")
+        fresh = bool(re.search(r"fresh context:\s*yes", h, re.I))
+        if want == "other-agent" and not other:
+            findings.append({"file": FINAL_REVIEW, "severity": "error" if regulated else "warning", "msg": f"final_review: other-agent but the latest round is '{label.group(1) if label else 'unlabelled'}' — it must be another agent's review (review:<agent>, an agent that did not implement)"})
+        if want == "fresh" and not (other or fresh):
+            findings.append({"file": FINAL_REVIEW, "severity": "warning", "msg": "final_review: fresh but the latest round is neither review:<other-agent> nor 'self-review by <agent> (fresh context: yes)'"})
+        if want != "self-check" and not _ROUND_MODEL_RE.search(h):
+            findings.append({"file": FINAL_REVIEW, "severity": "error" if regulated else "warning", "msg": "the latest round header names no model: — append '· model: <model id>' (who reviewed is part of the record)"})
+    if header and regulated and _review_run() != "local":
+        ci_file, reviewed = fd / "evidence" / "final-ci.txt", _REVIEWED_COMMIT_RE.search(_last_round_text(fd, FINAL_REVIEW))
+        if not ci_file.exists():
+            findings.append({"file": "evidence/final-ci.txt", "severity": "error", "msg": f"review_run: {_review_run()} — evidence/final-ci.txt is missing: the per-job results and the source commit (CI runs expire; the committed summary is the record)"})
+        elif reviewed and reviewed.group(1)[:7] not in ci_file.read_text(errors="replace"):
+            findings.append({"file": "evidence/final-ci.txt", "severity": "error", "msg": f"evidence/final-ci.txt does not name the reviewed commit {reviewed.group(1)} — a run on another commit is not evidence"})
+    images = sorted(p.name for p in (fd / "evidence").glob("*") if p.suffix.lower() in _IMAGE_EXT) if (fd / "evidence").is_dir() else []
+    if images and "evidence_images" in state["keys"]["set"]:
+        if state["keys"]["evidence_images"] == "external":
+            findings.append({"file": "evidence/", "severity": "warning", "msg": f"evidence_images: external — {len(images)} image(s) in evidence/ ({', '.join(images[:5])}): keep them outside git and link them in the round"})
+        elif regulated:
+            cited = "".join((fd / n).read_text(errors="replace") for n in (ACCEPTANCE, FINAL_REVIEW) if (fd / n).exists())
+            loose = [i for i in images if i not in cited]
+            if loose:
+                findings.append({"file": "evidence/", "severity": "warning", "msg": f"evidence_images: commit — rigor regulated commits only what a manual AC cites; not cited in acceptance.md / review-final.md: {', '.join(loose[:5])}"})
+    if regulated and any((fd / c).exists() for c in CLOSE_DOCS) and "## Facts" not in "".join((fd / c).read_text(errors="replace") for c in CLOSE_DOCS if (fd / c).exists()):
+        findings.append({"file": "close.md", "severity": "warning", "msg": "close document has no '## Facts' block — paste facts_md from mcp_spec_kit_close_feature (CI id, reviewer and model per round, who verified each bug, follow-ups, unconfirmed assumptions)"})
     pending = _assumptions(fd)
     if _decisions(fd)[1] and pending["unset"]:
         findings.append({"file": "decisions.md", "severity": "warning", "msg": f"assumption(s) {pending['unset']} without 'Confirm at' (demo | final-review) — a blocking question is asked now; everything else names the checkpoint that confirms it (references/preflight.md 6)"})
@@ -1692,6 +1829,9 @@ def acceptance_freeze(feature: str, refreeze: bool = False, reason: str = "") ->
     if state is None:
         return _not_found(feature)
     fd = _feature_dir(feature)
+    mode = _keys()["test_freeze"]
+    if mode == "off":
+        return _json({"success": True, "mode": "off", "frozen": 0, "note": "test_freeze: off — no guard on the acceptance tests (references/rigor.md)"})
     tagged = _ac_test_tasks(fd)
     if not tagged:
         return _json({"error": "no tasks.md line carries both [TEST] and [AC-###] — tag the acceptance tests first"})
@@ -1701,8 +1841,8 @@ def acceptance_freeze(feature: str, refreeze: bool = False, reason: str = "") ->
         return _json({"error": "the [AC-###] test tasks name no existing file — write the tests (RED) first",
                       "acs": sorted(tagged)})
     fr = _freeze(fd) or {"files": {}, "history": []}
-    changed = [p for p in _frozen_changed(fd)]
-    if changed and not refreeze:
+    changed = _frozen_drift(fd)
+    if changed and not refreeze and mode == "hash":
         return _json({"error": f"frozen acceptance tests changed: {changed} — revert them, or refreeze with the user's approval",
                       "changed": changed})
     if refreeze and not reason.strip():
@@ -1710,7 +1850,7 @@ def acceptance_freeze(feature: str, refreeze: bool = False, reason: str = "") ->
     added = [p for p in paths if p not in fr["files"]]
     for p in added + (changed if refreeze else []):
         if Path(p).exists():
-            fr["files"][p] = _sha(p)
+            fr["files"][p] = _digest(p)
         else:
             fr["files"].pop(p, None)
     _, head = _git("rev-parse", "--short", "HEAD")
@@ -1719,8 +1859,10 @@ def acceptance_freeze(feature: str, refreeze: bool = False, reason: str = "") ->
     out = fd / FREEZE_FILE
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(fr, indent=2) + "\n")
-    return _json({"success": True, "frozen": len(fr["files"]), "added": added,
-                  "refrozen": changed if refreeze else [], "file": str(out)})
+    return _json({"success": True, "mode": mode, "frozen": len(fr["files"]), "added": added,
+                  "refrozen": changed if refreeze else [], "file": str(out),
+                  **({"changed_since_red": [] if refreeze else changed,
+                      "note": "test_freeze: diff — changes are not refused; the final review reads the AC tests' diff since RED"} if mode == "diff" else {})})
 
 
 @mcp.tool(name="acceptance_status")
@@ -1801,7 +1943,7 @@ def acceptance_status(feature: str, results: str = "", round: int = 0, flaky: st
     return _json({"success": True, "result": result, "commit": head.strip() or None, "counts": counts,
                   "matrix": matrix, "regressions": regressions[:30], "regression_count": len(regressions),
                   "flaky": flaky_hits[:30], "foreign_ac_matches": foreign, "scoped_to": sorted(stems),
-                  "frozen_changed": changed, "result_files": [str(f) for f in files], "test_cases": len(cases),
+                  "frozen_changed": changed, "changed_since_red": _changed_since_red(fd), "result_files": [str(f) for f in files], "test_cases": len(cases),
                   "note": "PASS = no automated AC failing or missing and no regression; deferred e2e and manual ACs go to the final review"
                           + ("; flaky tests need the isolation evidence and the owner's ruling in the round (**Flaky**:)" if flaky_hits else "")})
 
