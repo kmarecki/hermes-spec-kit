@@ -72,7 +72,8 @@ LANES  lanes: set → the commands of the lanes whose paths the branch changed, 
        review round. Output → evidence/tail-<lane>.txt. Red → fix, re-run that lane.
 ```
 A commit stales a review or acceptance round only when it touches a lane's paths (no `lanes`: any
-code outside `specs/`); specs and docs never do. The phase card names the stale lanes.
+code outside `specs/`); specs and docs never do; code that no lane claims stales every lane, so
+give shared libraries and build files a lane. A glob without a slash matches at any depth. The phase card names the stale lanes.
 
 - `acceptance_run: after-review` → route the final review; the acceptance round runs once, after
   the review and its fix batch, on the final code commit.

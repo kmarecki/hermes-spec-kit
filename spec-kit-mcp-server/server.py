@@ -378,12 +378,21 @@ def _code_changed_since(commit):
     return True  # the commit is gone (rebased/amended) — it no longer names this code
 
 
+_DOC_PATH_RE = re.compile(r"(?i)(^|/)(docs?|documentation)/|\.(md|mdx|txt|rst|adoc)$|(^|/)(LICENSE|NOTICE|CHANGELOG)[^/]*$")
+
+
 def _glob_re(pattern):
     """A path glob as a regex: `**` any depth, `*` within one segment, a trailing `/` = the tree."""
-    p = pattern.strip().lstrip("./")
+    p = pattern.strip()
+    while p.startswith("./"):
+        p = p[2:]
     if p.endswith("/"):
         p += "**"
-    out, i = "", 0
+    elif not any(ch in p for ch in "*?"):
+        p += "/**" if "/" in p else ""   # a bare directory names its tree (a file path still matches below)
+    bare = pattern.strip().rstrip("/")
+    anywhere = "/" not in bare           # no slash: the name or pattern at any depth, like .gitignore
+    out, i = "(?:.*/)?" if anywhere else "", 0
     while i < len(p):
         if p.startswith("**/", i):
             out, i = out + "(?:.*/)?", i + 3
@@ -395,7 +404,10 @@ def _glob_re(pattern):
             out, i = out + "[^/]", i + 1
         else:
             out, i = out + re.escape(p[i]), i + 1
-    return re.compile(out + r"\Z")
+    if not any(ch in bare for ch in "*?"):
+        # a literal path: itself (a file) or everything under it (a directory)
+        return re.compile(("(?:.*/)?" if anywhere else "") + re.escape(bare) + r"(?:/.*)?\Z")
+    return re.compile(out + (r"(?:/.*)?" if anywhere else "") + r"\Z")
 
 
 def _matching(paths, globs):
@@ -408,7 +420,7 @@ def _stale_since(commit):
     """(stale, stale_lanes) for a round recorded at `commit`. Without `lanes` (merge-checklist):
     any commit touching code outside specs/ stales it — as before. With `lanes`: only a commit
     touching a lane's paths does, and the lanes touched are named (their commands are what the
-    next round re-runs); paths in no lane — docs — never stale a round."""
+    next round re-runs). Docs in no lane never stale a round; code in no lane stales every lane."""
     lanes = _keys()["lanes"]
     if not lanes:
         return _code_changed_since(commit), []
@@ -419,6 +431,9 @@ def _stale_since(commit):
         return True, list(lanes)   # the commit is gone (rebased/amended)
     paths = sorted({l.strip() for l in out.splitlines() if l.strip()})
     touched = [name for name, lane in lanes.items() if _matching(paths, lane["paths"])]
+    in_a_lane = {p for lane in lanes.values() for p in _matching(paths, lane["paths"])}
+    if any(not _DOC_PATH_RE.search(p) for p in paths if p not in in_a_lane):
+        return True, list(lanes)   # code no lane claims: nobody can say which checks cover it — every lane re-runs
     return bool(touched), touched
 
 
@@ -755,7 +770,7 @@ _ARROW_RE = re.compile(r"\s*(?:→|->|=>)\s*")
 
 def _value(raw):
     """A written value without its trailing comment; None for empty or a template placeholder."""
-    v = re.sub(r"\s+#.*$", "", raw or "").strip()
+    v = re.sub(r"(^|\s+)#.*$", "", raw or "").strip()
     return None if not v or v.startswith("[") else v
 
 
@@ -771,15 +786,20 @@ def _checklist():
         m = _MC_KEY_RE.match(line)
         if m:
             key, val = m.group(1), _value(m.group(2))
-            current = key if val is None and not m.group(2).strip() and key not in blocks else None
+            # nothing but a comment after the colon opens the key's block
+            current = key if val is None and not m.group(2).strip().startswith("[") and key not in blocks else None
             if current:
                 blocks[key] = {}
             elif val is not None:
                 values.setdefault(key, val)
             continue
-        m = _MC_SUB_RE.match(line) if current else None
+        if not current:
+            continue
+        m = _MC_SUB_RE.match(line)
         if m:
             blocks[current].setdefault(m.group(1), re.sub(r"\s+#.*$", "", m.group(2)).strip())
+        elif line[:1] in (" ", "\t") and line.strip():
+            blocks[current].setdefault("?unreadable", []).append(line.strip())   # reported by _keys(); the block stays open
         else:
             current = None
     return values, blocks
@@ -812,6 +832,13 @@ def _keys():
             else:
                 invalid.append(f"{key}: {raw} is not {'a number ≥ 1' if allowed is int else ' | '.join(allowed)}")
         out[key] = val
+    for block in ("lanes", "trigger_paths"):
+        if block in values:
+            invalid.append(f"{block}: '{values[block]}' on the key's line is not read — put each entry on its own indented line below it")
+        elif block in blocks and not [k for k in blocks[block] if k != "?unreadable"]:
+            invalid.append(f"{block}: the block has no readable entry")
+        for bad in blocks.get(block, {}).pop("?unreadable", []):
+            invalid.append(f"{block}: line '{bad[:60]}' is not 'name: value'")
     lanes = {}
     for name, text in blocks.get("lanes", {}).items():
         parts = _ARROW_RE.split(text, maxsplit=1)
@@ -913,8 +940,9 @@ _CAP_DECISION_RE = re.compile(r"^\*\*Cap-decision\*\*:\s*(?!\[|pending\b)\S", re
 def _code_rounds(fd):
     """How many final-review rounds reviewed new code: rounds of review-archive.md + review-final.md
     whose Reviewed-commit differs from the round before. A specs-only round (the owner's answers on
-    the same commit) does not count toward `review_max_rounds`."""
-    shas = []
+    the same commit) does not count toward `review_max_rounds`; after a close only the rounds of
+    the current cycle count."""
+    shas, verdicts = [], []
     for name in ("review-archive.md", FINAL_REVIEW):
         f = fd / name
         if not f.exists():
@@ -923,8 +951,17 @@ def _code_rounds(fd):
         rounds = list(_ROUND_RE.finditer(text))
         for i, m in enumerate(rounds):
             cm = _REVIEWED_COMMIT_RE.search(text[m.start():rounds[i + 1].start() if i + 1 < len(rounds) else len(text)])
+            body = text[m.start():rounds[i + 1].start() if i + 1 < len(rounds) else len(text)]
+            vm = _VERDICT_RE.search(body)
             shas.append(cm.group(1) if cm else None)
-    return sum(1 for i, c in enumerate(shas) if c is None or i == 0 or c != shas[i - 1])
+            verdicts.append(vm.group(1) if vm else None)
+    start = 0
+    if any((fd / c).exists() for c in CLOSE_DOCS):
+        # a closed feature that is reviewed again (reopen): the cap counts this cycle only —
+        # the rounds after the last passing round that has a later round
+        closing = [i for i, v in enumerate(verdicts[:-1]) if v in PASSING_VERDICTS]
+        start = closing[-1] + 1 if closing else 0
+    return sum(1 for i, c in enumerate(shas) if i >= start and (c is None or i == start or c != shas[i - 1]))
 
 
 def _final_review(fd):
@@ -1033,7 +1070,7 @@ def _derive(feature):
         "health": _health(fd, tasks, bugs, _parse_acs(fd)),
         "facts": _facts(fd, tasks, bugs) if phase >= 5 else None,
         "history": dict(zip(("on", "source"), _history_setting(fd, size))),
-        "final_review": _final_review(fd) if phase >= 5 else None,
+        "final_review": _final_review(fd) if phase >= 5 or (fd / FINAL_REVIEW).exists() else None,
         "acceptance": ({"criteria": len(acs), "round": _acceptance_round(fd) if phase >= 5 else None}
                        if (acs := _parse_acs(fd)) else None),
         "tasks": {"total": len(tasks), "done": sum(t["done"] for t in tasks),
@@ -1380,6 +1417,9 @@ def get_next_actions(feature: str) -> str:
     after = state["keys"]["acceptance_run"] == "after-review"
     review_action = ({"action": "owner_decision", "description": review_problem} if (state["final_review"] or {}).get("at_cap")
                      else {"action": "final_review", "description": f"Run the final (merge-readiness) review — {review_problem}"})
+    if phase == 4 and (state["final_review"] or {}).get("at_cap"):
+        # fix tasks are open (premerge_findings: tasks) but the cap is reached: the owner decides first
+        actions.insert(0, {"action": "owner_decision", "description": _final_review_problem(state["final_review"])})
     if after:
         # references/rigor.md: final review → one fix batch → ONE acceptance round on the final code commit
         if review_problem and not state["bugs"]["open"]:
@@ -1837,7 +1877,7 @@ def lint_artifacts(feature: str) -> str:
             findings.append({"file": FINAL_REVIEW, "severity": "warning", "msg": "final_review: fresh but the latest round is neither review:<other-agent> nor 'self-review by <agent> (fresh context: yes)'"})
         if want != "self-check" and not _ROUND_MODEL_RE.search(h):
             findings.append({"file": FINAL_REVIEW, "severity": "error" if regulated else "warning", "msg": "the latest round header names no model: — append '· model: <model id>' (who reviewed is part of the record)"})
-    if header and regulated and _review_run() != "local":
+    if header and regulated and _review_run() != "local" and not any((fd / c).exists() for c in CLOSE_DOCS):
         ci_file, reviewed = fd / "evidence" / "final-ci.txt", _REVIEWED_COMMIT_RE.search(_last_round_text(fd, FINAL_REVIEW))
         if not ci_file.exists():
             findings.append({"file": "evidence/final-ci.txt", "severity": "error", "msg": f"review_run: {_review_run()} — evidence/final-ci.txt is missing: the per-job results and the source commit (CI runs expire; the committed summary is the record)"})
@@ -1894,7 +1934,7 @@ def lint_artifacts(feature: str) -> str:
                     findings.append({"file": FINAL_REVIEW, "severity": "warning", "msg": f"{bf} ({rid}) is done but no findings row records its fix commit and Verified by (the delta round's row: … | {bf} | <sha> | ci:<id> / review:<agent> / user |)"})
     for bad in state["keys"]["invalid"]:
         findings.append({"file": "specs/merge-checklist.md" if bad.split(":")[0] in ("lanes", "trigger_paths") or KEY_SPECS[bad.split(":")[0]][0] == "merge-checklist" else "specs/git-conventions.md",
-                         "severity": "warning", "msg": f"{bad} — read as absent (references/rigor.md, the keys table)"})
+                         "severity": "warning", "msg": f"{bad} — not applied (references/rigor.md, the keys table)"})
     spec_rigor = _RIGOR_RE.search((fd / "spec.md").read_text(errors="replace")) if (fd / "spec.md").exists() else None
     project_rigor = _project_rigor()
     if conv.get("rigor") and _rigor_name(conv["rigor"]) is None:

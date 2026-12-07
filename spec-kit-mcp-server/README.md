@@ -88,7 +88,7 @@ The state carries them as `keys` (with `set` and `invalid`), the phase card list
 |---|---|
 | `acceptance_run` | `get_next_actions` (review before acceptance), the 5→6 gate's order, the phase card |
 | `review_max_rounds` | `final_review.code_rounds / cap / at_cap`; action `owner_decision`; `**Cap-decision**:` (lint; rigor regulated: the close gate) |
-| `lanes` | staleness of review and acceptance rounds (`stale_lanes`); without it any code commit outside `specs/` stales a round |
+| `lanes` | staleness of review and acceptance rounds (`stale_lanes`): docs in no lane stale nothing, code in no lane stales every lane; without the key any code commit outside `specs/` stales a round |
 | `premerge_findings` | lint of the review's finding rows against `BF-###` tasks |
 | `test_freeze` | `acceptance_freeze`, `acceptance_status.frozen_changed / changed_since_red`, lint |
 | `final_review`, `evidence_images` | lint of the latest round header and of `evidence/` |

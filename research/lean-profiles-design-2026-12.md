@@ -186,7 +186,9 @@ The installers were not run from the branch: run `scripts/install.sh`, then
 
 Decisions taken while implementing, where the design left room:
 
-- The review cap counts rounds with a new `Reviewed-commit`; a specs-only owner round does not count.
+- The review cap counts rounds with a new `Reviewed-commit`; a specs-only owner round does not count, and after a
+  close only the reopen's rounds count.
+- With `lanes`, code that no lane claims stales every lane (only docs stale nothing).
 - A round past the cap carries `**Cap-decision**: <human> — "<words>"`; lint warns, rigor regulated blocks the close.
 - `lanes` and `trigger_paths` are indented blocks under their key in the merge checklist (`name: globs → command`).
 - `test_freeze` absent keeps the byte hash; the whitespace-insensitive hash starts when the key is written, so

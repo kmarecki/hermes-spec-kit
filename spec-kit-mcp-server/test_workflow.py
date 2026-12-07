@@ -1392,6 +1392,78 @@ async def test_constitution_status(s, root):
           "acceptance_run" not in d["profile"]["unset"] and "lanes" not in d["profile"]["unset"] and "trigger_paths" in d["profile"]["unset"] and d["profile"]["differs"] == {"review_max_rounds": {"written": 3, "template": 2}}, json.dumps(d["profile"]))
 
 
+async def test_review_fixes(s, root):
+    print("\n═══ final review fixes: template blocks, cap with open BF, closed features, lane globs, reopen ═══")
+    mc = Path(root) / "specs/merge-checklist.md"; conv = Path(root) / "specs/git-conventions.md"
+    tmpl = (Path(__file__).resolve().parent.parent / "src/templates/merge-checklist-template.md").read_text()
+    out, on = [], False
+    for line in tmpl.splitlines():
+        if line.startswith("# lanes:") or line.startswith("# trigger_paths:"):
+            on = True
+        elif on and not line.startswith("#  "):
+            on = False
+        out.append(line[2:] if on else line)
+    mc.write_text("\n".join(out) + "\n")
+    write(root, "u1", "spec.md", "# Spec\n\n**Size**: M — x\n")
+    d = await call(s, "get_feature_state", {"feature": "u1"}); k = d["state"]["keys"]
+    check("1: the template's lanes / trigger_paths blocks, uncommented as shipped, are read", sorted(k["lanes"]) == ["api", "web"] and sorted(k["trigger_paths"]) == ["migration", "seam", "security", "ui"] and k["invalid"] == [], json.dumps(k))
+    mc.write_text("```\nlanes: src/**\ntrigger_paths:\n```\n")
+    d = await call(s, "get_feature_state", {"feature": "u1"})
+    check("1: a scalar lanes value and an empty block are reported, not dropped", any(b.startswith("lanes:") for b in d["state"]["keys"]["invalid"]) and any(b.startswith("trigger_paths:") for b in d["state"]["keys"]["invalid"]), json.dumps(d["state"]["keys"]["invalid"]))
+    mc.write_text("```\nlanes:\n  api: src/api/** → make a\n  - web: web/** → make w\n  lib: libs/** → make l\n```\n")
+    d = await call(s, "get_feature_state", {"feature": "u1"}); k = d["state"]["keys"]
+    check("1: an unreadable lane line is reported and does not drop the lanes after it", sorted(k["lanes"]) == ["api", "lib"] and any("web" in b for b in k["invalid"]), json.dumps(k))
+
+    git(root, "init", "-q", "-b", "main")
+    mc.write_text("```\nlanes:\n  api: src/api, tests/api/**\n  ci: .github/**\n  cs: *.cs\n```\n")
+    write(root, "u2", "spec.md", "# Spec\n\n**Size**: M — x\n"); write(root, "u2", "plan.md", "# Plan\n")
+    write(root, "u2", "tasks.md", "# Tasks\n**Implemented-by**: claude\n- [x] T001 t — src/api/a.py\n")
+    c1 = code_commit(root, "src/api/a.py", "x = 1\n")
+    write(root, "u2", "review-final.md", FINAL.format(n=1, v="READY", c=c1))
+    lanes = lambda d: d["state"]["final_review"]["stale_lanes"]
+    code_commit(root, ".github/workflows/ci.yml", "on: push\n", "ci: x")
+    d = await call(s, "get_feature_state", {"feature": "u2"})
+    check("4a: a dot-directory glob matches (.github/**)", lanes(d) == ["ci"], json.dumps(lanes(d)))
+    write(root, "u2", "review-final.md", FINAL.format(n=1, v="READY", c=head_of(root)))
+    code_commit(root, "src/api/deep/b.py", "y = 1\n"); code_commit(root, "tools/gen/Model.cs", "class M {}\n")
+    d = await call(s, "get_feature_state", {"feature": "u2"})
+    check("4b: a bare directory matches its tree; '*.cs' matches at any depth", lanes(d) == ["api", "cs"], json.dumps(lanes(d)))
+    write(root, "u2", "review-final.md", FINAL.format(n=1, v="READY", c=head_of(root)))
+    code_commit(root, "README.md", "# r\n", "docs: readme")
+    d = await call(s, "get_feature_state", {"feature": "u2"})
+    check("4c: a docs file in no lane stales nothing", d["state"]["final_review"]["stale"] is False)
+    code_commit(root, "libs/shared.py", "z = 1\n"); 
+    d = await call(s, "get_feature_state", {"feature": "u2"})
+    check("4c: CODE in no lane stales every lane — the gate does not pass unreviewed code", d["state"]["final_review"]["stale"] is True and lanes(d) == ["api", "ci", "cs"], json.dumps(d["state"]["final_review"]))
+    d = await call(s, "advance_phase", {"feature": "u2", "from_phase": 5})
+    check("    and 5→6 is blocked", "code changed" in d.get("error", ""), json.dumps(d))
+
+    mc.write_text("```\nacceptance_run: after-review\nreview_max_rounds: 1\npremerge_findings: tasks\n```\n")
+    write(root, "u3", "spec.md", "# Spec\n\n**Size**: M — x\n"); write(root, "u3", "plan.md", "# Plan\n")
+    write(root, "u3", "tasks.md", "# Tasks\n**Implemented-by**: claude\n- [x] T001 t — src/a.py\n- [ ] BF-001 fix Q1 — src/a.py\n")
+    write(root, "u3", "review-final.md", FINAL.format(n=1, v="NOT READY", c=head_of(root)))
+    d = await call(s, "get_next_actions", {"feature": "u3"})
+    check("2: at the cap with an open BF task (phase 4) the owner decision is still asked first", any(a["action"] == "owner_decision" for a in d["available_actions"]) and "cap 1 reached" in d["phase_card"], json.dumps(d["available_actions"]) + d["phase_card"])
+    mc.unlink()
+
+    conv.write_text("rigor: strict\n"); mc.write_text("```\nreview_run: ci\n```\n")
+    write(root, "u4", "spec.md", "# Spec\n\n**Size**: S — x\n**Security**: none — x\n"); write(root, "u4", "plan.md", "# Plan\n\n## Current Design\n")
+    write(root, "u4", "tasks.md", "# Tasks\n**Implemented-by**: claude\n- [x] T001 t — src/a.py\n")
+    write(root, "u4", "review-final.md", "# Final review\n\n## Round 1 — 2026-10-01 — review:codex\n\n**Verdict**: READY\n**Reviewed-commit**: abc1234\nci:123/Unit\n")
+    write(root, "u4", "close.md", "# Close\n\n## Facts\n\n## Architecture Decisions\nnone\n"); write(root, "u4", "change-record.md", "# CR\n")
+    d = await call(s, "lint_artifacts", {"feature": "u4"})
+    check("3: a feature closed before the rule is not failed for a missing final-ci.txt", not any("final-ci.txt" in f["msg"] for f in d["findings"]) and d["success"], json.dumps(d["findings"]))
+
+    conv.write_text("rigor: regulated\n"); mc.write_text("```\nreview_max_rounds: 2\n```\n")
+    write(root, "u5", "spec.md", "# Spec\n\n**Size**: S — x\n**Security**: none — x\n"); write(root, "u5", "plan.md", "# Plan\n")
+    write(root, "u5", "tasks.md", "# Tasks\n**Implemented-by**: claude\n- [x] T001 t — src/a.py\n")
+    write(root, "u5", "close.md", "# Close\n\n## Facts\n\n## Architecture Decisions\nnone\n")
+    write(root, "u5", "review-archive.md", "# archive\n" + FINAL.format(n=1, v="NOT READY", c="aaa1111"))
+    write(root, "u5", "review-final.md", "# Final review\n" + FINAL.format(n=2, v="READY", c="bbb2222") + FINAL.format(n=3, v="READY", c=head_of(root)))
+    st = await call(s, "get_feature_state", {"feature": "u5"})
+    check("5: after a close the cap counts the reopen's rounds only (round 3 = 1, not 3)", st["state"]["final_review"]["code_rounds"] == 1 and not st["state"]["final_review"]["cap_decision_missing"], json.dumps(st["state"]["final_review"]))
+
+
 async def run_in_tmp(test_fn):
     root = tempfile.mkdtemp(prefix="spec-kit-test-")
     try:
@@ -1416,7 +1488,7 @@ async def main():
               test_tail_acceptance_after_review, test_tail_review_cap, test_tail_lanes, test_tail_findings_and_sync,
               test_framing_review_by_risk_and_chain, test_missed_triggers, test_questions_demo_fixtures,
               test_freeze_modes, test_reviewer_ci_evidence, test_close_facts_and_pr_gate,
-              test_epic_alignment, test_constitution_status]:
+              test_epic_alignment, test_constitution_status, test_review_fixes]:
         try:
             await run_in_tmp(t)
         except Exception as e:

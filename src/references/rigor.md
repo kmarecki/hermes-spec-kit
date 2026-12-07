@@ -73,7 +73,7 @@ the behaviour in the **Absent** column, so an existing project changes only when
 | `premerge_findings` — where a final-review finding is tracked before the first merge | `bugs`: a BUG entry and the bugfix chain | `tasks`: a `BF-###` task + a row in the round's findings table (fix commit, verified by) | `tasks` | `tasks` |
 | `test_freeze` — the guard on `[AC-###]` tests after RED | `hash` | `off` | `diff`: the reviewer reads their diff since RED | `hash`, whitespace ignored |
 | `demo_checkpoint` — a `[DEMO]` task ends the first implement phase; assumptions marked `Confirm at: demo` are confirmed in bulk | `off` | `ui` | `ui` | `ui` |
-| `lanes` — name → paths → commands; a commit re-runs and stales only the lanes it touches | one lane: any code commit stales every run | unset | set when detected | set |
+| `lanes` — name → paths → commands; a commit re-runs and stales only the lanes it touches; docs in no lane stale nothing, code in no lane stales every lane | one lane: any code commit stales every run | unset | set when detected | set |
 | `trigger_paths` — security / seam / ui / migration globs the diff scan checks against what the spec declared | no check | unset | unset | set; a mismatch blocks |
 | `sync_before_review` *(gc)* — implement ends by taking in the base branch; drift is not a bug | `none` | `merge` | `merge` | `merge` |
 | `regen` — the command that regenerates derived files, run in the implement tail after the sync | none | when the project generates code | same | same |
