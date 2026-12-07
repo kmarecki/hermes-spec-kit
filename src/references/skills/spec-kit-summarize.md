@@ -83,6 +83,8 @@ EPIC = spec.md **Epic**:  FILE = EPICS_DIR/<epic>/features.md
   missing → NOTE "spec names epic <epic> but <FILE> does not exist — run 'spec-kit epic <epic>'"
   else → set this feature's row: Status closed · PR · Health N% · ADRs; add the row if absent;
          epics_index on (default) → update the epic's row in EPICS_DIR/README.md (features closed / planned);
+         facts.follow_ups → one "FU-### | <feature> | <finding> | " row each under "## Follow-ups"
+         (create the section from the template when missing); lint warns when one is missing
          every row closed or dropped → suggest "close epic <epic>"
 RECORD both outcomes in the close document (Artifact State) and in the change record (Decisions / follow-ups)
 ```

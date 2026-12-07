@@ -6,6 +6,7 @@
 ## Round 1 — [YYYY-MM-DD] — E3.5 pre-build — [review:<agent> | self-review (fresh context: yes/no)]
 
 **Verdict**: GO | GO-WITH-CHANGES | NO-GO
+**Approved-by**: [rigor regulated, on GO — <owner> — "<quoted words>"; delete otherwise]
 
 ### 1. Coverage and scope
 EAC → features: [n/N covered; uncovered: …] · features without an EAC: [scope creep?] ·
@@ -16,10 +17,10 @@ Constitution, existing ADRs, module design docs (current state is true?), cross-
 consistent and checkable: [findings with path / § references]
 
 ### 3. Sequencing and risk
-First feature delivers something testable: [yes/no] · hidden dependency: [...] · the plan's risks
+First feature delivers something testable and demo-able: [yes/no] · hidden dependency: [...] · the plan's risks
 have owners: [...]
 
-### 4. Devil's advocate *(separate sub-agent for 5+ features; different model when available)*
+### 4. Devil's advocate *(separate sub-agent for 5+ features; another agent at rigor regulated; O3 by a different agent when a row is Security high; different model when available)*
 
 | # | Objection (concrete) | Answer | Outcome |
 |---|----------------------|--------|---------|
@@ -40,4 +41,4 @@ Changes applied to epic.md / plan.md / features.md: [list] · open rulings for t
 
 **Verdict**: CLOSED | NOT-DONE
 EAC verified: [each with evidence — feature ACs, probe, user's quoted words] · dropped scope: [rows + why] ·
-design docs patched: [list] · ADRs: [list] · devil's advocate at close: "what does the goal look like unmet?" — [answer]
+follow-ups: [each FU row → target row / dropped] · design docs patched: [list] · ADRs: [list] · devil's advocate at close: "what does the goal look like unmet?" — [answer]

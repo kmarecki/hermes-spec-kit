@@ -18,7 +18,7 @@ metadata:
 **Full procedure**: `spec-kit/references/skills/spec-kit-plan.md` · **Not for**: trivial changes.
 
 ## Before writing
-- `spec-kit/references/preflight.md`. **BLOCK** if `spec.md` is missing. Load `spec.md`, `specs/constitution.md` (guidance), the codebase's patterns.
+- `spec-kit/references/preflight.md`. **BLOCK** if `spec.md` is missing. Load `spec.md`, `specs/constitution.md` (guidance), the codebase's patterns; `**Epic**:` → the epic's `plan.md` `ED-###` decisions and cross-feature rules are rulings, not questions.
 - `plan.md` exists and not bugfix mode → **BLOCK** (`bugfix` / `reopen`). Bugfix mode → append only.
 
 ## Steps

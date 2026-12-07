@@ -8,10 +8,21 @@
 
 | # | Feature | Spec dir | Size | Depends on | Modules | EACs | Status | PR | Health | ADRs | Note |
 |---|---------|----------|------|------------|---------|------|--------|----|--------|------|------|
-| 1 | [short name — one sentence of intent] | — | M? | — | [reader] | EAC-001 | planned | — | — | — | |
+| 1 | [short name — one sentence of intent; the thinnest slice that runs end to end and can be shown] | — | M? | — | [reader] | EAC-001 | planned | — | — | — | |
 | 2 | | — | | #1 | | | planned | | | | |
 
+*`compliance: baseline`*: add a **Security** column after EACs — the level each row is expected to carry (none / low / medium / high).
+
 **Status values**: planned · specified · implementing · closed · dropped (reason in Note)
+
+## Follow-ups
+
+Findings a feature's final review deferred. Written by each feature close; the epic cannot close
+while a Target is empty.
+
+| ID | From feature | Finding | Target (row # / new row / dropped — who said so) |
+|----|--------------|---------|---------------------------------------------------|
+| FU-001 | [NNN-feature] | [Q2 — the finding in one line] | |
 
 ## EAC coverage
 

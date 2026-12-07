@@ -1299,6 +1299,61 @@ async def test_close_facts_and_pr_gate(s, root):
     check("  with the block → quiet", not any("## Facts" in f["msg"] for f in d["findings"]))
 
 
+async def test_epic_alignment(s, root):
+    print("\n═══ E4 feature defaults · E5 follow-ups · E7 compliance reaches the epic ═══")
+    conv = Path(root) / "specs/git-conventions.md"; conv.write_text("epics_dir: specs/epics\nepics_index: off\n")
+    ep = Path(root) / "specs/epics/010-mvp"; ep.mkdir(parents=True)
+    feats = "# Features\n\n| # | Feature | Spec dir | Size | Depends on | Modules | EACs | Status |\n|---|---|---|---|---|---|---|---|\n| 1 | slice | h1 | M | — | — | EAC-001 | closed |\n"
+    (ep / "features.md").write_text(feats)
+    (ep / "epic.md").write_text("# Epic: MVP\n\n**Id**: 010-mvp · **Status**: building\n**Goal**: x\n")
+    write(root, "h1", "spec.md", "# Spec\n\n**Size**: L — x\n**Epic**: 010-mvp\n"); write(root, "h1", "plan.md", "# Plan\n")
+    write(root, "h1", "tasks.md", "# Tasks\n**Implemented-by**: claude\n- [x] T001 t — src/a.py\n"); write(root, "h1", "history.md", "# Process History\n")
+    d = await call(s, "lint_artifacts", {"feature": "h1"})
+    check("epic without a Feature defaults line (today) → nothing about defaults", not any("Feature defaults" in f["msg"] for f in d["findings"]))
+    (ep / "epic.md").write_text("# Epic: MVP\n\n**Id**: 010-mvp · **Status**: building\n**Goal**: x\n**Feature defaults**: size ≤ M · security ≥ medium · history: off\n")
+    d = await call(s, "lint_artifacts", {"feature": "h1"}); msgs = " | ".join(f["msg"] for f in d["findings"])
+    check("E4: size L above the epic's ceiling M → warning", "Feature defaults" in msgs and "size L" in msgs, msgs)
+    st = await call(s, "get_feature_state", {"feature": "h1"})
+    check("E4: history follows the epic default (off) when the spec and the project say nothing", st["state"]["history"]["on"] is False and "epic" in st["state"]["history"]["source"], json.dumps(st["state"]["history"]))
+    conv.write_text("epics_dir: specs/epics\nepics_index: off\ncompliance: baseline\n")
+    write(root, "h1", "spec.md", "# Spec\n\n**Size**: M — x\n**Epic**: 010-mvp\n**Security**: low — x\n")
+    d = await call(s, "lint_artifacts", {"feature": "h1"}); msgs = " | ".join(f["msg"] for f in d["findings"])
+    check("E4: Security low below the epic's floor medium → warning; size M is fine", "security low" in msgs.lower() and "floor" in msgs and "size M" not in msgs, msgs)
+    write(root, "h1", "spec.md", "# Spec\n\n**Size**: M — x\n**Epic**: 010-mvp\n**Security**: medium — x\n")
+    write(root, "h1", "tasks.md", "# Tasks\n**Implemented-by**: claude\n- [x] T001 [SEC] t — src/a.py\n")
+    d = await call(s, "lint_artifacts", {"feature": "h1"})
+    check("  inside the defaults → quiet", not any("Feature defaults" in f["msg"] for f in d["findings"]), json.dumps(d["findings"]))
+
+    row = "| ID | Severity | Category | `path:line` | Finding | Fix | Task | Fix commit | Verified by |\n|---|---|---|---|---|---|---|---|---|\n| Q1 | MEDIUM | tests | src/a.py:9 | weak assert | — | deferred | | |\n"
+    write(root, "h1", "review-final.md", "# Final review\n\n## Round 1 — 2026-12-07 — review:codex\n\n**Verdict**: READY-WITH-FOLLOWUPS\n**Reviewed-commit**: abc1234\n" + row)
+    d = await call(s, "lint_artifacts", {"feature": "h1"})
+    check("E5: an open feature with a deferred finding → not yet asked for a follow-up row", not any("Follow-ups" in f["msg"] for f in d["findings"]))
+    write(root, "h1", "close.md", "# Close\n\n## Facts\n\n## Architecture Decisions\nnone\n"); write(root, "h1", "change-record.md", "# CR\n")
+    d = await call(s, "lint_artifacts", {"feature": "h1"})
+    check("E5: closed with a deferred finding, epic has no ## Follow-ups row from it → warning", any("Follow-ups" in f["msg"] and "h1" in f["msg"] for f in d["findings"]), json.dumps(d["findings"]))
+    fu = "\n## Follow-ups\n\n| ID | From feature | Finding | Target |\n|---|---|---|---|\n| FU-001 | h1 | Q1 weak assert | |\n"
+    (ep / "features.md").write_text(feats + fu)
+    d = await call(s, "lint_artifacts", {"feature": "h1"})
+    check("  the row exists → quiet", not any("Follow-ups" in f["msg"] for f in d["findings"]), json.dumps(d["findings"]))
+    d = await call(s, "project_status")
+    check("project_status: per-epic open follow-ups; a building epic gets no hint", d["epics"] == [{"epic": "010-mvp", "status": "building", "follow_ups_open": ["FU-001"]}] and not any("follow-up" in h for h in d["hints"]), json.dumps(d))
+    (ep / "epic.md").write_text("# Epic: MVP\n\n**Id**: 010-mvp · **Status**: closed\n**Goal**: x\n")
+    d = await call(s, "project_status")
+    check("E5: a closed epic with an unresolved follow-up → hint (E6 cannot close)", any("010-mvp" in h and "FU-001" in h for h in d["hints"]), json.dumps(d["hints"]))
+    (ep / "features.md").write_text(feats + fu.replace("| Q1 weak assert | |", "| Q1 weak assert | dropped — owner: \"not worth it\" |"))
+    d = await call(s, "project_status")
+    check("  resolved (target row or dropped) → no hint", not any("FU-001" in h for h in d["hints"]) and d["epics"][0]["follow_ups_open"] == [])
+    check("E7: baseline, features.md without a Security column and an empty epic Security table → hints", any("Security column" in h for h in d["hints"]) and any("Security & Privacy" in h for h in d["hints"]), json.dumps(d["hints"]))
+    (ep / "features.md").write_text(feats.replace("| EACs | Status |", "| EACs | Security | Status |").replace("|---|---|---|---|---|---|---|---|", "|---|---|---|---|---|---|---|---|---|").replace("| EAC-001 | closed |", "| EAC-001 | medium | closed |"))
+    (ep / "epic.md").write_text("# Epic: MVP\n\n**Status**: closed\n\n## Security & Privacy at epic level\n\n| Question | Answer |\n|---|---|\n| New trust boundary | None — because the slice is internal |\n| Personal data | names of users, shown only to their tenant |\n")
+    d = await call(s, "project_status")
+    check("  with the column and answered rows → quiet", not any("Security" in h for h in d["hints"]), json.dumps(d["hints"]))
+    conv.write_text("epics_dir: specs/epics\nepics_index: off\n")
+    (ep / "features.md").write_text(feats); (ep / "epic.md").write_text("# Epic\n\n**Status**: building\n")
+    d = await call(s, "project_status")
+    check("  no compliance → the epic is not asked for security rows", not any("Security" in h for h in d["hints"]))
+
+
 async def run_in_tmp(test_fn):
     root = tempfile.mkdtemp(prefix="spec-kit-test-")
     try:
@@ -1322,7 +1377,8 @@ async def main():
               test_profile_names, test_keys_parsed,
               test_tail_acceptance_after_review, test_tail_review_cap, test_tail_lanes, test_tail_findings_and_sync,
               test_framing_review_by_risk_and_chain, test_missed_triggers, test_questions_demo_fixtures,
-              test_freeze_modes, test_reviewer_ci_evidence, test_close_facts_and_pr_gate]:
+              test_freeze_modes, test_reviewer_ci_evidence, test_close_facts_and_pr_gate,
+              test_epic_alignment]:
         try:
             await run_in_tmp(t)
         except Exception as e:

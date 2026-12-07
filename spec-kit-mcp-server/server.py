@@ -284,6 +284,9 @@ def _history_setting(fd, size):
         return False, "project default: never"
     if default == "large":
         return (size or "M") == "L", f"project default: large (size {size or 'M'})"
+    epic_history = _epic_defaults(fd).get("history")
+    if epic_history:
+        return epic_history == "on", f"epic default: {epic_history} (epic.md Feature defaults)"
     p = _process(fd)
     return p == 3, f"process level P{p} (rigor.md: P3 only)"
 
@@ -303,6 +306,41 @@ def _epic_features_file(epics_dir, epic):
         if cand.exists():
             return cand
     return None
+
+
+_FEATURE_DEFAULTS_RE = re.compile(r"^\*\*Feature defaults\*\*:\s*(.+)$", re.M)
+_EPIC_STATUS_RE = re.compile(r"\*\*Status\*\*:\s*\[?([a-z-]+)", re.I)
+_FOLLOWUP_ROW_RE = re.compile(r"^\|\s*(FU-\d+)\s*\|([^|]*)\|([^|]*)\|([^|]*)\|", re.M)
+SECURITY_LEVELS = ("none", "low", "medium", "high")
+
+
+def _epic_defaults(fd):
+    """The feature's epic defaults — epic.md `**Feature defaults**: size ≤ M · security ≥ low ·
+    history: on` (any subset): {size, security, history}. {} without an epic or the line."""
+    epic, epics_dir = _epic_of(fd), _conventions().get("epics_dir")
+    f = Path(epics_dir) / epic / "epic.md" if epic and epics_dir else None
+    m = _FEATURE_DEFAULTS_RE.search(f.read_text(errors="replace")) if f and f.exists() else None
+    if not m or m.group(1).lstrip().startswith("["):
+        return {}
+    line, out = m.group(1), {}
+    for key, rx in (("size", r"size\s*(?:≤|<=)\s*([SML])\b"), ("security", r"security\s*(?:≥|>=)\s*(none|low|medium|high)\b"), ("history", r"history:?\s*(on|off)\b")):
+        hit = re.search(rx, line, re.I)
+        if hit:
+            out[key] = hit.group(1).upper() if key == "size" else hit.group(1).lower()
+    return out
+
+
+def _epic_followups(features_file):
+    """Rows of the epic's `## Follow-ups` table: [{id, from, finding, target, open}]. A row is
+    open until its Target names a feature row or says dropped."""
+    text = Path(features_file).read_text(errors="replace") if features_file and Path(features_file).exists() else ""
+    section = text.split("## Follow-ups", 1)[1].split("\n## ", 1)[0] if "## Follow-ups" in text else ""
+    rows = []
+    for m in _FOLLOWUP_ROW_RE.finditer(section):
+        target = m.group(4).strip()
+        rows.append({"id": m.group(1), "from": m.group(2).strip(), "finding": m.group(3).strip(), "target": target,
+                     "open": target in ("", "—", "-") or target.startswith("[")})
+    return rows
 
 
 def _modules_of(fd):
@@ -1161,8 +1199,29 @@ def project_status() -> str:
         for m, fs in by_module.items():
             if len(fs) >= 3:
                 hints.append(f"{len(fs)} closed features name module '{m}' but no design_dir is set — consider a module design doc (spec-kit design {m})")
+    epics = []
+    if conv.get("epics_dir") and Path(conv["epics_dir"]).is_dir():
+        for d in sorted(p for p in Path(conv["epics_dir"]).iterdir() if p.is_dir() and ((p / "epic.md").exists() or (p / "features.md").exists())):
+            etext = (d / "epic.md").read_text(errors="replace") if (d / "epic.md").exists() else ""
+            ftext = (d / "features.md").read_text(errors="replace") if (d / "features.md").exists() else ""
+            sm = _EPIC_STATUS_RE.search(etext)
+            status = sm.group(1).lower() if sm else None
+            open_fu = [r["id"] for r in _epic_followups(d / "features.md") if r["open"]]
+            epics.append({"epic": d.name, "status": status, "follow_ups_open": open_fu})
+            if status == "closed" and open_fu:
+                hints.append(f"epic {d.name} is closed with unresolved follow-up(s) {', '.join(open_fu)} — E6 cannot close with one open: give each a target row or 'dropped' with the owner's words")
+            if _compliance() == "baseline":
+                header = next((l for l in ftext.splitlines() if l.lstrip().startswith("|") and "Feature" in l), "")
+                if ftext and "security" not in header.lower():
+                    hints.append(f"compliance: baseline — {d.name}/features.md has no Security column (each row carries its expected security level)")
+                section = etext.split("## Security & Privacy", 1)[1].split("\n## ", 1)[0] if "## Security & Privacy" in etext else ""
+                answers = [l.strip().strip("|").split("|")[-1].strip() for l in section.splitlines()
+                           if l.lstrip().startswith("|") and not re.match(r"\s*\|[\s|:-]+\|\s*$", l) and "Question" not in l]
+                if etext and not any(answers):
+                    hints.append(f"compliance: baseline — {d.name}/epic.md Security & Privacy table is empty; 'None — because …' is an answer, an empty cell is not")
     return _json({
         "version": 3,
+        "epics": epics,
         "epics_dir": conv.get("epics_dir"),
         "design_dir": conv.get("design_dir"),
         "rigor": _project_rigor(),
@@ -1678,6 +1737,18 @@ def lint_artifacts(feature: str) -> str:
             findings.append({"file": "spec.md", "severity": "warning", "msg": f"**Epic**: {epic} names {epics_dir}/{epic}/features.md which does not exist — run 'spec-kit epic {epic}' (E1–E3)"})
         elif feature not in ef.read_text(errors="replace"):
             findings.append({"file": str(ef), "severity": "warning", "msg": f"epic {epic} has no row for {feature} — add it (spec-kit-epic status)"})
+    defaults = _epic_defaults(fd)
+    ruled = "feature defaults" in ((fd / "decisions.md").read_text(errors="replace").lower() if (fd / "decisions.md").exists() else "")
+    if defaults.get("size") and SIZES.index(state["size"]) > SIZES.index(defaults["size"]) and not ruled:
+        findings.append({"file": "spec.md", "severity": "warning", "msg": f"size {state['size']} is above the epic's Feature defaults ceiling {defaults['size']} — split the feature, or record the owner's ruling in decisions.md (naming the Feature defaults)"})
+    sec_now = _security_of(fd)
+    if defaults.get("security") and sec_now in SECURITY_LEVELS and SECURITY_LEVELS.index(sec_now) < SECURITY_LEVELS.index(defaults["security"]) and not ruled:
+        findings.append({"file": "spec.md", "severity": "warning", "msg": f"Security {sec_now} is below the epic's Feature defaults floor {defaults['security']} — raise it, or record the owner's ruling in decisions.md (naming the Feature defaults)"})
+    if epic and conv.get("epics_dir") and any((fd / c).exists() for c in CLOSE_DOCS):
+        ef2 = _epic_features_file(conv["epics_dir"], epic)
+        deferred = (state["facts"] or {}).get("follow_ups") or []
+        if ef2 and deferred and not any(feature in r["from"] for r in _epic_followups(ef2)):
+            findings.append({"file": str(ef2), "severity": "warning", "msg": f"{len(deferred)} deferred finding(s) of {feature} but the epic's '## Follow-ups' has no row from it — one row per finding: id, from feature, finding, target row or dropped"})
     for module in _modules_of(fd):
         design_dir = conv.get("design_dir")
         if not design_dir:

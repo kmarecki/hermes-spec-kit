@@ -22,7 +22,7 @@ metadata:
 
 ## Steps
 1. Scan: scope, domain model, UX flow, non-functional attributes, integrations, edge cases, terminology, the Security & Privacy table.
-2. ≤ 5 questions per session, **one at a time**, each answerable by 2–5 options or a short answer. Obvious from context → do not ask.
+2. ≤ 5 questions per session, **one at a time**, each answerable by 2–5 options or a short answer. Obvious from context, or already decided by the epic (`ED-###`, cross-feature rules) → do not ask.
 3. Present → WAIT → validate → record. No human (unattended) → record an **assumption** (preflight 6), never invent an answer.
 4. After every answer update `spec.md` at once (replace the marker); `clarify.md` is the log (`## Q1: …` / `**Answer**` / `**Resolution**`), `spec.md` the truth.
 
