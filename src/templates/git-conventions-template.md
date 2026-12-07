@@ -81,6 +81,8 @@ design / epics). Without `design_dir` / `epics_dir` nothing is created unprompte
 ```
 always_push: true
 push_remote: origin
+# sync_before_review: merge     # none | merge | rebase — implement ends by taking in branch_source; drift is not a bug — absent: none
+# ci_before_pr: required        # optional | required — the pipeline passes on the branch before the PR is opened — absent: optional
 ```
 
 ---

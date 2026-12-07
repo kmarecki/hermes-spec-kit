@@ -830,6 +830,73 @@ async def test_profile_names(s, root):
     check("regulated + compliance: none → still baseline, and a warning names the conflict", any("'**Security**:" in f["msg"] for f in d["findings"]) and any("regulated" in f["msg"] and "compliance: none" in f["msg"] for f in d["findings"]), json.dumps(d["findings"]))
 
 
+MC_KEYS = """# Merge Checklist
+
+## Commands
+
+```
+build:         make
+review_run:    local
+# test_freeze: off                 (commented = absent)
+acceptance_run:     after-review          # one round, after the review
+review_max_rounds:  2
+final_review:       other-agent
+premerge_findings:  tasks
+test_freeze:        diff
+demo_checkpoint:    ui
+evidence_images:    external
+regen:              npm run generate && dotnet build   # regenerated clients
+lanes:
+  api:  src/api/**, tests/api/**  →  dotnet test tests/api
+  web:  web/**  ->  npm test -- --watch=false
+trigger_paths:
+  security:  src/auth/**, **/Policies/**
+  migration: db/migrations/**
+extra:         [e.g. architecture tests]
+```
+"""
+
+
+async def test_keys_parsed(s, root):
+    print("\n═══ profile keys: parsed, shown on the phase card, absent = today ═══")
+    write(root, "y1", "spec.md", "# Spec\n\n**Size**: M — x\n")
+    d = await call(s, "get_feature_state", {"feature": "y1"})
+    k = d["state"]["keys"]
+    check("no files → every key at its absent value, none set",
+          k["set"] == [] and k["acceptance_run"] == "before-review" and k["review_max_rounds"] is None and k["final_review"] is None
+          and k["premerge_findings"] == "bugs" and k["test_freeze"] == "hash" and k["demo_checkpoint"] == "off" and k["evidence_images"] == "commit"
+          and k["regen"] is None and k["sync_before_review"] == "none" and k["ci_before_pr"] == "optional" and k["lanes"] == {} and k["trigger_paths"] == {}, json.dumps(k))
+    check("  phase card unchanged (no keys segment, 10 lines)", "keys:" not in d["phase_card"] and d["phase_card"].count("\n") == 9)
+    (Path(root) / "specs/merge-checklist.md").write_text(MC_KEYS)
+    (Path(root) / "specs/git-conventions.md").write_text("rigor: standard\nsync_before_review: merge\nci_before_pr: required\n# ci_before_pr: optional\n")
+    d = await call(s, "get_feature_state", {"feature": "y1"})
+    k = d["state"]["keys"]
+    check("merge-checklist keys read (comment after the value dropped)",
+          k["acceptance_run"] == "after-review" and k["review_max_rounds"] == 2 and k["final_review"] == "other-agent" and k["premerge_findings"] == "tasks"
+          and k["test_freeze"] == "diff" and k["demo_checkpoint"] == "ui" and k["evidence_images"] == "external", json.dumps(k))
+    check("  regen keeps the whole command", k["regen"] == "npm run generate && dotnet build", json.dumps(k["regen"]))
+    check("  git-conventions keys read", k["sync_before_review"] == "merge" and k["ci_before_pr"] == "required")
+    check("  lanes: name → paths + command (→ or ->)",
+          k["lanes"] == {"api": {"paths": ["src/api/**", "tests/api/**"], "command": "dotnet test tests/api"}, "web": {"paths": ["web/**"], "command": "npm test -- --watch=false"}}, json.dumps(k["lanes"]))
+    check("  trigger_paths: kind → globs", k["trigger_paths"] == {"security": ["src/auth/**", "**/Policies/**"], "migration": ["db/migrations/**"]}, json.dumps(k["trigger_paths"]))
+    check("  set lists exactly the written keys", sorted(k["set"]) == sorted(["acceptance_run", "review_max_rounds", "final_review", "premerge_findings", "test_freeze", "demo_checkpoint", "evidence_images", "regen", "lanes", "trigger_paths", "sync_before_review", "ci_before_pr"]), json.dumps(k["set"]))
+    card = d["phase_card"]
+    check("phase card shows the set keys, still 10 lines", card.count("\n") == 9 and "keys:" in card and "acceptance_run after-review" in card and "review_max_rounds 2" in card and "lanes api, web" in card and "trigger_paths security, migration" in card, card)
+    (Path(root) / "specs/merge-checklist.md").write_text("```\nacceptance_run: sometimes\nreview_max_rounds: many\ntest_freeze: [hash | diff | off]\ntrigger_paths:\n  colour: src/**\n```\n")
+    d = await call(s, "get_feature_state", {"feature": "y1"})
+    k = d["state"]["keys"]
+    check("unknown values and a template placeholder → absent value", k["acceptance_run"] == "before-review" and k["review_max_rounds"] is None and k["test_freeze"] == "hash" and "test_freeze" not in k["set"] and k["trigger_paths"] == {}, json.dumps(k))
+    d = await call(s, "lint_artifacts", {"feature": "y1"}); msgs = " | ".join(f["msg"] for f in d["findings"])
+    check("  lint warns about each unreadable key, not about the placeholder", "acceptance_run: sometimes" in msgs and "review_max_rounds: many" in msgs and "trigger_paths: colour" in msgs and "test_freeze" not in msgs and d["success"], msgs)
+    tmpl = Path(__file__).resolve().parent.parent / "src/templates"
+    (Path(root) / "specs/merge-checklist.md").write_text((tmpl / "merge-checklist-template.md").read_text())
+    (Path(root) / "specs/git-conventions.md").write_text((tmpl / "git-conventions-template.md").read_text())
+    d = await call(s, "get_feature_state", {"feature": "y1"})
+    check("the shipped templates set none of the new keys (commented lines only)", d["state"]["keys"]["set"] == [], json.dumps(d["state"]["keys"]["set"]))
+    mc, gc = (tmpl / "merge-checklist-template.md").read_text(), (tmpl / "git-conventions-template.md").read_text()
+    check("  …and carry every key as a commented line", all(f"# {key}:" in mc for key in ("acceptance_run", "review_max_rounds", "final_review", "premerge_findings", "test_freeze", "demo_checkpoint", "evidence_images", "regen", "lanes", "trigger_paths")) and all(f"# {key}:" in gc for key in ("sync_before_review", "ci_before_pr")))
+
+
 async def run_in_tmp(test_fn):
     root = tempfile.mkdtemp(prefix="spec-kit-test-")
     try:
@@ -850,7 +917,7 @@ async def main():
     for t in [test_derivation, test_advance_validation, test_close_and_reopen, test_update_artifact,
               test_project_tools, test_next_id_and_lint, test_timestamp_and_history_guard,
               test_size_final_review_adr_and_diff_scan, test_epics_and_design, test_acceptance, test_rigor, test_rigor_gates, test_cross_agent, test_process_levels, test_context_and_archive, test_compliance,
-              test_profile_names]:
+              test_profile_names, test_keys_parsed]:
         try:
             await run_in_tmp(t)
         except Exception as e:

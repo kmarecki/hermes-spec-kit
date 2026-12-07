@@ -35,6 +35,25 @@ acceptance_e2e_results:   [e.g. test-results/e2e-*.xml]
 acceptance_e2e_ready:     [exit 0 when the stack is up, e.g. curl -sf http://localhost:4200 >/dev/null]
 acceptance_max_rounds:    5
 
+# Profile keys (spec-kit/references/rigor.md — the constitution uncomments the set for the project's
+# rigor; a commented or absent key keeps the behaviour named last on its line)
+# acceptance_run:     after-review       # before-review | after-review — absent: before-review (accept loop, then review)
+# review_max_rounds:  2                  # final-review rounds before a human decides — absent: unlimited
+# final_review:       fresh              # self-check | fresh | other-agent — absent: by process level
+# premerge_findings:  tasks              # bugs | tasks (BF-### + a findings row) — absent: bugs
+# test_freeze:        diff               # hash | diff | off — absent: hash
+# demo_checkpoint:    ui                 # off | ui | always — a [DEMO] task ends the first implement phase — absent: off
+# evidence_images:    external           # commit | external — absent: commit
+# regen:              [the command that regenerates derived files (clients, snapshots, lock files); run at the implement tail]
+# lanes:                                 # name: globs → the lane's local checks; a commit re-runs and stales only the lanes it touches — absent: one lane
+#   api:  src/api/**, tests/api/**  →  dotnet test tests/api
+#   web:  web/**  →  npm test -- --watch=false && npm run lint
+# trigger_paths:                         # diff_scan compares the diff with what the spec declared — absent: no check
+#   security:  src/**/Auth/**, **/Policies/**
+#   seam:      src/**/Clients/**, **/contracts/**
+#   ui:        web/src/**
+#   migration: db/migrations/**
+
 # Security scans — only with `compliance: baseline` (spec-kit/references/compliance.md); every final review.
 # Exit 0 = pass, non-zero = finding. Check the tool really exits non-zero: `dotnet list package
 # --vulnerable` exits 0 even with findings — filter its JSON. Legacy findings → an allowlist with

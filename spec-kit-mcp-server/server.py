@@ -496,6 +496,118 @@ def _review_run():
     return m.group(1).lower() if m else "local"
 
 
+# ── Profile keys (references/rigor.md "Keys the constitution writes per rigor") ─────────────
+# key → (file, allowed values | int | str, value when absent). An absent key keeps the behaviour
+# the toolkit had before the key existed.
+KEY_SPECS = {
+    "acceptance_run":     ("merge-checklist", ("before-review", "after-review"), "before-review"),
+    "review_max_rounds":  ("merge-checklist", int, None),
+    "final_review":       ("merge-checklist", ("self-check", "fresh", "other-agent"), None),
+    "premerge_findings":  ("merge-checklist", ("bugs", "tasks"), "bugs"),
+    "test_freeze":        ("merge-checklist", ("hash", "diff", "off"), "hash"),
+    "demo_checkpoint":    ("merge-checklist", ("off", "ui", "always"), "off"),
+    "evidence_images":    ("merge-checklist", ("commit", "external"), "commit"),
+    "regen":              ("merge-checklist", str, None),
+    "sync_before_review": ("git-conventions", ("none", "merge", "rebase"), "none"),
+    "ci_before_pr":       ("git-conventions", ("optional", "required"), "optional"),
+}
+TRIGGER_KINDS = ("security", "seam", "ui", "migration")
+_MC_KEY_RE = re.compile(r"^([a-z_]+):[ \t]*(.*)$")
+_MC_SUB_RE = re.compile(r"^[ \t]+([A-Za-z][\w-]*):[ \t]*(.+)$")
+_ARROW_RE = re.compile(r"\s*(?:→|->|=>)\s*")
+
+
+def _value(raw):
+    """A written value without its trailing comment; None for empty or a template placeholder."""
+    v = re.sub(r"\s+#.*$", "", raw or "").strip()
+    return None if not v or v.startswith("[") else v
+
+
+def _checklist():
+    """specs/merge-checklist.md → (values, blocks): `key: value` lines (first occurrence wins,
+    comment lines skipped) and, for a key with nothing after the colon, its indented
+    `name: value` lines (lanes, trigger_paths)."""
+    f = SPECS_DIR / "merge-checklist.md"
+    values, blocks, current = {}, {}, None
+    for line in (f.read_text(errors="replace").splitlines() if f.exists() else []):
+        if line.lstrip().startswith("#"):
+            continue
+        m = _MC_KEY_RE.match(line)
+        if m:
+            key, val = m.group(1), _value(m.group(2))
+            current = key if val is None and not m.group(2).strip() and key not in blocks else None
+            if current:
+                blocks[key] = {}
+            elif val is not None:
+                values.setdefault(key, val)
+            continue
+        m = _MC_SUB_RE.match(line) if current else None
+        if m:
+            blocks[current].setdefault(m.group(1), re.sub(r"\s+#.*$", "", m.group(2)).strip())
+        else:
+            current = None
+    return values, blocks
+
+
+def _globs(text):
+    return [g.strip().strip("`") for g in text.split(",") if g.strip()]
+
+
+def _keys():
+    """The project's profile keys: every KEY_SPECS key at its written or absent value, `lanes`
+    (name → {paths, command}), `trigger_paths` (kind → globs), `set` (the keys actually written)
+    and `invalid` (written values that could not be read — treated as absent, lint warns)."""
+    values, blocks = _checklist()
+    conv = _conventions()
+    out, written, invalid = {}, [], []
+    for key, (where, allowed, absent) in KEY_SPECS.items():
+        raw = values.get(key) if where == "merge-checklist" else _value(conv.get(key))
+        val = absent
+        if raw is not None:
+            if allowed is int:
+                ok, parsed = raw.isdigit() and int(raw) >= 1, int(raw) if raw.isdigit() else None
+            elif allowed is str:
+                ok, parsed = True, raw
+            else:
+                ok, parsed = raw.lower() in allowed, raw.lower()
+            if ok:
+                val = parsed
+                written.append(key)
+            else:
+                invalid.append(f"{key}: {raw} is not {'a number ≥ 1' if allowed is int else ' | '.join(allowed)}")
+        out[key] = val
+    lanes = {}
+    for name, text in blocks.get("lanes", {}).items():
+        parts = _ARROW_RE.split(text, maxsplit=1)
+        if _globs(parts[0]):
+            lanes[name] = {"paths": _globs(parts[0]), "command": parts[1].strip() if len(parts) > 1 and parts[1].strip() else None}
+        else:
+            invalid.append(f"lanes: {name} names no path")
+    triggers = {}
+    for kind, text in blocks.get("trigger_paths", {}).items():
+        if kind.lower() in TRIGGER_KINDS and _globs(text):
+            triggers[kind.lower()] = _globs(text)
+        else:
+            invalid.append(f"trigger_paths: {kind} is not {' | '.join(TRIGGER_KINDS)} with at least one glob")
+    out["lanes"], out["trigger_paths"] = lanes, triggers
+    out["set"] = written + [k for k in ("lanes", "trigger_paths") if out[k]]
+    out["invalid"] = invalid
+    return out
+
+
+def _keys_segment(keys):
+    """The phase card's ' · keys: …' segment: only what the project wrote; '' when nothing."""
+    parts = []
+    for k in keys["set"]:
+        if k in ("lanes", "trigger_paths"):
+            parts.append(f"{k} {', '.join(keys[k])}")
+        elif k == "regen":
+            parts.append("regen set")
+        else:
+            parts.append(f"{k} {keys[k]}")
+    return (" · keys: " + " · ".join(parts)) if parts else ""
+
+
 def _security_of(fd):
     """Compliance baseline (the key, or rigor regulated) → the spec's `**Security**:` level (none|low|medium|high), or
     "missing" when the line is absent. None when the project keeps no compliance profile."""
@@ -597,6 +709,7 @@ def _derive(feature):
         "rigor": dict(zip(("level", "source"), _rigor(fd))),
         "implemented_by": _implemented_by(fd),
         "review_run": _review_run(),
+        "keys": _keys(),
         "process": f"P{_process(fd)}",
         "health": _health(fd, tasks, bugs, _parse_acs(fd)),
         "history": dict(zip(("on", "source"), _history_setting(fd, size))),
@@ -665,7 +778,7 @@ def _phase_card(state):
         f"next gate: {gate}",
         f"tasks: {state['tasks']['done']}/{state['tasks']['total']} done ({state['tasks']['bugfix']} BF) · implemented by: {', '.join(state['implemented_by']) or '—'} (a reviewer in this list = self-review)",
         f"bugs: {state['bugs']['open']} open · {state['bugs']['claimed']} claimed · {state['bugs']['verified']} verified",
-        f"rules: history.md {'ON — entry before every commit' if state['history']['on'] else 'OFF — timeline from git at close'} ({state['history']['source']}) · additive-only · evidence before claims",
+        f"rules: history.md {'ON — entry before every commit' if state['history']['on'] else 'OFF — timeline from git at close'} ({state['history']['source']}) · additive-only · evidence before claims{_keys_segment(state['keys'])}",
         acc_line or "ids: call next_id before adding a BUG/T/BF · lint_artifacts before every commit",
         review_line or "ask: an ASK you cannot put to a human is an ASSUMPTION — record it in decisions.md",
         f"derived from files at {state['derived_at']} — the files are the truth, not this card",
@@ -1307,6 +1420,9 @@ def lint_artifacts(feature: str) -> str:
         rr = list(_ROUND_RE.finditer(rtext))
         if rr and not re.search(r"\bci:\S", rtext[rr[-1].start():]):
             findings.append({"file": FINAL_REVIEW, "severity": "warning", "msg": f"review_run: {_review_run()} but the latest round cites no ci:<run> — CI evidence first, local runs only for what CI did not run (review full procedure, CI RUN)"})
+    for bad in state["keys"]["invalid"]:
+        findings.append({"file": "specs/merge-checklist.md" if bad.split(":")[0] in ("lanes", "trigger_paths") or KEY_SPECS[bad.split(":")[0]][0] == "merge-checklist" else "specs/git-conventions.md",
+                         "severity": "warning", "msg": f"{bad} — read as absent (references/rigor.md, the keys table)"})
     spec_rigor = _RIGOR_RE.search((fd / "spec.md").read_text(errors="replace")) if (fd / "spec.md").exists() else None
     project_rigor = _project_rigor()
     if conv.get("rigor") and _rigor_name(conv["rigor"]) is None:
