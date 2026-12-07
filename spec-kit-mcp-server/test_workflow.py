@@ -1354,6 +1354,44 @@ async def test_epic_alignment(s, root):
     check("  no compliance → the epic is not asked for security rows", not any("Security" in h for h in d["hints"]))
 
 
+async def test_constitution_status(s, root):
+    print("\n═══ K3 / K9: project_status — principles, rigor key, graduation, the profile's keys ═══")
+    conv = Path(root) / "specs/git-conventions.md"; mc = Path(root) / "specs/merge-checklist.md"
+    con = Path(root) / "specs/constitution.md"
+    d = await call(s, "project_status")
+    check("no constitution → constitution_state is null; profile for the default rigor", d["constitution"] == "absent" and d["constitution_state"] is None and d["profile"]["rigor"] == "standard", json.dumps(d))
+    con.write_text("# ACME Constitution\n\n## Non-negotiables\n\n1. No secrets in code\n2. Tenants never see each other\n")
+    d = await call(s, "project_status"); cs = d["constitution_state"]
+    check("a constitution older than the principles → 0 of 12, all named missing, no rigor key", cs["principles"] == 0 and cs["of"] == 12 and len(cs["missing"]) == 12 and cs["missing"][0] == "1 Testing" and cs["rigor_key"] is False, json.dumps(cs))
+    check("  hint: amend, asking only what is missing — nothing rewritten", any("amend" in h and "12" in h for h in d["hints"]), json.dumps(d["hints"]))
+    tmpl = (Path(__file__).resolve().parent.parent / "src/templates/constitution-template.md").read_text()
+    con.write_text(tmpl.replace("### 10. Database & Schema", "### (no database)").replace("[what moves this project from mvp to standard — e.g. first paying user, production data; delete when rigor is not mvp]", "first paying customer"))
+    conv.write_text("rigor: mvp\n")
+    d = await call(s, "project_status"); cs = d["constitution_state"]
+    check("the template's headings count: 11 present, Database missing, rigor key present", cs["principles"] == 11 and cs["missing"] == ["10 Database"] and cs["rigor_key"] is True, json.dumps(cs))
+    check("  graduation read from the constitution", cs["graduation"] == "first paying customer", json.dumps(cs))
+    check("  no amend hint for one skipped principle with the rigor key present", not any("amend" in h for h in d["hints"]), json.dumps(d["hints"]))
+    con.write_text(tmpl)
+    d = await call(s, "project_status")
+    check("rigor mvp with the Graduation placeholder left → hint to record what graduates it", d["constitution_state"]["graduation"] is None and any("graduat" in h.lower() for h in d["hints"]), json.dumps(d["hints"]))
+    want = {
+        "mvp": {"acceptance_run": "after-review", "review_max_rounds": 1, "final_review": "fresh", "premerge_findings": "tasks", "test_freeze": "off", "demo_checkpoint": "ui", "evidence_images": "external", "sync_before_review": "merge", "ci_before_pr": "optional"},
+        "standard": {"acceptance_run": "after-review", "review_max_rounds": 2, "final_review": "fresh", "premerge_findings": "tasks", "test_freeze": "diff", "demo_checkpoint": "ui", "evidence_images": "external", "sync_before_review": "merge", "ci_before_pr": "required"},
+        "regulated": {"acceptance_run": "after-review", "review_max_rounds": 2, "final_review": "other-agent", "premerge_findings": "tasks", "test_freeze": "hash", "demo_checkpoint": "ui", "evidence_images": "commit", "sync_before_review": "merge", "ci_before_pr": "required"},
+    }
+    for rigor, values in want.items():
+        conv.write_text(f"rigor: {rigor}\n")
+        d = await call(s, "project_status")
+        check(f"profile template for {rigor} = the design's table", d["profile"]["rigor"] == rigor and d["profile"]["template"] == values, json.dumps(d["profile"]))
+    check("  regulated: lanes and trigger_paths are part of the set to write; nothing written yet → all unset",
+          d["profile"]["also_set"] == ["lanes", "trigger_paths"] and sorted(d["profile"]["unset"]) == sorted(list(want["regulated"]) + ["lanes", "trigger_paths"]), json.dumps(d["profile"]))
+    conv.write_text("rigor: regulated\nsync_before_review: merge\nci_before_pr: required\n")
+    mc.write_text("```\nacceptance_run: after-review\nreview_max_rounds: 3\nlanes:\n  api: src/** → make test\n```\n")
+    d = await call(s, "project_status")
+    check("  written keys leave the unset list; a value that differs from the template is reported, not overridden",
+          "acceptance_run" not in d["profile"]["unset"] and "lanes" not in d["profile"]["unset"] and "trigger_paths" in d["profile"]["unset"] and d["profile"]["differs"] == {"review_max_rounds": {"written": 3, "template": 2}}, json.dumps(d["profile"]))
+
+
 async def run_in_tmp(test_fn):
     root = tempfile.mkdtemp(prefix="spec-kit-test-")
     try:
@@ -1378,7 +1416,7 @@ async def main():
               test_tail_acceptance_after_review, test_tail_review_cap, test_tail_lanes, test_tail_findings_and_sync,
               test_framing_review_by_risk_and_chain, test_missed_triggers, test_questions_demo_fixtures,
               test_freeze_modes, test_reviewer_ci_evidence, test_close_facts_and_pr_gate,
-              test_epic_alignment]:
+              test_epic_alignment, test_constitution_status]:
         try:
             await run_in_tmp(t)
         except Exception as e:

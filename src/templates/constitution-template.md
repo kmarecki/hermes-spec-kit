@@ -1,6 +1,7 @@
 # [PROJECT_NAME] Constitution
 
 > Ratified: [DATE] | Version: [VERSION] | Rigor: [mvp | standard | regulated] (`spec-kit/references/rigor.md`)
+> Graduation: [what moves this project from mvp to standard — e.g. first paying user, production data; delete when rigor is not mvp]
 > Auto-detected from: [brownfield detected sources] *(remove if greenfield)*
 > *[If monorepo: Multi-project constitution — see Projects section]*
 
@@ -20,9 +21,9 @@
 - **Framework**: [FRAMEWORK]
 - **Test Framework**: [TEST_FRAMEWORK]
 - **Package Manager**: [PACKAGE_MANAGER]
-- **CI/CD**: [CI_PLATFORM]
+- **CI/CD**: [CI_PLATFORM | none — checks run locally, the oracle is the user's quoted words]
 - **Database**: [DATABASE]
-- **Deployment**: [DEPLOYMENT_TARGET]
+- **Deployment**: [DEPLOYMENT_TARGET] · **Base branch / merge style**: [main · squash | merge | rebase]
 - **Traits**: runs [multi-tenant SaaS | single-tenant | on-prem | local-first | edge] · regulated [none | personal data | finance | health | safety-critical | AI Act high-risk] · lifecycle [prototype | product | modernization]
 
 ## Core Principles

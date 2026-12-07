@@ -42,8 +42,21 @@ Load and follow `spec-kit/references/preflight.md` before any action in this ski
 ```
 IF specs/constitution.md EXISTS:
   LOAD existing constitution
-  NOTE: "Constitution exists at v[VERSION]. Run 'amend constitution' to update."
-  HALT — constitution is one-time setup, do not overwrite without user intent
+  mcp_spec_kit_project_status → constitution_state {principles n of 12, missing, rigor_key,
+    graduation} and profile {template, unset, differs}
+  IF principles ≥ 11 (Database may be skipped) AND rigor_key AND profile.unset is empty:
+    NOTE: "Constitution exists at v[VERSION]. Run 'amend constitution' to update."
+    HALT — constitution is one-time setup, do not overwrite without user intent
+  ELSE (a constitution older than the principles, or than the profiles):
+    OFFER an amendment: "Your constitution answers n of 12 principles[, has no rigor][, k profile
+      keys are unset]. I will ask only those; nothing already written is changed."
+    declined → HALT.  accepted →
+      Level 0 (Step 0.5) only if rigor_key is false
+      Step 3 for the MISSING principles only — the project's own rules (non-negotiables,
+        guidelines) stay where they are and are quoted beside the principle they answer
+      Step 7 for profile.unset only; profile.differs is shown, never overridden
+      APPEND the answered principles as new sections and a row in ## Amendments
+        (MINOR version); never reorder, renumber or reword existing sections
 ```
 
 ### Step 0.5: Level 0 — context and rigor (both modes, asked first)
@@ -53,7 +66,10 @@ startup or small team · established product or platform · regulated or safety-
 the rigor, doc scale and compliance from the Level 0 table in `spec-kit/references/rigor.md`
 (recommendation first); a regulated / safety-critical trait found later forces `regulated`, which always carries
 `compliance: baseline`. RECORD
-rigor (written to git-conventions in Step 7). The rigor changes the principle defaults (Step 2c),
+rigor (written to git-conventions in Step 7). Lifecycle prototype, or a product before launch →
+`mvp`, and ASK "what graduates it?" (first paying user, production data, a second team) → the
+constitution's `Graduation:` line. A rigor change — at graduation or later — is an amendment; it
+applies to features specified after it, and a spec may pin its own `**Rigor**:`. The rigor changes the principle defaults (Step 2c),
 how many principles are asked (Step 3) and the engineering guidelines (Step 5).
 
 ### Step 1: Detect mode — brownfield vs greenfield
@@ -268,6 +284,17 @@ The constitution decides the rules; this step decides which living documents the
 ```
 WRITE rigor: <mvp|standard|regulated>; mvp + Principle 5 = A → blocked_branches: none (trunk);
   regulated → also compliance: baseline (never none).
+PROFILE KEYS  mcp_spec_kit_project_status → profile.template (the values for this rigor; the
+  table in spec-kit/references/rigor.md) + profile.also_set (lanes, trigger_paths) + the
+  proposals confirmed in Step 1. PRESENT one table — key · value · what changes compared with
+  leaving it out — WAIT for "all good" or per-key changes, then uncomment / write exactly those
+  lines in specs/merge-checklist.md and specs/git-conventions.md (create both from the templates).
+  No CI (Step 1 / the CI question) → ci_before_pr: optional and review_run: local whatever the
+  rigor; the floor's oracle is then the user's quoted words. regulated without lanes or
+  trigger_paths → ask for them now; they are not optional there.
+MVP   rigor mvp → OFFER a light epic (spec-kit-epic, epics_dir: specs/epics): the MVP is one
+  epic, its EACs are the MVP's success criteria, row #1 is the walking slice — the thinnest
+  thing that runs end to end and can be shown. Declined → small scale, no epics_dir.
 SCALE follows Level 0 (hobby / indie / small team → small; platform / regulated → platform);
 ASK only when Level 0 left it unclear (recommendation first):
   small     — one deployable, one team: no adr_dir / design_dir / epics_dir; the plan's

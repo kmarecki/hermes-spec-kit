@@ -706,6 +706,48 @@ KEY_SPECS = {
     "ci_before_pr":       ("git-conventions", ("optional", "required"), "optional"),
 }
 TRIGGER_KINDS = ("security", "seam", "ui", "migration")
+# What the constitution writes for a NEW project of each rigor (references/rigor.md, the keys
+# table). project_status reports it beside what the project actually wrote; nothing is enforced.
+_PROFILE_COMMON = {"acceptance_run": "after-review", "premerge_findings": "tasks", "demo_checkpoint": "ui", "sync_before_review": "merge"}
+PROFILE_TEMPLATE = {
+    "mvp":       {**_PROFILE_COMMON, "review_max_rounds": 1, "final_review": "fresh", "test_freeze": "off", "evidence_images": "external", "ci_before_pr": "optional"},
+    "standard":  {**_PROFILE_COMMON, "review_max_rounds": 2, "final_review": "fresh", "test_freeze": "diff", "evidence_images": "external", "ci_before_pr": "required"},
+    "regulated": {**_PROFILE_COMMON, "review_max_rounds": 2, "final_review": "other-agent", "test_freeze": "hash", "evidence_images": "commit", "ci_before_pr": "required"},
+}
+PROFILE_ALSO_SET = {"mvp": [], "standard": ["lanes"], "regulated": ["lanes", "trigger_paths"]}
+PROFILE_NOTES = {"standard": {"ci_before_pr": "required only when the project has CI; none → optional", "lanes": "when the repository has more than one deployable"},
+                 "regulated": {"evidence_images": "commit only what a manual AC cites"}}
+PRINCIPLE_NAMES = ("Testing", "Linting", "Architecture", "Dependencies", "Git workflow", "Documentation", "Error handling",
+                   "Performance", "Code review", "Database", "Config / secrets", "Dev toolchain")
+_PRINCIPLE_HEADING_RE = re.compile(r"^#{2,4}\s*(?:Principle\s+)?(\d{1,2})[.:)]\s+\S", re.M)
+_GRADUATION_RE = re.compile(r"^>?\s*\**graduation\**:\s*(.+)$", re.M | re.I)
+
+
+def _constitution_state():
+    """What an existing specs/constitution.md already answers (so an amendment asks only the rest):
+    which of the 12 principles have a numbered heading, whether git-conventions carries `rigor:`,
+    and the recorded graduation rule. None when there is no constitution."""
+    f = SPECS_DIR / "constitution.md"
+    if not f.exists():
+        return None
+    text = f.read_text(errors="replace")
+    present = {int(n) for n in _PRINCIPLE_HEADING_RE.findall(text) if 1 <= int(n) <= 12}
+    gm = _GRADUATION_RE.search(text)
+    grad = gm.group(1).strip() if gm else None
+    return {"principles": len(present), "of": 12,
+            "missing": [f"{i} {PRINCIPLE_NAMES[i - 1]}" for i in range(1, 13) if i not in present],
+            "rigor_key": bool(_rigor_name(_conventions().get("rigor"))),
+            "graduation": None if not grad or grad.startswith("[") else grad}
+
+
+def _profile():
+    """The project's rigor, the key values the constitution writes for it, which of them the
+    project has not written, and where a written value differs from the template."""
+    rigor, keys = _project_rigor(), _keys()
+    template, also = PROFILE_TEMPLATE[rigor], PROFILE_ALSO_SET[rigor]
+    return {"rigor": rigor, "template": template, "also_set": also, "notes": PROFILE_NOTES.get(rigor, {}),
+            "unset": [k for k in list(template) + also if k not in keys["set"]],
+            "differs": {k: {"written": keys[k], "template": v} for k, v in template.items() if k in keys["set"] and keys[k] != v}}
 _MC_KEY_RE = re.compile(r"^([a-z_]+):[ \t]*(.*)$")
 _MC_SUB_RE = re.compile(r"^[ \t]+([A-Za-z][\w-]*):[ \t]*(.+)$")
 _ARROW_RE = re.compile(r"\s*(?:→|->|=>)\s*")
@@ -1219,8 +1261,16 @@ def project_status() -> str:
                            if l.lstrip().startswith("|") and not re.match(r"\s*\|[\s|:-]+\|\s*$", l) and "Question" not in l]
                 if etext and not any(answers):
                     hints.append(f"compliance: baseline — {d.name}/epic.md Security & Privacy table is empty; 'None — because …' is an answer, an empty cell is not")
+    cstate = _constitution_state()
+    if cstate and (cstate["principles"] < 11 or not cstate["rigor_key"]):
+        hints.append(f"specs/constitution.md answers {cstate['principles']} of 12 principles{'' if cstate['rigor_key'] else ' and git-conventions has no rigor: key'} — "
+                     f"'spec-kit constitution' can amend it, asking only what is missing ({', '.join(cstate['missing'][:12]) or 'the rigor'}); nothing is rewritten")
+    if cstate and _project_rigor() == "mvp" and cstate["rigor_key"] and not cstate["graduation"]:
+        hints.append("rigor mvp — record 'Graduation:' in the constitution: what moves the project to standard (paying users, production data); the change applies to features specified after it")
     return _json({
         "version": 3,
+        "constitution_state": cstate,
+        "profile": _profile(),
         "epics": epics,
         "epics_dir": conv.get("epics_dir"),
         "design_dir": conv.get("design_dir"),
