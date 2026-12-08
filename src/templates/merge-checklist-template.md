@@ -44,6 +44,7 @@ acceptance_max_rounds:    5
 # premerge_findings:  tasks              # bugs | tasks (BF-### + a findings row) — absent: bugs
 # test_freeze:        diff               # hash | diff | off — absent: hash
 # demo_checkpoint:    ui                 # off | ui | always — a [DEMO] task ends the first implement phase — absent: off
+# demo_walk:          e2e                # human | e2e — e2e: the acceptance_e2e platform runs the slice instead of a person — absent: human
 # evidence_images:    external           # commit | external — absent: commit
 # regen:              [the command that regenerates derived files (clients, snapshots, lock files); run at the implement tail]
 # lanes:                                 # name: globs → the lane's local checks; a commit re-runs and stales only the lanes it touches — absent: one lane

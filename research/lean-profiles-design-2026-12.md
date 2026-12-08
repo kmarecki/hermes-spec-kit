@@ -199,6 +199,8 @@ Decisions taken while implementing, where the design left room:
   restates the rigor or branch settings; `## Facts` is pasted into close.md only and the change record points at
   it; a finding is written once (its review row) and tasks and follow-up rows cite its id; the blocking-question
   list lives in preflight 6; the per-rigor key values live in `rigor.md` (the server's copy is test-checked).
+- `demo_walk: human | e2e` (owner, 2026-12-08): the human walk at `[DEMO]` is optional when the constitution
+  records an e2e platform; the e2e run's evidence file replaces it and `demo` assumptions move to the final review.
 - At rigor regulated an incomplete finding row (no task, or no fix commit and Verified by) is a lint error.
 - C9 (fixture cites its probe) has no key: a lint warning at mvp and standard, an error at regulated.
 - The profile's key values live in the server too (`project_status.profile`); `test_skills.py` checks they match `rigor.md`.

@@ -25,6 +25,8 @@ Design and evidence: `research/lean-profiles-design-2026-12.md`. No skill, artif
   questions are asked at once; a constitution without Principle 1 is asked once, with an offer to amend it.
 - **Close**: `close_feature` returns `facts` / `facts_md` (CI ids, reviewer and model per round, who verified each
   bug, deferred findings, unconfirmed assumptions) for the `## Facts` block of close.md; the change record points at it.
+- **`demo_walk: human | e2e`**: an e2e run of the slice (`acceptance_e2e`, saved as `evidence/<TASK>-demo-e2e.txt`)
+  may stand in for the human walk at the `[DEMO]` task; assumptions then wait for the final review.
 - **One source of truth**: a key is read from one file (lint warns when it is in the other); `regulated` implies
   baseline without a second key; the constitution does not restate rigor or branch settings; a finding is written
   once and cited by id.

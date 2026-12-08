@@ -293,6 +293,10 @@ PROFILE KEYS  mcp_spec_kit_project_status → profile.template (the values for t
   No CI (Step 1 / the CI question) → ci_before_pr: optional and review_run: local whatever the
   rigor; the floor's oracle is then the user's quoted words. regulated without lanes or
   trigger_paths → ask for them now; they are not optional there.
+DEMO WALK  an e2e platform detected or chosen (Playwright, Cypress, …) → record it in the Tech
+  Stack and ASK once: "At the demo checkpoint, should the e2e run stand in for your own walk of
+  the running slice?" yes → demo_walk: e2e + acceptance_e2e / acceptance_e2e_ready filled;
+  no or no platform → the key is not written (human walk).
 MVP   rigor mvp → OFFER a light epic (spec-kit-epic, epics_dir: specs/epics): the MVP is one
   epic, its EACs are the MVP's success criteria, row #1 is the walking slice — the thinnest
   thing that runs end to end and can be shown. Declined → small scale, no epics_dir.

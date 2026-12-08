@@ -9,7 +9,7 @@
 - `[AC-###]` on a `[TEST]` task: the test proves that criterion; its NAME carries the id (`AC003_…` / `'AC-003 …'`); frozen after RED
 - `[SEC]` implements or tests a Security & Privacy row / threat mitigation (`compliance: baseline`, `spec-kit/references/compliance.md`); tasks without it need no security assessment
 - `[SEAM]` touches an external seam — starts with a read-only probe saved as `evidence/<ID>-probe-<seam>.txt`; the fixture matches its shape and names that file
-- `[DEMO]` (`demo_checkpoint`) the last task of the first phase: the running slice is shown to the user; assumptions marked `Confirm at: demo` are confirmed there
+- `[DEMO]` (`demo_checkpoint`) the last task of the first phase: the running slice is shown to the user, who confirms the assumptions marked `Confirm at: demo` — or (`demo_walk: e2e`) walked by an e2e run saved as `evidence/<ID>-demo-e2e.txt`
 
 > Size S: one flat list, tests first. M / L: phases below; every FR and AC maps to a task.
 

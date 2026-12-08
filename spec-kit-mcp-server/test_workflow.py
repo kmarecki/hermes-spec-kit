@@ -1498,6 +1498,34 @@ async def test_single_source(s, root):
     check("templates: the constitution does not restate rigor or branch settings", "Rigor: [mvp" not in (tm / "constitution-template.md").read_text() and "merge style**" not in (tm / "constitution-template.md").read_text())
 
 
+async def test_demo_walk_e2e(s, root):
+    print("\n═══ demo_walk: e2e — an e2e run of the slice may stand in for the human walk ═══")
+    mc = Path(root) / "specs/merge-checklist.md"
+    head9 = "| ID | Date (UTC) | Kind | Phase | Question | Taken | Alternative not taken | Source | Confirm at |\n|---|---|---|---|---|---|---|---|---|\n"
+    write(root, "dw", "spec.md", "# Spec\n\n**Size**: M — x\n\n- **AC-001** (FR-001) Given a, When b, Then c — Verify: component\n")
+    write(root, "dw", "tasks.md", "# Tasks\n**Implemented-by**: claude\n- [x] T001 [TEST] [AC-001] grid — web/src/grid.spec.ts\n- [x] T002 [DEMO] show the running grid — web/src/grid.ts\n")
+    write(root, "dw", "decisions.md", "# Decisions\n\n" + head9 + "| D-001 | 2026-12-08 | assumption | Phase 2 | sort order? | name | date | agent:claude | demo |\n")
+    demo = lambda d: [f for f in d["findings"] if "[DEMO]" in f["msg"] or "demo_walk" in f["msg"]]
+    mc.write_text("```\ndemo_checkpoint: ui\n```\n")
+    st = await call(s, "get_feature_state", {"feature": "dw"}); d = await call(s, "lint_artifacts", {"feature": "dw"})
+    check("demo_walk absent → human: a done [DEMO] with an assumption waiting for the demo warns (as before)", st["state"]["keys"]["demo_walk"] == "human" and any("D-001" in f["msg"] for f in demo(d)), json.dumps(demo(d)))
+    mc.write_text("```\ndemo_checkpoint: ui\ndemo_walk: e2e\n```\n")
+    d = await call(s, "lint_artifacts", {"feature": "dw"})
+    check("demo_walk: e2e without an acceptance_e2e command → warning: nothing can run the walk", any("acceptance_e2e" in f["msg"] for f in demo(d)), json.dumps(demo(d)))
+    mc.write_text("```\ndemo_checkpoint: ui\ndemo_walk: e2e\nacceptance_e2e: npx playwright test {specs}\n```\n")
+    d = await call(s, "lint_artifacts", {"feature": "dw"}); msgs = " | ".join(f["msg"] for f in demo(d))
+    check("  [DEMO] done without the run's evidence file → warning", "T002-demo-e2e.txt" in msgs, msgs)
+    check("  the assumption marked 'demo' is not asked of a machine: lint says it waits for the final review", "D-001" in msgs and "final-review" in msgs, msgs)
+    ev = Path(root) / "specs/dw/evidence"; ev.mkdir(); (ev / "T002-demo-e2e.txt").write_text("npx playwright test e2e/grid.spec.ts\n2026-12-08T10:00:00Z\nRESULT: FAIL\n")
+    d = await call(s, "lint_artifacts", {"feature": "dw"})
+    check("  a failing run is not a walk", any("RESULT: PASS" in f["msg"] for f in demo(d)), json.dumps(demo(d)))
+    (ev / "T002-demo-e2e.txt").write_text("npx playwright test e2e/grid.spec.ts\n2026-12-08T10:00:00Z\nRESULT: PASS\n1 passed\n")
+    write(root, "dw", "decisions.md", "# Decisions\n\n" + head9 + "| D-001 | 2026-12-08 | assumption | Phase 2 | sort order? | name | date | agent:claude | final-review |\n")
+    d = await call(s, "lint_artifacts", {"feature": "dw"}); st = await call(s, "get_feature_state", {"feature": "dw"})
+    check("  passing run recorded, assumption moved to the final review → quiet; it stays unconfirmed in the state", not demo(d) and st["state"]["assumptions"]["final-review"] == ["D-001"], json.dumps(demo(d)))
+    check("  phase card shows the key", "demo_walk e2e" in st["phase_card"])
+
+
 async def run_in_tmp(test_fn):
     root = tempfile.mkdtemp(prefix="spec-kit-test-")
     try:
@@ -1522,7 +1550,7 @@ async def main():
               test_tail_acceptance_after_review, test_tail_review_cap, test_tail_lanes, test_tail_findings_and_sync,
               test_framing_review_by_risk_and_chain, test_missed_triggers, test_questions_demo_fixtures,
               test_freeze_modes, test_reviewer_ci_evidence, test_close_facts_and_pr_gate,
-              test_epic_alignment, test_constitution_status, test_review_fixes, test_single_source]:
+              test_epic_alignment, test_constitution_status, test_review_fixes, test_single_source, test_demo_walk_e2e]:
         try:
             await run_in_tmp(t)
         except Exception as e:

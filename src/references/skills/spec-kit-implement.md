@@ -21,6 +21,13 @@ Phase N (Setup → Foundational → stories → Polish; S: the one flat list is 
               with the user, read out the decisions.md assumptions marked "Confirm at: demo" and
               record their answers in one exchange. The first walk of the running app finds what
               green tests do not; later phases build on a confirmed slice.
+              demo_walk: e2e (merge-checklist) → the walk is a machine's: write an e2e spec that
+              drives the slice through the real UI the way the user story reads (no mocked
+              backend, no calling component methods), start the app, run it with acceptance_e2e,
+              save evidence/<TASK>-demo-e2e.txt — command, UTC time, "RESULT: PASS|FAIL", output.
+              FAIL → fix before the next phase. Nobody saw the slice, so assumptions marked
+              "Confirm at: demo" are re-marked final-review and manual ACs still wait for the
+              user's words. The user may always ask for the human walk instead.
 ═══ GREEN ═══ for each code task: the simplest code that passes (hardcode now, refactor in
               Polish). Then run ONLY this phase's tests (tee → evidence/<phase>-green.txt);
               run the build — TypeScript MUST compile (Vitest/Jest swallow type errors).

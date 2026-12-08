@@ -727,6 +727,7 @@ KEY_SPECS = {
     "premerge_findings":  ("merge-checklist", ("bugs", "tasks"), "bugs"),
     "test_freeze":        ("merge-checklist", ("hash", "diff", "off"), "hash"),
     "demo_checkpoint":    ("merge-checklist", ("off", "ui", "always"), "off"),
+    "demo_walk":          ("merge-checklist", ("human", "e2e"), "human"),
     "evidence_images":    ("merge-checklist", ("commit", "external"), "commit"),
     "regen":              ("merge-checklist", str, None),
     "sync_before_review": ("git-conventions", ("none", "merge", "rebase"), "none"),
@@ -775,7 +776,7 @@ def _profile():
     return {"rigor": rigor, "template": template, "also_set": also, "notes": PROFILE_NOTES.get(rigor, {}),
             "unset": [k for k in list(template) + also if k not in keys["set"]],
             "differs": {k: {"written": keys[k], "template": v} for k, v in template.items() if k in keys["set"] and keys[k] != v}}
-_MC_KEY_RE = re.compile(r"^([a-z_]+):[ \t]*(.*)$")
+_MC_KEY_RE = re.compile(r"^([a-z][a-z0-9_]*):[ \t]*(.*)$")
 _MC_SUB_RE = re.compile(r"^[ \t]+([A-Za-z][\w-]*):[ \t]*(.+)$")
 _ARROW_RE = re.compile(r"\s*(?:→|->|=>)\s*")
 
@@ -1925,9 +1926,23 @@ def lint_artifacts(feature: str) -> str:
         has_ui = any(a["level"] in ("component", "e2e", "manual") for a in _parse_acs(fd)) or bool(ui_globs and _matching(_PATH_TOKEN_RE.findall(ttext), ui_globs))
         if not demo_lines and _parse_tasks(ttext) and (demo == "always" or has_ui):
             findings.append({"file": "tasks.md", "severity": "warning", "msg": f"demo_checkpoint: {demo} but no [DEMO] task — the first implement phase ends by showing the running slice to the user (references/rigor.md)"})
+        e2e_walk = state["keys"]["demo_walk"] == "e2e"
+        if e2e_walk and not _checklist()[0].get("acceptance_e2e"):
+            findings.append({"file": "specs/merge-checklist.md", "severity": "warning", "msg": "demo_walk: e2e but the merge checklist has no acceptance_e2e command — nothing can run the walk; set it, or the [DEMO] task is a human walk"})
         for l in demo_lines:
             m = _TASK_RE.match(l)
-            if (_task_mark(m) or " ") in "xX" and pending["demo"]:
+            done = (_task_mark(m) or " ") in "xX"
+            if done and e2e_walk:
+                # an e2e run of the slice against the running app stands in for the human walk
+                name = f"{m.group('id')}-demo-e2e.txt"
+                ev = fd / "evidence" / name
+                if not ev.exists():
+                    findings.append({"file": "tasks.md", "severity": "warning", "msg": f"{m.group('id')} [DEMO] is done but evidence/{name} is missing — demo_walk: e2e: save the e2e run of the slice (command, UTC time, 'RESULT: PASS', output)"})
+                elif not re.search(r"^RESULT: PASS\b", ev.read_text(errors="replace"), re.M):
+                    findings.append({"file": f"evidence/{name}", "severity": "warning", "msg": f"{m.group('id')} [DEMO]: evidence/{name} has no 'RESULT: PASS' line — a failing or unfinished run is not a walk"})
+                if pending["demo"]:
+                    findings.append({"file": "decisions.md", "severity": "warning", "msg": f"{pending['demo']} are marked 'Confirm at: demo' but demo_walk: e2e shows the slice to no person — set them to final-review (the owner round confirms them)"})
+            elif done and pending["demo"]:
                 findings.append({"file": "tasks.md", "severity": "warning", "msg": f"{m.group('id')} [DEMO] is done but {pending['demo']} still await confirmation at the demo — set their 'Confirm at' to 'confirmed <date> — user: \"<words>\"' or reverse them"})
     fr_state = _final_review(fd)
     if fr_state.get("cap_decision_missing"):

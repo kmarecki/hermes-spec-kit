@@ -92,7 +92,7 @@ The state carries them as `keys` (with `set` and `invalid`), the phase card list
 | `premerge_findings` | lint of the review's finding rows against `BF-###` tasks |
 | `test_freeze` | `acceptance_freeze`, `acceptance_status.frozen_changed / changed_since_red`, lint |
 | `final_review`, `evidence_images` | lint of the latest round header and of `evidence/` |
-| `demo_checkpoint` | lint: a `[DEMO]` task, and assumptions still waiting for the demo |
+| `demo_checkpoint`, `demo_walk` | lint: a `[DEMO]` task; assumptions still waiting for the demo (human) or the e2e run's evidence file (e2e) |
 | `trigger_paths`, `sync_before_review` | `diff_scan`: `missed-trigger`, `behind-base` |
 | `ci_before_pr` | `close_feature` |
 | `regen` | shown on the phase card; the implement tail runs it |

@@ -751,6 +751,7 @@ key is optional: a project that does not have it behaves as before.
 | `final_review` | `self-check` · `fresh` · `other-agent`; the round header names the model |
 | `premerge_findings` | `tasks`: a final-review finding is a `BF-###` task and a row in the round, not a bug entry |
 | `test_freeze` | `hash` (whitespace ignored) · `diff` (the reviewer reads the change) · `off` |
+| `demo_walk` | `e2e`: the project's e2e platform (Playwright, Cypress) walks the slice at the `[DEMO]` task instead of a person |
 | `demo_checkpoint` | a `[DEMO]` task ends the first implement phase; assumptions marked `Confirm at: demo` are confirmed there |
 | `lanes` | name → paths → commands; a commit re-runs and stales only the lanes it touches; docs never stale a round |
 | `trigger_paths` | security / seam / ui / migration paths the diff scan checks against what the spec declared |

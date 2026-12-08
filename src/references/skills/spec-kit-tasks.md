@@ -19,7 +19,8 @@ amends only that principle; no → a `decisions.md` ruling, and the next feature
 `ui` — the feature has a `component`, `e2e` or `manual` AC, or touches a `trigger_paths` ui path ·
 `always` — every feature · `off` / absent — none. Phase 1 is then the thinnest slice the user can
 see running, and its last task is `T### [DEMO] Show <what> running to the user — <entry path>`.
-Tasks whose shape depends on an assumption marked `Confirm at: demo` come after it.
+Tasks whose shape depends on an assumption marked `Confirm at: demo` come after it. `demo_walk: e2e` →
+the task reads `T### [DEMO] e2e walk of <what> — <e2e spec path>` and no assumption is marked `demo`.
 
 ## Layout
 - S: one flat list, `[TEST]` tasks first, then code. M/L: Setup/Foundational → one phase per
