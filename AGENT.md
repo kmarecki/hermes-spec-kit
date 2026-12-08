@@ -43,14 +43,14 @@ The system has three operational layers plus an optional MCP state layer:
 ├──────────────────────────────────────────────────────────────┤
 │              Artifact & Storage Layer                         │
 │  Markdown files in specs/ — additive-only, never overwritten │
-│  Templates in spec-kit/templates/ — 17 templates             │
-│  References in spec-kit/references/ — 10 shared files        │
+│  Templates in spec-kit/templates/ — 25 templates             │
+│  References in spec-kit/references/ — 11 shared files        │
 │  history.md — per-phase record, kept for size L by default   │
 │  (history: large); change-record.md at close carries the     │
 │  timeline that survives the squash-merge                     │
 ├──────────────────────────────────────────────────────────────┤
 │              MCP State Management Layer (optional)            │
-│  FastMCP stdio server — 19 tools, no stored state            │
+│  FastMCP stdio server — 20 tools, no stored state            │
 │  No stored state — derived from specs/<feature>/ per call     │
 │  Fallback: filesystem-based artifact detection               │
 │  All skills backward-compatible with or without MCP          │
@@ -75,11 +75,13 @@ The system has three operational layers plus an optional MCP state layer:
    feature's size S / M / L (`references/sizing.md`) give the process level P1–P3; S and M commit
    spec+plan+tasks once. Risk is not a size: a `[SEAM]` fires a probe, a `**Security**:` level
    (`compliance: baseline`, always on at `regulated`) fires its own evidence and review. The
-   optional profile keys (`KEY_SPECS` in server.py, the table in rigor.md) each keep the previous
-   behaviour when absent — add a key the same way: parse in `_keys()`, absent = before, a test for
-   absent and present, a commented line in the template. Evidence never shrinks:
-   RED/GREEN files, probes per seam, the acceptance round documenting every AC, the oracle
-   rule, the final review, the change record.
+   optional profile keys (`KEY_SPECS` in `speckit/settings.py`, the table in rigor.md) each keep
+   the value in the table's **Absent** column when not written — add a key the same way: a
+   `KEY_SPECS` entry with its absent value, a test for absent and present, a commented line in
+   the template. Under `regulated` a key written weaker than the regulated value is a lint error
+   and a lint error blocks the close. What never shrinks with size: the GREEN evidence, the probe
+   per seam, one recorded acceptance round for every feature with ACs (at every level), the
+   oracle rule, the final review. Which RED files are kept is the process level's call.
 7. **Scale is opt-in** — `adr_dir`, `design_dir`, `epics_dir` in git-conventions.md decide
    which documents exist; absent → the close has nothing to patch and never creates them.
    Roles: spec = one feature · epic = what and in what order (time) · design doc = how a
@@ -123,7 +125,7 @@ The system has three operational layers plus an optional MCP state layer:
 | 5.5 | `spec-kit-review` (final) | `review-final.md` (rounds: Verdict + Reviewed-commit), `evidence/final-*` | all tasks [X], no open bug | ❌ (runs build/test/lint) | Senior reviewer — merge gate |
 | 4 | `spec-kit-implement` | Source code, `tasks.md` (completions), `bugs.md` (mark resolved) | tasks.md | ✅ | Developer |
 | 5 | `spec-kit-test` | `specs/NNN-name/bugs.md` | Implement (or spec for bugfix) | ❌ | QA engineer |
-| 6 | `spec-kit-summarize` | `close.md` + `change-record.md`, patched spec/plan, ADRs + ADR index, AGENTS.md patches | Fresh READY final review, no open bug | ❌ | Auditor / archivist |
+| 6 | `spec-kit-summarize` | `close.md` (+ `change-record.md` at P3, rigor regulated, Security high), patched spec/plan, ADRs + ADR index, AGENTS.md patches | The close gate (below) | ❌ | Auditor / archivist |
 | — | `spec-kit-refresh` | Patched spec/plan/data-model/contracts | Any (standalone) | ❌ | Archivist |
 | — | `spec-kit-epic` | `[epics_dir]/<epic>/{epic,plan,features,review}.md` — E1 specify → E2 plan → E3 breakdown → E3.5 review (+ devil's advocate) → build → E6 close (optional: `epics_dir` set) | — | ❌ | Delivery lead + architect |
 | — | `spec-kit-design` | `[design_dir]/<module>.md` — living module design doc (optional: `design_dir` set) | — | ❌ | Architect describing what is built |
@@ -135,8 +137,23 @@ No feature enters Complete state without Phase 6. The close artifact includes:
 - **Spec health score**: `(resolved + acknowledged) / total FRs * 100`
 - **Gap analysis**: which FRs were deferred or only partially met
 - **Deviation patching**: spec.md and plan.md patched to reflect intentional
-  deviations
-- **One commit**: `spec(phase-6): [feature] summary (health: N%)`
+  deviations — drafted with the ADRs and AGENTS.md patches and approved as ONE numbered list
+- **One commit**: `spec(phase-6): [feature] close (health: N%)`
+
+How deep the close goes follows the process level (the Close row of `rigor.md`): the full gap
+table at P3, exceptions only below it, where the health figure is the server's.
+
+**The close gate** — one list (`_gate_problems` in `speckit/review.py`), behind
+`advance_phase(5→6)`, `close_feature`, `get_next_actions` and the derived status: tasks done ·
+no bug open, in-progress or with an unknown status (a `claimed` one closes, listed as
+unverified) · acceptance tests frozen (unless `test_freeze: off`) · no test that passed in the
+failing run · the acceptance round (present, PASS, fresh; `acceptance_run: after-review`: no
+criterion deferred, no manual one without the user's quoted words) · the final review (READY /
+READY-WITH-FOLLOWUPS, fresh, approved where required, inside its cap) · `ci_before_pr` · rigor
+regulated: a clean lint. `close_feature` adds the close document's own checks
+(`_close_doc_problems`: `## Architecture Decisions`, `change-record.md` where required). A close
+that passes gets `- Gate: passed <time> at <commit>` (the last line of `facts_md`) in the close
+document's `## Facts` block and stays closed whatever changes later.
 
 ---
 
@@ -154,8 +171,9 @@ No feature enters Complete state without Phase 6. The close artifact includes:
 | tasks.md with [X] completions | Implementing (Phase 4) |
 | bugs.md with open bugs | Testing / Bugfix loop (Phase 5) |
 | bugs.md all verified, no close.md | Testing complete — must close |
-| close.md (legacy: implementation-summary.md) exists | Complete (Phase 6) |
-| close.md + bugs.md with open bugs | Reopened — bugfix in progress |
+| close.md (legacy: implementation-summary.md) exists | Complete (Phase 6) — status `closed` |
+| close.md + bugs.md with open bugs | Reopened — bugfix in progress (status `reopened`) |
+| close.md with `## Facts` but no `Gate: passed` line, and the close gate is shut | status `close-blocked` (phase 5) — the close did not pass; fix what `close_blocked` lists and close again. Not a reopen: `reopen_feature` refuses it |
 
 ### Prerequisite Graph (enforced by MCP server and skills)
 
@@ -209,22 +227,23 @@ outside its owning skill context.
 
 | Tool | Purpose | When to Call |
 |------|---------|-------------|
-| `init_feature` | Create `specs/<feature>/` + history.md header | In specify skill when creating a new feature |
+| `init_feature` | Create `specs/<feature>/` (history.md header only with `history: always`) | In specify skill when creating a new feature |
 | `get_feature_state` | Derived phase, status, artifacts, task/bug counts + phase card | Phase detection, status queries |
 | `get_next_actions` | Available actions + the ten-line **phase card** | Before any write; after context compaction |
 | `advance_phase` | Validate a transition against the files (writes nothing) | In the phase skill that owns the transition |
 | `project_status` | Constitution/git-conventions present?, `constitution_state` (principles n of 12, rigor key, graduation), `profile` (the rigor's keys: template, unset, differs), epics with open follow-ups, hints | Workflow bootstrap check; constitution (amend, Step 7) |
 | `project_set_constitution` | Confirm `specs/constitution.md` exists (stores nothing) | In constitution skill |
 | `list_features` | Every feature's derived phase/status/bug counts | Status queries, diagnostics |
-| `reopen_feature` | Check closed-on-disk, return branch hint (writes nothing) | Reopen flow |
-| `close_feature` | Validate close: close doc with Architecture Decisions, fresh READY final review inside its cap, no open bugs, verified bugs have Verified-by, `ci_before_pr`; lists claimed-unverified; returns `facts` + `facts_md` | Before the Phase 6 commit |
+| `reopen_feature` | Check closed-on-disk, return branch hint (writes nothing); `close-blocked` is refused — not a reopen | Reopen flow |
+| `close_feature` | Validate close: close doc with Architecture Decisions (+ change-record.md where required) and the close gate above — tasks done, no open bug, verified bugs have Verified-by, acceptance tests frozen, no test that passed in the failing run, acceptance round, final review, `ci_before_pr`, regulated: clean lint; lists claimed-unverified; returns `facts` + `facts_md`, which ends in `- Gate: passed <time> at <commit>` | Before the Phase 6 commit |
 | `update_artifact` | Confirm an artifact is on disk (or absent) | After writing an artifact file |
 | `auto_detect_features` | Derived state of every feature; flags a legacy state.json | First-use, diagnostics |
-| `next_id` | Next BUG-NNN / T### / BF-### by scanning the files; next ADR number in the project's ADR dir | Before adding an entry / an ADR |
-| `acceptance_freeze` | Checksum the `[TEST] [AC-###]` test files after their RED run; refuse silent changes (`test_freeze`: hash · diff · off) | Implement, after each RED sub-phase |
+| `next_id` | Next BUG-NNN / T### / BF-### / AC-### by scanning the files; next ADR number in the project's ADR dir, next EPIC number in `epics_dir` | Before adding an entry / an ADR |
+| `acceptance_freeze` | Checksum the `[TEST] [AC-###]` test files after their RED run; refuse silent changes (`test_freeze`: hash · diff · off). `red_results=<JUnit / TRX files or globs>` records the failing run per AC — taken before the implementation, or with it reverted; read at every `test_freeze` value. A run in which no acceptance test of the feature fails is refused ("not a failing run"); a test that passed in a real failing run is reported as `never_failed` and blocks the close | Implement, after each RED sub-phase (or after the revert run) |
 | `acceptance_status` | AC → test → result matrix from spec.md, tasks.md and JUnit/TRX files; regressions; frozen changes | Accept mode (each loop round) |
-| `diff_scan` | Mechanical merge-readiness scan of the branch diff (conflicts, secrets, forbidden files, focused tests, TODOs, unplanned files; `behind-base` with `sync_before_review`; `missed-trigger` with `trigger_paths`) | Implement tail; final review (phase 5.5) |
-| `lint_artifacts` | Schema lint of bugs.md / tasks.md / ACs / rounds; probes per [SEAM] and the fixture's probe citation; RED files per done [TEST]; the profile keys' rules (reviewer and model, cap decision, finding rows, `Confirm at`, `[DEMO]`, CI summary, images, epic defaults and follow-ups) | Before every commit |
+| `diff_scan` | Mechanical merge-readiness scan of the branch diff (conflicts, secrets, forbidden files, focused tests, TODOs, unplanned files; `behind-base` with `sync_before_review`; `missed-trigger` with `trigger_paths`; the tests themselves — `skipped-test`, `tests-removed`, `test-file-deleted`: warnings, errors under rigor regulated) | Implement tail; final review (phase 5.5) |
+| `lint_artifacts` | Schema lint of bugs.md / tasks.md / ACs / rounds; probes per [SEAM] and the fixture's probe citation; a recorded failing run per done [TEST] (a RED file or `red_results`), a RED file that shows no failing test, a test that passed in the failing run; `**Tests-by**:` in the tasks.md header with `test_author: fresh` / `other-agent`; rigor and regulated-key rules; the profile keys' rules (reviewer and model, cap decision, finding rows, `Confirm at`, `[DEMO]`, CI summary, images, epic defaults and follow-ups) | Before every commit |
+| `archive_feature` | Make the folder cold: history entries, verified / superseded bugs, earlier review rounds → `*-archive.md`; refresh context.md | At close, after the change record; on reopen |
 | `timestamp` | Real UTC time | Every history entry and evidence file |
 | `history_guard` | Is there a fresh history entry for this phase since the last commit? | Pre-commit guard |
 | `append_history` | Append a fixed-field, time-stamped, word-capped history entry | End of every phase / bugfix / regression / close |
@@ -244,8 +263,10 @@ outside its owning skill context.
   `project_status` tool is read-only for all skills except `spec-kit-constitution`.
 - **Fallback** — when MCP is not configured, all skills fall back to filesystem
   artifact detection, `date -u` for timestamps and manual id counting.
-- **No persistence** — the server never writes under `specs/` except
-  `init_feature` (directory + history header). If a tool "succeeds", it means
+- **No persistence** — the server keeps no state. What it writes under `specs/` are
+  artifacts: `init_feature` (the directory), `append_history`, `acceptance_freeze`
+  (`evidence/acceptance-freeze.json`), `archive_feature` (the `*-archive.md` moves) and
+  `context.md` (`get_next_actions`). If a tool "succeeds", it means
   the files already prove the state; if it errors, fix the files.
 
 ### MCP Error Handling
@@ -274,7 +295,7 @@ hermes-spec-kit/
 ├── .hermes/                          # Project-level Hermes config (if any)
 │
 ├── src/
-│   ├── skills/                       # 12 skill .md files (source of truth)
+│   ├── skills/                       # 13 skill .md files + the umbrella (source of truth)
 │   │   ├── spec-kit-workflow.md      # Orchestrator — routes to phase skills
 │   │   ├── spec-kit-constitution.md  # Phase 0 — project principles
 │   │   ├── spec-kit-specify.md       # Phase 1 — feature specification
@@ -290,7 +311,7 @@ hermes-spec-kit/
 │   │   ├── spec-kit-design.md        # Standalone — module design doc + `design map` (system view, module split, docs, ADRs); optional design_dir
 │   │   └── spec-kit/
 │   │       └── SKILL.md              # Umbrella skill — overview only
-│   ├── templates/                    # 18 template files (*-template.md)
+│   ├── templates/                    # 25 template files (*-template.md)
 │   │   ├── spec-template.md
 │   │   ├── plan-template.md
 │   │   ├── tasks-template.md
@@ -310,6 +331,8 @@ hermes-spec-kit/
 │       ├── preflight.md              # Pre-action self-check + commit procedure + no-overwrite rule
 │       ├── commits.md                # Commit messages per skill (history entry first)
 │       ├── history-tracking.md       # history.md: when kept (history: always|large|never, spec override), format, guard
+│       ├── rigor.md                  # mvp / standard / regulated, process levels P1–P3, the profile keys table, the floor
+│       ├── compliance.md             # compliance: baseline — security level, [SEC] tasks, gates
 │       ├── sizing.md                 # S / M / L — leaner workflow and artifacts per tier; evidence never shrinks
 │       ├── evidence.md               # Oracles, evidence files (every tier), status vocabulary
 │       ├── acceptance.md             # AC ids, verify levels, freeze, the acceptance loop
@@ -326,10 +349,10 @@ hermes-spec-kit/
 │   │   ├── epics.py · gitstate.py · freeze.py · review.py · state.py · project.py
 │   │   ├── lint.py                   #   one function per rule + the RULES registry (add a rule = add a function)
 │   │   └── scan.py                   #   one function per diff check + the CHECKS registry
-│   ├── test_units.py                 # unit tests of speckit, system Python, < 1 s
+│   ├── test_units.py                 # unit tests of speckit, < 1 s; its tool-level checks need the Python with the mcp SDK
 │   ├── test_workflow.py              # MCP integration tests in temp git projects
 │   ├── test_skills.py                # skill/template/reference integrity checks
-│   ├── test_server.py                # Test runner entry point
+│   ├── test_server.py                # Runs test_units.py + test_workflow.py
 │   └── README.md                     # MCP server docs
 │
 ├── scripts/
@@ -398,9 +421,10 @@ Tests: all skills present, frontmatter YAML, phase coverage, reference/existence
 template existence, cross-skill references, preflight reference, trigger descriptions,
 umbrella coverage, reference inventory, workflow diagram phases.
 
-**Run all** (unit tests first — they need no mcp SDK and take under a second):
+**Run all** with the Python that has the mcp SDK (unit tests first — they take under a second;
+under a Python without the SDK `test_units.py` still runs but skips its tool-level checks):
 ```bash
-cd spec-kit-mcp-server && python3 test_units.py && python3 test_workflow.py && python3 test_skills.py
+cd spec-kit-mcp-server && ~/.hermes-venv/bin/python3 test_units.py && ~/.hermes-venv/bin/python3 test_workflow.py && ~/.hermes-venv/bin/python3 test_skills.py
 ```
 A new lint rule or diff check is a new function in `speckit/lint.py` / `speckit/scan.py` added to
 its registry; a new setting is a `KEY_SPECS` entry in `speckit/settings.py`. `server.py` holds no
@@ -445,10 +469,16 @@ Run validation tests before committing to catch:
 
 ### Git Conventions
 
-- **Design phases (0-3)**: Each phase commits immediately — no batch.
-- **Implementation (Phase 4)**: One commit per implement sub-phase.
-  All tests RED first (run saved under `evidence/`), `[SEAM]` tasks probed
-  against the real system first, all code GREEN (run saved), then commit.
+- **Design phases (1-3)**: sizes S and M — ONE commit `spec(phase-1-3)` with spec, plan and
+  tasks, made by the tasks skill (specify, clarify and plan do not commit). Size L — one commit
+  per phase. The constitution commits on its own.
+- **Implementation (Phase 4)**: One commit per implement sub-phase (process level P1: the
+  implementation in one commit). All tests RED first, `[SEAM]` tasks probed against the real
+  system first, all code GREEN (run saved), then commit. Which RED files are saved is the
+  process level's call (`rigor.md`); the failing run may also be taken with the implementation
+  reverted and recorded with `acceptance_freeze(red_results=…)`.
+- **The PR**: one per feature, opened after the close — or as a draft at the end of implement
+  when the review needs the PR, marked ready after the close.
 - **Bugfix sub-rounds**: Separate phase commits by default (`bugfix`);
   opt-in batch via `quickfix`.
 - **Phase 6 close**: ONE commit — patched spec/plan + close.md.
@@ -523,9 +553,10 @@ The template at `src/templates/AGENTS-template.md` provides the starter.
 | **Constitution is injected as guidance, enforced by review** | Phase skills receive constitution principles as context and use them as guidance. They never gate or block on constitution. The review skill is the designated enforcement point — it checks alignment and reports findings, but doesn't block. |
 | **Phase 6 is mandatory** | Prevents feature accretion and half-finished work. Every feature gets a close audit. |
 | **Additive-only artifacts** | Prevents AI from accidentally destroying work. The only safe mutation mode for AI-generated content. |
-| **Design phases commit individually** | Each design decision is checkpointed. The user can review and amend per-phase without losing prior work. |
+| **S and M commit spec + plan + tasks once; L per phase** | A small feature's framing is one reviewable unit; a large one is checkpointed per phase so the user can amend without losing prior work. |
 | **Phase-level TDD** | Scales TDD to feature level. One RED→GREEN cycle per implement sub-phase, not per function. |
-| **TDD bypass at user request** | Not all features benefit from test-first. Pragmatic > dogmatic. |
+| **TDD mode comes from the constitution** (Principle 1 + rigor), not asked per feature | Not all projects benefit from test-first, but the answer is a project rule. Test-after still proves a test can fail: the failing run with the implementation reverted. |
+| **Tests are checked, not trusted** | The same agent writes code and tests. The failing run is recorded (`red_results`), the diff scan reports skipped / removed / deleted tests, and `test_author` (optional) hands the acceptance and security tests to an agent that sees the spec, not the implementation (`**Tests-by**:`). |
 | **One umbrella regression task** | Individual bugs would create noise. A single BF-REGRESSION-001 task covers the regression round. |
 | **MCP is optional** | Keeps the skill set usable even without MCP infrastructure. The filesystem is always available. |
 | **Project state separate from feature state in MCP** | Prevents the constitution from being treated as a per-feature phase. Clean separation of concerns between project bootstrap and feature lifecycle. |
@@ -564,8 +595,8 @@ The template at `src/templates/AGENTS-template.md` provides the starter.
 
 ### Modifying the MCP server
 
-1. Edit `spec-kit-mcp-server/server.py`
-2. Run `test_workflow.py` to verify state machine integrity
+1. Edit `spec-kit-mcp-server/server.py` (the tools) or `spec-kit-mcp-server/speckit/` (the logic)
+2. Run `test_units.py` and `test_workflow.py` to verify state machine integrity
 3. Run `test_skills.py` to verify no skill reference breakage
 4. Run `./scripts/install.sh` to deploy
 5. If adding tools: update the AGENT.md tool table AND the MCP section in

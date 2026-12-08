@@ -60,12 +60,12 @@ mode).
 - Without close, features accumulate half-finished
 
 **What tools does it add?**
-- 11 spec-kit skills in `~/.hermes/skills/` — respond to `spec-kit` prefix, `speckit` prefix,
+- 14 spec-kit skills in `~/.hermes/skills/` — respond to `spec-kit` prefix, `speckit` prefix,
   and natural language phrases
   (e.g. `"speckit plan 001-user-auth"`, `"spec-kit plan 001-user-auth"`, or
   `"plan the implementation for 001-user-auth"` all trigger the same skill)
 - Templates in `~/.hermes/skills/spec-kit/templates/`
-- Reference files in `~/.hermes/skills/spec-kit/references/` (preflight, commits, history tracking, sizing, evidence, acceptance)
+- Reference files in `~/.hermes/skills/spec-kit/references/` (preflight, commits, history tracking, rigor, sizing, evidence, acceptance, compliance)
 - A `specs/` directory in your project for feature artifacts
 - An optional MCP server (`mcp_spec_kit_*` tools) for deterministic state management
   — auto-configured by install.sh, activates with `/reload-mcp`
@@ -125,10 +125,9 @@ Agent: Generates plan.md, data-model.md, research.md
 ```
 You: "Generate tasks for 001-user-auth"
 
-Agent: "Use TDD (write tests first)? [yes/no]"
-You: "yes"
-
-Agent: Generates tasks.md with phases:
+Agent: Reads the TDD mode from the constitution (Principle 1 and the rigor) —
+       it is not asked per feature.
+       Generates tasks.md with phases:
   Phase 1: User model and database
   Phase 2: Registration and password hashing
   Phase 3: Login and JWT tokens
@@ -137,17 +136,22 @@ Agent: Generates tasks.md with phases:
   Each phase has [TEST] tasks before implementation tasks.
 ```
 
+For sizes S and M you do not ask for the plan and the tasks: once you confirm the spec the
+agent writes both and commits spec + plan + tasks once (`spec(phase-1-3)`). Size L commits
+each phase on its own.
+
 ### Step 4: Implement phase by phase
 
 ```
 You: "Implement 001-user-auth"
 
 Agent:
-  - Each design phase already committed individually (no batch)
+  - Spec, plan and tasks are already committed (S / M: one commit; L: one per phase)
   - Phase 1: Writes user model tests (RED) → implements (GREEN) → commits
   - Phase 2: Registration tests → code → commit
-  - ... continues through all phases
-  - Full regression run → fixes any breakage → umbrella commit
+  - ... continues through all phases (process level P1: the implementation is one commit)
+  - Tail: sync with the base branch, regenerate derived files, the changed lanes' checks
+  - Then the acceptance round and the final review, in the order `acceptance_run` sets
 ```
 
 ### Step 5: Test and log bugs
@@ -198,7 +202,7 @@ Agent: Generates close.md with spec health score
   Calculation: which FRs are fulfilled, which were deferred
   Health: 94% — minor gap (rate limiting deferred to separate feature)
   Patches spec.md to document the intentional deviation
-  Commits: spec(phase-6): 001-user-auth summary (health: 94%)
+  Commits: spec(phase-6): 001-user-auth close (health: 94%)
 ```
 
 Feature is complete. 30 minutes of interaction, fully traceable from spec
@@ -212,7 +216,7 @@ Spec-kit has three modes, each suited to a different level of uncertainty:
 
 | Mode | When to use | How it runs | User involvement |
 |------|-------------|-------------|-----------------|
-| **Specify** (default) | You know what you want — low uncertainty | Starts with constitution decision tree (11 purposes × 44 architecture options). Then a linear forward phase sequence: Specify → Clarify (opt) → Plan → Tasks → [Review] → Implement → Test → [Review] → Close | Manual — you say "plan", "implement", etc. |
+| **Specify** (default) | You know what you want — low uncertainty | Starts with constitution decision tree (11 purposes × 44 architecture options). Then a linear forward phase sequence: Specify → Clarify (opt) → Plan → Tasks → [Review] → Implement → Test → [Review] → Close | Manual — you say "plan", "implement", etc.; sizes S and M chain plan and tasks once you confirm the spec |
 | **Bugfix** | You have a working feature with known bugs | Auto-chains Plan→Tasks→Implement→Test once you say "bugfix". If new bugs are discovered mid-round, they're logged separately and the next round runs the full plan→tasks→implement cycle (separate commits per phase). For trivial fixes, "quickfix [feature]" batches plan+tasks+fix in one commit (user explicitly opts in). | Minimal — inner loop is automatic |
 | **Reopen** | A closed feature needs more fixes | Creates bugfix branch from main, preserves original close data, routes through bugfix loop | Additive-only edits; must close again after fixes |
 
@@ -376,9 +380,19 @@ mappings for each purpose (architecture-independent):
 Key: A = Strict, B = Pragmatic / Curated, C = Permissive / Minimal,
 SKIP = principle not applicable
 
-After showing these defaults, the agent walks through each of the 12
-principles with 3 options (A/B/C) and their pros/cons. The user may
-accept the recommended default or pick a different option.
+The defaults are not shown on their own: they fill **one overview table** — one row per
+principle with its recommended option. The agent then walks through the principles one by
+one, each with its 3 options (A/B/C) and their pros/cons, and you pick; "confirm the rest"
+ends the walk at any point. How much is walked by default follows the rigor:
+
+- **standard / regulated** — every row the rigor does not fix.
+- **mvp** — the four key ones (Testing, Architecture, Git workflow, Config / secrets); the
+  other rows are recorded as "default (mvp)" and walked on request.
+- **regulated fixes four rows** — Testing, Linting, Git workflow and Code review are shown
+  with their rule, marked "fixed by rigor regulated" and not asked.
+
+There is no separate "any rationale?" question: a note you write beside a pick is recorded as
+its rationale.
 
 ### Monorepo Mode
 
@@ -419,8 +433,8 @@ Agent presents Level 2:
 You: "A2 — Modular Monolith"
 
 Agent presents Level 3 language/framework options and you pick one.
-Then the agent shows recommended principle defaults and walks through
-each principle for confirmation.
+Then the agent shows the principles as one table of recommended options
+and walks through the open rows (by rigor — see above).
 
 Result: specs/constitution.md with 12 principles and a full Tech Stack
 section. Approx 5-10 minutes for a new project.
@@ -456,18 +470,18 @@ Agent infers:
   | Testing | B — Pragmatic TDD | ✅ |
 
 Agent: "Does this look right? Say 'all good' to proceed, or correct
-         specific items. I'll then walk through the 12 principles."
+         specific items. I'll then show the 12 principles as one table."
 
 You: "All good"
 
-Agent: Walks through 12 principles (skipping Database, not applicable).
-       Approx 30 seconds of interaction.
+Agent: Shows the principles table (Database skipped, not applicable),
+       then walks through the open rows — "confirm the rest" ends it.
 ```
 
 The key difference: instead of answering 3 levels of questions, the user
-writes one sentence and reviews 4-5 inferred values. The 12 principles
-still get confirmed/adjusted individually — only the purpose/architecture/
-tech tree is shortcut.
+writes one sentence and reviews 4-5 inferred values. The principles are
+still confirmed the same way (the table, then the walk-through the rigor
+asks for) — only the purpose/architecture/tech tree is shortcut.
 
 ### Brownfield Shortcut
 
@@ -620,9 +634,13 @@ scalability. May use web search to research libraries or patterns.
 · **Artifact**: `tasks.md`
 
 Breaks the design into executable, ordered tasks. Same **system architect +
-philosopher** persona. The user is asked whether to use TDD (generate test
-tasks + implementation tasks) or bypass it. If TDD is active, `[TEST]`
-tasks come before implementation tasks within each phase.
+philosopher** persona. TDD is not asked per feature: it comes from the
+constitution's Principle 1 and the rigor (A / B or rigor regulated → TDD;
+C → test-after). Only a constitution without Principle 1 makes the agent ask,
+once. If TDD is active, `[TEST]` tasks come before implementation tasks within
+each phase. With the optional `test_author` key the header names who wrote the
+acceptance and security tests (`**Tests-by**:`). Sizes S and M commit spec, plan
+and tasks here, as one commit.
 
 ### Phase 3.5: Review — Pre-Implement Gate (Optional)
 **Skill**: `spec-kit-review` · **Trigger**: "Review [feature]" or
@@ -647,13 +665,21 @@ The core of the workflow. The agent adopts a **disciplined engineer**
 persona — follows the plan exactly, no scope creep.
 
 **Flow:**
-1. Each design phase already committed individually (no batch needed)
-2. For each phase: write tests (RED) → write code (GREEN) → commit
-3. Full regression suite at the end
-4. Any regressions captured in BF-REGRESSION-001 umbrella task
+1. Spec, plan and tasks are already committed (S / M: one commit; L: one per phase)
+2. For each phase: write tests (RED) → write code (GREEN) → commit (process level P1: the
+   whole implementation is one commit)
+3. The tail: sync with the base branch (`sync_before_review`), `regen`, the changed lanes' checks
+4. Then the acceptance round or the final review, as `acceptance_run` says; a spec without
+   ACs runs the full regression (regressions go to the BF-REGRESSION-001 umbrella task)
 
-**TDD bypass**: If you opted out during task generation, implementation
-runs directly without test tasks.
+**The failing run**: what has to be shown is that a test can fail. It is taken before the
+implementation is written, or afterwards with the implementation reverted (`git stash` the
+implementation files, run, `git stash pop`). `acceptance_freeze(red_results=…)` records it per
+AC; it refuses a run in which no acceptance test of the feature fails ("not a failing run"), and
+a test that passed in the failing run blocks the close.
+
+**Test-after / TDD bypass**: with Principle 1 = C (or TDD bypassed) the code comes first and
+there is no RED file; the failing run can still be taken by revert.
 
 ### Phase 5: Test
 **Skill**: `spec-kit-test` · **Trigger**: "Test [feature]"
@@ -699,10 +725,15 @@ The final review answers four questions and ends with a verdict:
    TODOs) and the checklist commands (build, full tests, lint, format), outputs saved under
    `evidence/final-*`.
 
-**Verdict**: `READY`, `READY-WITH-FOLLOWUPS` (only MEDIUM findings) or `NOT READY` (any
-CRITICAL/HIGH or failing blocking check → logged as bugs → bugfix loop → new round). The
-round records the reviewed commit; a later code commit makes it stale. The close refuses
-without a fresh READY round. Run it by the other agent, or a fresh-context sub-agent.
+**Verdict**: `READY`, `READY-WITH-FOLLOWUPS` (only MEDIUM findings), `AWAITING-OWNER` (no
+defect, but the owner's confirmation or a required `**Approved-by**:` is missing — the owner
+answers, then a specs-only round) or `NOT READY` (any CRITICAL/HIGH or failing blocking
+check). Blocking findings are logged as bugs and go through the bugfix loop; with
+`premerge_findings: tasks` they are `BF-###` tasks and a row in the round, fixed as one batch.
+Then a new round reviews the delta. The round records the reviewed commit; a later code commit
+makes it stale. The close refuses without a fresh READY / READY-WITH-FOLLOWUPS round. Who
+reviews is the `final_review` key (`self-check` · `fresh` · `other-agent`); when the reviewer
+it asks for is not available the agent stops and asks — a self-review is never relabelled.
 
 ### Acceptance criteria and the acceptance loop
 Every scenario in spec.md is an acceptance criterion with an id and a verify level:
@@ -710,15 +741,25 @@ Every scenario in spec.md is an acceptance criterion with an id and a verify lev
 prove it — unit, integration, component, e2e (with a reason), command, probe, manual (with a
 reason). The plan maps each AC to a harness and test file; its tests are ordinary `[TEST]`
 tasks tagged `[AC-003]`, written RED in the implement phase that delivers the behaviour and
-then **frozen** (checksummed) so the loop cannot pass by weakening them.
+then **frozen** (checksummed) so the loop cannot pass by weakening them (`test_freeze`: `hash`,
+`diff` or `off`).
 
-After the last implement phase, `accept [feature]` runs automatically: the full unit,
+Every feature with acceptance criteria records one acceptance round in `acceptance.md`, at
+every rigor and size; a manual criterion carries your quoted words.
+
+Without `acceptance_run` (or with `before-review`) acceptance comes before the final review:
+after the last implement phase, `accept [feature]` runs automatically: the full unit,
 integration and component suites (this is also the regression run), this feature's own e2e
 specs only if the stack is up (otherwise deferred to the final review — the full e2e suite
 never runs in the loop), and any command/probe checks. Results (JUnit XML / TRX) map back to
 the ACs by the id in the test name. Failures become bugs, the bugfix chain runs, and the
 acceptance round repeats — until every automated AC passes, or it stops and asks after 5
 rounds, no progress, a needed spec or frozen-test change, or a run that cannot execute.
+
+With `acceptance_run: after-review` (what the constitution writes for every rigor) the order is
+final review → one fix batch → ONE acceptance round on the final code commit. Nothing comes
+after that round to settle what it leaves open, so it does not pass while a criterion is
+deferred or a manual criterion has no quoted confirmation from you in its row.
 
 ### Rigor (mvp / standard / regulated) — per project
 The constitution's first question (Level 0) asks who the project is for: hobby, learning, indie
@@ -742,7 +783,8 @@ compliance, the security level):
 
 **Profile keys.** The constitution writes a set of keys for the chosen rigor into
 `specs/merge-checklist.md` and `specs/git-conventions.md`, after showing them as one table. Every
-key is optional: a project that does not have it behaves as before.
+key is optional: an absent key keeps the value in the **Absent** column of the keys table in
+`references/rigor.md`, so an existing project changes only when it adds the key.
 
 | Key | What it decides |
 |---|---|
@@ -751,6 +793,7 @@ key is optional: a project that does not have it behaves as before.
 | `final_review` | `self-check` · `fresh` · `other-agent`; the round header names the model |
 | `premerge_findings` | `tasks`: a final-review finding is a `BF-###` task and a row in the round, not a bug entry |
 | `test_freeze` | `hash` (whitespace ignored) · `diff` (the reviewer reads the change) · `off` |
+| `test_author` | optional at every rigor, asked once: `fresh` / `other-agent` — the acceptance and security tests are written by an agent that sees the spec and the contracts, not the implementation; tasks.md names it in `**Tests-by**:` (absent: `self`) |
 | `demo_walk` | `e2e`: the project's e2e platform (Playwright, Cypress) walks the slice at the `[DEMO]` task instead of a person |
 | `demo_checkpoint` | a `[DEMO]` task ends the first implement phase; assumptions marked `Confirm at: demo` are confirmed there |
 | `lanes` | name → paths → commands; a commit re-runs and stales only the lanes it touches; docs never stale a round |
@@ -774,7 +817,8 @@ recommended option, recorded in `decisions.md` with `Confirm at: demo | final-re
 confirmed in bulk at that checkpoint.
 
 The floor never moves: a spec exists, something not written by the agent shows it works (test
-output, CI, or your quoted words), the diff scan runs, and the close patches AGENTS.md. TDD is
+output, CI, or your quoted words), a spec with ACs has one recorded acceptance round, the diff
+scan runs, and the close patches AGENTS.md. TDD is
 not asked per feature — the tasks phase reads it from the constitution. See `references/rigor.md`.
 
 ### Size tiers (S / M / L)
@@ -802,21 +846,32 @@ ISO 27001 / NIS2 control map and the future `formal` profile: `docs/compliance.m
 auditor** persona verifies every claim against real code, spec, plan, and
 git diff.
 
-Two modes:
-- **Full summary** ("summarize [feature]"): Deep gap analysis comparing code
-  against spec/plan. Computes spec health score. Patches spec.md/plan.md for
-  intentional deviations (with per-change user approval).
-- **Lightweight close** ("close [feature]"): Quick health score, artifact
-  state table, key decisions.
+**The close gate** is one list, checked by the server before anything is written: every task
+done; no open bug (a `claimed` one may close, listed as unverified); the acceptance tests
+frozen (unless `test_freeze: off`); no test that passed in the failing run; the acceptance
+round (present, PASS, on the current code); the final review (READY / READY-WITH-FOLLOWUPS,
+fresh, approved where required, inside its cap); `ci_before_pr`; and under rigor regulated a
+clean lint. A close that passes gets a `Gate: passed <time> at <commit>` line in the close
+document's `## Facts` block and stays closed. A close document without it whose gate is shut is
+`close-blocked`: fix what is listed and run the close again — it is not a reopen.
 
-Both modes, after the final-review gate:
+How deep the close goes follows the process level (`references/rigor.md`), not the size:
+- **P3 — full summary**: the full gap table comparing code against spec/plan; the health
+  score comes from it.
+- **P1 / P2 — short close**: only the gaps that are not ✅ are named; the health score is the
+  server's.
+
+Deviation patches to spec.md / plan.md, ADRs and AGENTS.md patches are drafted first and then
+approved as **one numbered list** — you strike what you reject; the rest is applied.
+
+After the gate:
 - **ADRs**: decisions harvested from decisions.md, plan rounds, research and reviews are
   tested against the ADR bar (cross-feature, hard to reverse, real alternatives, changes an
-  existing ADR); passing ones become new / superseding / amending project ADRs (approved one
-  by one) and the ADR index is updated. The close's *Architecture Decisions* table lists
+  existing ADR); passing ones become new / superseding / amending project ADRs (on the
+  approval list) and the ADR index is updated. The close's *Architecture Decisions* table lists
   every candidate.
 - **AGENTS.md**: statements the change made wrong (commands, layout, boundaries, versions,
-  conventions, debt, ADR list) get targeted patches, approved one by one.
+  conventions, debt, ADR list) get targeted patches, on the same approval list.
 
 **Output rule**: Length proportional to actual git changes, not spec size.
 A one-line bugfix gets one line; a multi-file feature gets thorough
@@ -842,7 +897,8 @@ shows defaults (`feat/`, `bug/`, `explore/`, suffix `-bugfixing`).
 
 **Always on a feature branch.** The workflow blocks all git operations on
 `main`/`master`. If you try to start work on main, the agent will refuse
-and prompt you to create the correct branch.
+and prompt you to create the correct branch. The exception is a rigor mvp
+project that chose trunk (`blocked_branches: none`).
 
 **Bugfix branches**: Bugfix work happens on whatever branch the feature was
 implemented on — you don't create a separate branch for individual bugfix
@@ -863,7 +919,9 @@ already exists from a prior reopen, it's checked out and reused.
 
 | Situation | Commit message |
 |-----------|---------------|
-| Each design phase commits individually | See per-phase templates in auto-commit.md |
+| Spec + plan + tasks, size S / M (one commit, made by the tasks phase) | `spec(phase-1-3): [feature] spec, plan, tasks` |
+| Spec, plan, tasks, size L (one commit per phase) | `spec(phase-1): [feature] spec` · `spec(phase-2): [feature] plan` · `spec(phase-3): [feature] tasks` |
+| Implementation at process level P1 (one commit) | `feat: [feature] - [summary]` |
 | Per phase (Implement) | `feat: [feature] Phase N - [Name]` |
 | Regression umbrella fix | `fix: [feature] BF-REGRESSION-001 - fix regressions` |
 | Bugfix loop (per bug) | `fix: [feature] BF-### - description` |
@@ -872,11 +930,16 @@ already exists from a prior reopen, it's checked out and reused.
 | Bugfix sub-round quickfix (batched) | `fix: [feature] BF-### - description (plan+tasks+fix)` |
 | Explore variant promotion | `feat: [feature] merge winning variant [name]` |
 | Explore cherry-pick | `feat: [feature] cherry-pick [features] from [variant]` |
-| Close/Summary | `spec(phase-6): [feature] summary (health: N%)` |
+| Acceptance round | `spec(phase-5): [feature] acceptance round N (RESULT a/b)` |
+| Final review | `spec(review): [feature] final review (verdict: X)` |
+| Close/Summary | `spec(phase-6): [feature] close (health: N%)` |
 | Refresh artifacts | `spec(refresh): [feature] reconcile artifacts` |
 | Reopen begin | `spec(reopen): [feature] reopen from closed state` |
 | Reopen close | `spec(phase-6): [feature] close (reopen, health: N%)` |
 | History entry capture | Automated via `git rev-parse HEAD` |
+
+The full table is `references/commits.md`. One PR per feature: it opens after the close — or as
+a draft at the end of implement when the review needs the PR, marked ready after the close.
 
 Every commit message is traceable back to the spec number and feature name.
 This lets you query git for the full lifecycle of any feature:
@@ -906,7 +969,12 @@ spec_health = (resolved + acknowledged) / (resolved + acknowledged + not_done) *
 - **resolved**: Requirements implemented as planned OR intentionally
   deviated with documented rationale (spec/plan auto-updated)
 - **acknowledged**: Requirements deferred with documented reason
-- **not_done**: Requirements missing without documented reason
+- **not_done**: Requirements missing without documented reason — this blocks the close: a bug
+  is logged and the bugfix loop runs first
+
+This is the gap table's score (process level P3). At P1 and P2 the close uses the server's
+figure instead: done tasks, verified or superseded bugs and ACs passing in the latest
+acceptance round, over their totals.
 
 | Score | Meaning | Action |
 |-------|---------|--------|
@@ -948,19 +1016,22 @@ The server uses the official [mcp Python SDK](https://pypi.org/project/mcp/) (`F
 
 | Tool | Purpose |
 |------|---------|
-| `mcp_spec_kit_init_feature` | Create `specs/<feature>/` with a history.md header |
+| `mcp_spec_kit_init_feature` | Create `specs/<feature>/` (a history.md header only with `history: always`) |
 | `mcp_spec_kit_get_feature_state` | Derived phase, artifacts, task/bug counts, phase card |
 | `mcp_spec_kit_get_next_actions` | Available actions + the phase card |
 | `mcp_spec_kit_advance_phase` | Validate a transition against the files (writes nothing) |
 | `mcp_spec_kit_project_status` | Constitution present? and what it answers (principles, rigor), the rigor's profile keys and which are unset, epics with open follow-ups, hints |
 | `mcp_spec_kit_project_set_constitution` | Confirm `specs/constitution.md` exists |
 | `mcp_spec_kit_list_features` | Every feature's derived state |
-| `mcp_spec_kit_reopen_feature` | Check the feature is closed; return the branch hint |
-| `mcp_spec_kit_close_feature` | Validate the close (no open bugs, verified bugs have Verified-by, review fresh and inside its cap, `ci_before_pr`) and return the `## Facts` block |
+| `mcp_spec_kit_reopen_feature` | Check the feature is closed (a `close-blocked` feature is refused — it is not a reopen); return the branch hint |
+| `mcp_spec_kit_close_feature` | Validate the close: a close document with `## Architecture Decisions` (and `change-record.md` where required), then the close gate — tasks done, no open bug, verified bugs have Verified-by, acceptance tests frozen (unless `test_freeze: off`), no test that passed in the failing run, the acceptance round PASS and fresh, the final review READY and fresh and inside its cap, `ci_before_pr`, rigor regulated: a clean lint. Returns the `## Facts` block ending in a `- Gate: passed <time> at <commit>` line |
 | `mcp_spec_kit_update_artifact` | Confirm an artifact is on disk |
 | `mcp_spec_kit_auto_detect_features` | Derived state of all features |
-| `mcp_spec_kit_next_id` | Next BUG / T / BF id |
-| `mcp_spec_kit_lint_artifacts` | Schema lint of bugs.md, tasks.md, history.md, ACs, rounds |
+| `mcp_spec_kit_next_id` | Next BUG / T / BF / AC id, ADR or EPIC number |
+| `mcp_spec_kit_lint_artifacts` | Schema lint of bugs.md, tasks.md, history.md, ACs, rounds; the failing run (a RED file with no failing test, a test that never failed), `**Tests-by**` with `test_author`, the profile keys' rules |
+| `mcp_spec_kit_acceptance_freeze` | Freeze the acceptance tests after RED; `red_results=…` records the failing run per AC (refused when no acceptance test fails in it) |
+| `mcp_spec_kit_acceptance_status` | The AC → test → result matrix of an acceptance round |
+| `mcp_spec_kit_diff_scan` | Mechanical scan of the branch diff: conflicts, secrets, forbidden files, focused tests, TODOs, unplanned files, and the tests themselves (skipped-test, tests-removed, test-file-deleted — warnings, errors under rigor regulated) |
 | `mcp_spec_kit_history_guard` | Fresh history entry since the last commit? |
 | `mcp_spec_kit_append_history` | Append a fixed-field, time-stamped, word-capped history entry |
 | `mcp_spec_kit_archive_feature` | Cold the folder: history, verified bugs, earlier rounds → `*-archive.md`; refresh context.md |
@@ -1163,6 +1234,7 @@ table, applied by code. Use it (or the table) before any write.
 | `bugs.md` all verified | Ready to Close |
 | `close.md` exists | Closed — complete |
 | `close.md` + `bugs.md` with open bugs | **Reopened (bugfix in progress)** |
+| `close.md` exists, no `Gate: passed` line, and the close gate is shut | **`close-blocked`** — the close did not pass; fix what is listed and close again (not a reopen) |
 | `implementation-summary.md` exists | Summarized — complete |
 | `variants/` directory with ≥2 entries | Exploring |
 | `comparison.md` exists | Compared — decision made |

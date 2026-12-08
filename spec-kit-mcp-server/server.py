@@ -276,10 +276,17 @@ def reopen_feature(feature: str) -> str:
 
 @tool(name="close_feature")
 def close_feature(feature: str) -> str:
-    """Validate the close: a close document exists with an `## Architecture Decisions`
-    section and change-record.md is present where required (rigor regulated, P3, Security high), every task is done, the latest acceptance round PASSes on the current code (when spec.md has ACs), the final review's latest verdict is READY / READY-WITH-FOLLOWUPS and no code
-    changed after its reviewed commit, no bug is open/in-progress, and every verified bug
-    carries a Verified-by oracle. Reports claimed-unverified bugs. Writes nothing.
+    """Validate the close. The close document has an `## Architecture Decisions` section and
+    change-record.md exists where required (rigor regulated, P3, Security high); then the one
+    close gate: every task done, every bug claimed / verified / superseded (a verified one with
+    a Verified-by oracle), acceptance tests frozen unless test_freeze is off, no test that
+    passed in the failing run, the latest acceptance round PASS on the current code (when
+    spec.md has ACs; after-review: no criterion deferred or manual-unconfirmed), the final
+    review READY / READY-WITH-FOLLOWUPS on the current code with its approval and cap decision
+    where required, a ci:<run> when ci_before_pr is required, and under rigor regulated no lint
+    error. On success returns facts / facts_md — paste facts_md into close.md's `## Facts`,
+    including its last line `- Gate: passed …`, which keeps the feature closed. Reports
+    claimed-unverified bugs. Writes nothing.
 
     Args:
         feature: Feature ID
