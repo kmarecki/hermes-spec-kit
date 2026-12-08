@@ -164,9 +164,16 @@ PRESENT ONE table:
   RIGOR MVP: Testing, Architecture, Git workflow and Config / secrets are the rows to look at;
       the other 8 are rows marked "default (mvp)".
 
-ASK ONCE: "Confirm, or name the rows to change — e.g. '2 → A, 7 → C because …'."
-  a row the user names without an option → show that principle's 3 options with pros and cons
-      (constitution-principles.md) and take the pick; the other rows are not reopened
+ASK ONCE, offering all three answers: "Confirm · name the rows to change — e.g. '2 → A, 7 → C
+  because …' · or say 'walk through' (all, or the rows you name) to see each principle's three
+  options with pros and cons before deciding."
+  WALK THROUGH — the detailed setup, always available, never skipped when asked for: per
+      principle the full table from constitution-principles.md
+        | Option | Rule | Pros | Cons |   with the ⭐ row marked and its reason
+      the user picks A | B | C (a note written beside the pick is the rationale — no separate
+      question); a row fixed by the rigor is shown with its rule and marked fixed, not asked.
+  a row the user names without an option → the same full table for that principle; the other
+      rows are not reopened
   rationale is optional and inline: what the user writes beside a change is recorded as the
       rationale; otherwise the rationale is the row's Why
 RECORD per row: the option, and "confirmed <date>" · "fixed by rigor <level>" · "default (mvp)"
@@ -322,6 +329,8 @@ The constitution is project-level: commit directly per `spec-kit/references/comm
 
 
 ## Common Pitfalls
+0. **Hiding the options**: the table is the short path, not the only one — always offer the
+   walk-through, and give the full options with pros and cons for any principle the user asks about.
 1. **Burying detected defaults**: In brownfield mode, show ⭐ clearly but let the
    user override. Detection is guidance, not dictation.
 2. **Assuming all 12 principles apply**: Skip Database principle for stateless
