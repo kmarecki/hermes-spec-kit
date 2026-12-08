@@ -318,7 +318,15 @@ hermes-spec-kit/
 │       └── constitution-greenfield.md # Free-text inference, wizard, architecture options (greenfield only)
 │
 ├── spec-kit-mcp-server/              # MCP server (Python, FastMCP)
-│   ├── server.py                     # 19 tools, Python + mcp SDK (<2)
+│   ├── server.py                     # the MCP tools only — thin: derive, call the package, return JSON (mcp SDK <2)
+│   ├── speckit/                      # the logic, no mcp import; one responsibility per module:
+│   │   ├── core.py                   #   constants, paths, git, JSON
+│   │   ├── settings.py               #   git-conventions / merge-checklist / constitution: rigor, keys, profile, delivery
+│   │   ├── artifacts.py              #   parsers of bugs, tasks, ACs, decisions, test results
+│   │   ├── epics.py · gitstate.py · freeze.py · review.py · state.py · project.py
+│   │   ├── lint.py                   #   one function per rule + the RULES registry (add a rule = add a function)
+│   │   └── scan.py                   #   one function per diff check + the CHECKS registry
+│   ├── test_units.py                 # unit tests of speckit, system Python, < 1 s
 │   ├── test_workflow.py              # MCP integration tests in temp git projects
 │   ├── test_skills.py                # skill/template/reference integrity checks
 │   ├── test_server.py                # Test runner entry point
@@ -390,10 +398,13 @@ Tests: all skills present, frontmatter YAML, phase coverage, reference/existence
 template existence, cross-skill references, preflight reference, trigger descriptions,
 umbrella coverage, reference inventory, workflow diagram phases.
 
-**Run both:**
+**Run all** (unit tests first — they need no mcp SDK and take under a second):
 ```bash
-cd spec-kit-mcp-server && python3 test_workflow.py && python3 test_skills.py
+cd spec-kit-mcp-server && python3 test_units.py && python3 test_workflow.py && python3 test_skills.py
 ```
+A new lint rule or diff check is a new function in `speckit/lint.py` / `speckit/scan.py` added to
+its registry; a new setting is a `KEY_SPECS` entry in `speckit/settings.py`. `server.py` holds no
+rule. Modules import downwards only (`test_units.py` checks there is no cycle and no mcp import).
 
 ### Skill shape (one screen + full procedure)
 

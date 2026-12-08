@@ -475,10 +475,9 @@ def test_hermes_paths_resolve():
             if not (REPO / "src" / kind / rel).exists():
                 missing.add(f"{f.name} → spec-kit/{kind}/{rel}")
     check("every spec-kit/references|templates path exists", not missing, ", ".join(sorted(missing)))
-    # the server imports the mcp SDK; read its regex from the source instead of importing it
-    src = (REPO / "spec-kit-mcp-server" / "server.py").read_text()
-    line = next(l for l in src.splitlines() if l.startswith("_TEST_AFTER_RE = "))
-    test_after = eval(line.split("=", 1)[1].strip(), {"re": re})
+    # the speckit package never imports the mcp SDK, so the regex is imported, not copied
+    sys.path.insert(0, str(REPO / "spec-kit-mcp-server"))
+    from speckit.core import _TEST_AFTER_RE as test_after
     tmpl = (TEMPLATES_DIR / "tasks-template.md").read_text()
     check("tasks template example text does not trip the test-after regex", not test_after.search(tmpl))
     check("  a real test-after header does", bool(test_after.search("# T\n> **TDD**: test-after (Principle 1 C)\n")))
@@ -487,10 +486,9 @@ def test_hermes_paths_resolve():
 def test_profile_keys_in_sync():
     """The server's profile keys, the rigor.md table and the templates name the same keys and values."""
     print("\n═══ Profile keys: server ↔ rigor.md ↔ templates ═══")
-    src = (REPO / "spec-kit-mcp-server" / "server.py").read_text()
-    ns = {}
-    start, end = src.index("KEY_SPECS = {"), src.index("PRINCIPLE_NAMES = (")
-    exec(src[start:end], {"re": re}, ns)   # plain dict literals — no mcp import needed
+    sys.path.insert(0, str(REPO / "spec-kit-mcp-server"))
+    from speckit import settings
+    ns = {k: getattr(settings, k) for k in ("KEY_SPECS", "PROFILE_TEMPLATE", "TRIGGER_KINDS")}
     rigor = (REFERENCES_DIR / "rigor.md").read_text()
     mc = (TEMPLATES_DIR / "merge-checklist-template.md").read_text()
     gc = (TEMPLATES_DIR / "git-conventions-template.md").read_text()

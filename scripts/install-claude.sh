@@ -81,6 +81,9 @@ if [ "$FROM_SRC" -eq 0 ] && [ -d "$HERMES_SPEC_KIT" ]; then
     cmp -s "$f" "$HERMES_SPEC_KIT/templates/$(basename "$f")" || stale+=("templates/$(basename "$f")")
   done
   cmp -s "$PROJECT_DIR/spec-kit-mcp-server/server.py" "$HERMES_SPEC_KIT/mcp-server/server.py" || stale+=("mcp-server/server.py")
+  for f in "$PROJECT_DIR"/spec-kit-mcp-server/speckit/*.py; do
+    cmp -s "$f" "$HERMES_SPEC_KIT/mcp-server/speckit/$(basename "$f")" || stale+=("mcp-server/speckit/$(basename "$f")")
+  done
   if [ "${#stale[@]}" -gt 0 ]; then
     echo "ERROR: the Hermes tree $HERMES_SPEC_KIT is out of date with src/ (${#stale[@]} file(s), e.g. ${stale[0]})." >&2
     echo "       Run ./scripts/install.sh first (both agents stay in parity), or re-run with --from-src." >&2

@@ -36,6 +36,10 @@ Design and evidence: `research/lean-profiles-design-2026-12.md`. No skill, artif
   advocate and that objections are not capped, when `**Approved-by**:` is required, the RED-file rule, the seam
   probe at rigor mvp, commit messages (one table, in `commits.md`), evidence file formats. Copies of size,
   security level, implementers and follow-ups in the review round, close and change record became pointers.
+- **Server restructured**: `server.py` (2,500 lines) is now the tool definitions only (700 lines) over the
+  `speckit/` package — settings, artifact parsers, review gates, state, and `lint.py` / `scan.py` as registries
+  of one function per rule or check. Behaviour unchanged (every integration check passes unmodified).
+  `test_units.py` tests the package directly. Both installers copy and compare the package.
 - **Skills are indexes**: review, implement, workflow, summarize, test, tasks and constitution list their steps
   in one line each and name the section of the full procedure that holds the detail; restated rules moved to
   their one home (skill text 61 KB → 49 KB). The workflow skill routes from the server's `available_actions`.
