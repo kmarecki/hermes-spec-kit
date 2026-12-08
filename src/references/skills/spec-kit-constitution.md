@@ -292,6 +292,12 @@ TEST AUTHOR  rigor standard or regulated, and a sub-agent or a second agent is a
   tests be written by an agent that sees only the spec, not the implementation? It costs one
   sub-agent run per phase and stops tests from mirroring the code." yes → test_author: fresh
   (other-agent when a second agent reviews anyway); no, or rigor mvp → the key is not written.
+CHECKS  PROPOSE the `checks:` block from what Step 1 detected and what the principles chose —
+  formatter, linter, type checker, architecture tests, a schema or licence check, anything the
+  project can run as one command — one row each: name · command · when (phase | tail | review)
+  · block or warn · optional paths. Defaults: fast and local (format, types) → phase; whole-repo
+  (lint, architecture tests) → tail or review; mvp → warn, regulated → block. The owner edits the
+  table once (WAIT); nothing detected and nothing wanted → the block is not written.
 DEMO WALK  an e2e harness answered in Step 6.5 (e2e_env local | preview) → ASK once: "At the demo checkpoint, should the e2e run stand in for your own walk of
   the running slice?" yes → demo_walk: e2e; no, or e2e_env: none → the key is not written (human walk).
 MVP   rigor mvp → OFFER a light epic (spec-kit-epic, epics_dir: specs/epics): the MVP is one

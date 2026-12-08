@@ -19,7 +19,7 @@ from .core import (
 from .epics import SECURITY_LEVELS, _epic_defaults, _epic_features_file, _epic_followups
 from .freeze import _changed_since_red, _freeze, _frozen_changed, _never_failed
 from .gitstate import _matching
-from .review import _closed_before_gate, _IMAGE_EXT, _ROUND_MODEL_RE, _ROUND_REVIEWER_RE, _final_review, _last_round_text
+from .review import _check_findings, _closed_before_gate, _IMAGE_EXT, _ROUND_MODEL_RE, _ROUND_REVIEWER_RE, _final_review, _last_round_text
 from .settings import (
     KEY_SPECS, PROFILE_TEMPLATE, _checklist, _conventions, _process, _project_rigor, _review_run,
     _rigor, _rigor_name, _rigor_ruling, _security_of, _spec_rigor,
@@ -81,6 +81,13 @@ def _is_red_file(name):
     """An evidence file of a failing run: `red` as a word of its own in the name
     (`phase-1-red.txt`, `BF-002-red-2.txt`) — not `T001-probe-redis.txt`."""
     return bool(_RED_NAME_RE.search(name.rsplit(".", 1)[0]))
+
+
+def _rule_project_checks(c):
+    """`checks:` — a project check that failed or never ran, once the feature has finished work."""
+    if _closed_before_gate(c.fd) or not c.state["tasks"]["done"]:
+        return []
+    return [{"file": "evidence/", "severity": "error" if level == "block" else "warning", "msg": msg} for _, level, msg in _check_findings(c.fd)]
 
 
 def _rule_test_author(c):
@@ -557,6 +564,7 @@ def _rule_history(c):
 
 
 RULES = [
+    _rule_project_checks,
     _rule_test_author,
     _rule_regulated_keys,
     _rule_bugs,

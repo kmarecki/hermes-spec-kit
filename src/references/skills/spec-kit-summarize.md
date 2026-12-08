@@ -117,7 +117,10 @@ RECORD both outcomes in the close document (Artifact State)
 ```
 
 ## Change record
-`spec-kit/templates/change-record-template.md` → `specs/[feature]/change-record.md`. Every field
+With MCP: the Gate's `mcp_spec_kit_advance_phase(from_phase=5)` (and `close_feature`) returns
+`change_record_md` — the record drafted from the feature's files. Write it to
+`specs/[feature]/change-record.md` and fill only the `[FILL: …]` fields; do not rewrite what the
+server filled. No MCP: `spec-kit/templates/change-record-template.md`, every field
 filled from what exists (spec Security & Privacy, size ruling, history.md, acceptance round,
 review round, decisions, ADRs) or written `pending` (PR reviewer, deployment approval) — never
 blank. Timeline: history on → one row per history.md entry (date, phase, agent, evidence, commit

@@ -54,6 +54,12 @@ THE FAILING RUN, EITHER WAY  what is proven is that the test can fail, not the o
 ═══ GREEN ═══ for each code task: the simplest code that passes (hardcode now, refactor in
               Polish). Then run ONLY this phase's tests (tee → evidence/<phase>-green.txt);
               run the build — TypeScript MUST compile (Vitest/Jest swallow type errors).
+═══ CHECKS ══ the project's `phase` checks (merge-checklist `checks:`; the phase card names
+              them; with paths= only when this phase touched them): run each command, save
+              the output as evidence/<phase>-check-<name>.txt with "RESULT: PASS" or
+              "RESULT: FAIL" as its FIRST line (the exit code decides, never your reading of
+              the output). FAIL on a `block` check → fix now, re-run, overwrite the file; on a
+              `warn` check → fix or leave the FAIL file for the review. No `checks:` → skip.
 ═══ CLOSE ═══ tasks [X] · fixed bugs → claimed + Evidence · history ON: entry
               (mcp_spec_kit_append_history: "Phase 4 — <name>", agent = Implemented-by, evidence files)
               history OFF: "**Implemented-by**: <agent>" in the tasks.md header (each phase adds its agent),
@@ -99,6 +105,7 @@ SYNC   sync_before_review (git-conventions): none → skip · merge → git fetc
        no bugfix chain: drift is not a defect of the feature.
 REGEN  regen: (merge-checklist) → run it (generated clients, snapshots, lock files); commit the
        result with the sync or as "chore: [feature] regenerate".
+CHECKS the project's `tail` checks → evidence/final-check-<name>.txt, the same first line.
 LANES  lanes: set → the commands of the lanes whose paths the branch changed, nothing else ·
        unset → build, test, lint.  Always format_check — a format failure found by CI costs a
        review round. Output → evidence/tail-<lane>.txt. Red → fix, re-run that lane.

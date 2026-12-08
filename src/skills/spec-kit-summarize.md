@@ -31,7 +31,7 @@ metadata:
 5. **ONE approval** [Approval list]: every draft of step 4 in one numbered list; the user strikes what they reject; **WAIT** once; apply the rest. P1: this is the only confirmation.
 6. Regenerate `plan.md` → `## Current Design`; update the ADR index.
 7. Write `close.md` (`spec-kit/templates/close-template.md`); `## Facts` = `facts_md` from `mcp_spec_kit_close_feature`, pasted once [Facts block].
-8. `change-record.md` (`spec-kit/templates/change-record-template.md`) [Change record].
+8. `change-record.md`: the server's draft (`change_record_md`), only its `[FILL: …]` fields written by you [Change record].
 9. Make the folder cold: `mcp_spec_kit_archive_feature(feature)` [Cold].
 
 ## Done when

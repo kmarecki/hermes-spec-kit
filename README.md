@@ -145,7 +145,9 @@ process level P1–P3, which decides how often to commit, which evidence files a
 the final review is and who runs it. The constitution also writes a set of optional profile keys
 for the rigor (`acceptance_run`, `review_max_rounds`, `final_review`, `premerge_findings`,
 `test_freeze`, `ci_before_pr`, …; `test_author` on request — acceptance and security tests
-written by an agent that sees the spec, not the implementation). An absent key keeps its
+written by an agent that sees the spec, not the implementation; `checks` — the project's own
+formatter, type checker, linter or architecture tests, each with the moment it runs and whether
+it blocks). An absent key keeps its
 "Absent" value. The one table of values is `src/references/rigor.md`; see
 [Rigor](user-guide.md#rigor-mvp--standard--regulated--per-project) in the user-guide.
 

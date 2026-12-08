@@ -29,6 +29,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
   a test that passed there blocks the close.
 - **`test_author: self | fresh | other-agent`** (optional; the constitution asks once): acceptance and security
   tests written by an agent that sees the spec, not the implementation; `**Tests-by**:` in tasks.md.
+- **`checks:`** (merge checklist) — the project's own quality commands, whatever the language or tool:
+  `name: phase | tail | review → command [→ block | warn] [→ paths=…]`. The output is saved with
+  `RESULT: PASS | FAIL` on its first line; a failed or never-run `block` check keeps the close gate shut,
+  a `warn` check is a lint warning, a path-scoped one is asked for by `diff_scan` when the diff touches it.
+  The constitution proposes the block from the detected toolchain and the chosen principles.
+- **The change record is drafted by the server** (`change_record_md` from `advance_phase(5→6)` and
+  `close_feature`): fields the files answer are filled, the rest are `[FILL: …]` blanks.
 - **Fewer turns**: the constitution shows its principles in one table and walks through the options
   (standard / regulated: every open row; mvp: the four key ones) without a separate rationale question;
   specify asks size and security in one prompt before writing the spec; the test skill infers its mode and

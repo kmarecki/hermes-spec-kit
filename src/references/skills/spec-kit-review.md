@@ -77,6 +77,8 @@ MECHANICAL  mcp_spec_kit_diff_scan(feature, base=BASE) → evidence/final-diff-s
             missed-trigger (trigger_paths): the diff touches an area the spec did not declare
             → raise the Security level / add the [SEAM] probe / a walked AC / the rollback
             line, or the owner's ruling; rigor regulated: blocking
+            the project's `review` checks (`checks:`) → evidence/final-check-<name>.txt, first
+            line RESULT: PASS | FAIL; check-not-run / check-failed from the diff scan or lint: run it;
             every merge-checklist command → evidence/final-<name>.txt; a command that cannot
             run (exit 126 / 127, missing tool, no network) = ❌ unverified with the reason —
             ASK, never a finding, never assumed green;

@@ -8,6 +8,7 @@ from pathlib import Path
 from .artifacts import _parse_acs
 from .core import _feature_dir, _git, _now
 from .gitstate import _matching
+from .review import _check_findings
 from .settings import _conventions, _keys, _rigor, _security_of
 
 
@@ -228,6 +229,18 @@ def _check_missed_triggers(c):
     return findings
 
 
+def _checks_for_paths(fd, paths):
+    """Project checks scoped with `paths=`: the ones the diff touches and nobody ran."""
+    applicable = {name for name, chk in _keys()["checks"].items() if chk["paths"] and _matching(paths, chk["paths"])}
+    return [{"check": "check-not-run" if "never run" in msg else "check-failed", "severity": "error" if level == "block" else "warning", "file": None, "msg": msg}
+            for name, level, msg in _check_findings(fd, scoped_to=applicable) if name in applicable]
+
+
+def _check_project_checks(c):
+    """`checks:` with `paths=` — asked for when the diff touches their paths."""
+    return _checks_for_paths(c.fd, [p for st, p in c.changed if st != "D"])
+
+
 def _check_unplanned(c):
     """Changed files that spec, plan and tasks never name."""
     findings = []
@@ -246,6 +259,7 @@ CHECKS = [
     _check_files,
     _check_added_lines,
     _check_missed_triggers,
+    _check_project_checks,
     _check_unplanned,
 ]
 

@@ -25,7 +25,7 @@ metadata:
 ## Per phase [The phase cycle]
 1. **RED** — the phase's `[TEST]` tasks, each failing for the right reason; then `mcp_spec_kit_acceptance_freeze(feature)`. Test-after or TDD bypassed → no RED (tasks.md header); a failing run is still provable by revert, and `test_author` may hand the tests to another agent.
 2. **`[SEAM]`** — read-only probe of the real system before the fixture; the fixture names its probe.
-3. **GREEN** — simplest code; this phase's tests; the build.
+3. **GREEN** — simplest code; this phase's tests; the build; then the project's `phase` checks [CHECKS].
 4. Mark the phase's tasks `[X]`; fixed bugs → `claimed` + `Evidence:` (never `verified`).
 5. Record who implemented (history entry when on, else the tasks.md `**Implemented-by**:` line), guard, lint, commit.
 - A `[DEMO]` task ends the first phase [DEMO]: the running slice is walked by the user — or by an e2e run with `demo_walk: e2e`. Never tick it on your own word.

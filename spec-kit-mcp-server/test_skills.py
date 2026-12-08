@@ -492,7 +492,7 @@ def test_profile_keys_in_sync():
     rigor = (REFERENCES_DIR / "rigor.md").read_text()
     mc = (TEMPLATES_DIR / "merge-checklist-template.md").read_text()
     gc = (TEMPLATES_DIR / "git-conventions-template.md").read_text()
-    keys = list(ns["KEY_SPECS"]) + ["lanes", "trigger_paths"]
+    keys = list(ns["KEY_SPECS"]) + ["lanes", "trigger_paths", "checks"]
     rows = {m.group(1): [c.strip() for c in m.group(0).strip().strip("|").split("|")]
             for m in re.finditer(r"^\| `([a-z_]+)`[^\n]*$", rigor, re.M)}
     acc = (REFERENCES_DIR / "acceptance.md").read_text()

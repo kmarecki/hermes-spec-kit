@@ -452,10 +452,61 @@ def test_existing_projects():
         check("Tests-by in backticks is still compared with the implementers", any("Tests-by" in m and "implement" in m for m in msgs), str(msgs))
 
 
+def test_project_checks():
+    print("\n═══ project checks: any command, at the moment and strictness the project sets ═══")
+    from speckit import state
+    mc = ("```\nchecks:\n  types:  phase → mypy src\n  format: phase, review → ruff format --check . → warn\n"
+          "  arch:   review → pytest tests/arch → block → paths=src/domain/**, src/app/**\n  bad:    sometimes → x\n  empty:  phase →\n```\n")
+    spec = "# S\n**Size**: M\n"
+    rnd = "# R\n\n## Round 1 — d — review:codex · model: m\n\n**Verdict**: READY\n**Reviewed-commit**: abc1234\n"
+    base = {"specs/git-conventions.md": "rigor: standard\n", "specs/merge-checklist.md": mc, "specs/f/spec.md": spec, "specs/f/plan.md": "# P\n",
+            "specs/f/tasks.md": "- [x] T001 impl — src/a.py\n", "specs/f/review-final.md": rnd}
+    with project(base):
+        k = settings._keys()
+        check("the block is read: when, command, level, paths", k["checks"] == {
+            "types": {"when": ["phase"], "command": "mypy src", "level": "block", "paths": []},
+            "format": {"when": ["phase", "review"], "command": "ruff format --check .", "level": "warn", "paths": []},
+            "arch": {"when": ["review"], "command": "pytest tests/arch", "level": "block", "paths": ["src/domain/**", "src/app/**"]}}, str(k["checks"]))
+        check("an unknown moment and a missing command are reported, not guessed", sum("checks:" in i for i in k["invalid"]) == 2 and "checks" in k["set"], str(k["invalid"]))
+        fd = Path("specs/f")
+        probs = review._gate_problems(fd)[0]
+        check("a blocking check that never ran keeps the gate shut and says how to run it", any("types" in p and "mypy src" in p and "check-types" in p for p in probs), str(probs))
+        check("a warn-level check never blocks; a path-scoped one is left to the diff scan", not any("format" in p or "arch" in p for p in probs), str(probs))
+        Path("specs/f/evidence").mkdir()
+        Path("specs/f/evidence/core-check-types.txt").write_text("RESULT: FAIL\nsrc/a.py:3: error\n")
+        check("a failed run blocks", any("types" in p and "FAIL" in p for p in review._gate_problems(fd)[0]))
+        Path("specs/f/evidence/core-check-types.txt").write_text("RESULT: PASS\nSuccess: no issues found\n")
+        check("a passed run opens it", not any("types" in p for p in review._gate_problems(fd)[0]), str(review._gate_problems(fd)[0]))
+        Path("specs/f/evidence/final-check-format.txt").write_text("RESULT: FAIL\nwould reformat a.py\n")
+        msgs = [(f["severity"], f["msg"]) for f in lint.run_lint("f", state._derive("f"))]
+        check("lint: a failing warn-level check is a warning", any(s == "warning" and "format" in m for s, m in msgs) and not any(s == "error" and "format" in m for s, m in msgs), str(msgs))
+        missing = scan._checks_for_paths(fd, ["src/domain/order.py", "README.md"])
+        check("diff scan: a path-scoped check is asked for when the diff touches its paths", [f["check"] for f in missing] == ["check-not-run"] and "arch" in missing[0]["msg"] and missing[0]["severity"] == "error", str(missing))
+        check("…and not when it does not", scan._checks_for_paths(fd, ["src/web/a.py"]) == [])
+        card = state._phase_card(state._derive("f"))
+        check("the phase card names the checks and their moments", "types (phase)" in card and "arch (review)" in card, card)
+    with project({k: v for k, v in base.items() if k != "specs/merge-checklist.md"}):
+        check("no checks block: nothing is asked", settings._keys()["checks"] == {} and not any("check" in p for p in review._gate_problems(Path("specs/f"))[0]))
+
+
+def test_change_record_draft():
+    print("\n═══ the change record is drafted from the files ═══")
+    acc = "# A\n\n## Round 2 — d\n\n**Result**: PASS\n**Commit**: abc1234\n"
+    rnd = "# R\n\n## Round 1 — d — review:codex · model: m\n\n**Verdict**: READY\n**Reviewed-commit**: abc1234\n**Approved-by**: K. Owner — \"ok\"\n"
+    with project({"specs/git-conventions.md": "rigor: regulated\nbranch_source: dev\n", "specs/f/spec.md": "# Feature Specification: Export\n**Size**: S\n**Security**: low — x\n- **AC-001** (FR-001) x — Verify: manual (r)\n",
+                  "specs/f/acceptance.md": acc, "specs/f/review-final.md": rnd, "specs/f/evidence/T001-probe-db.txt": "x", "specs/f/evidence/final-security_deps.txt": "ok",
+                  "specs/f/decisions.md": '| D-001 | d | ruling | P1 | q | a | b | user: "x" | — |\n| D-002 | d | assumption | P1 | q | a | b | agent | |\n',
+                  "specs/f/history.md": "# H\n\n## 2026-12-08T10:00:00+00:00 | Phase 4 | spec-kit-implement | claude\n\ncommit: abc1234\n"}):
+        md = review._change_record_md(Path("specs/f"))
+        check("known fields are filled: base, acceptance round, probes, rulings, approver, scans", all(s in md for s in ("→ dev", "round 2 PASS @ abc1234", "probes: 1", "D-001", "K. Owner", "final-security_deps.txt")) and "D-002" not in md.split("Decisions")[1].split("\n")[0], md)
+        check("what needs judgement is left as a marked blank, never invented", md.count("[FILL:") >= 4 and "**What changed** | [FILL:" in md and "**Rollback** | [FILL:" in md)
+        check("the timeline comes from history.md", "| 2026-12-08T10:00:00+00:00 | Phase 4 | claude |" in md, md[-300:])
+
+
 def main():
     print("═" * 55 + "\n  spec-kit — unit tests of the speckit package\n" + "═" * 55)
     for t in (test_package_shape, test_globs, test_settings_parser, test_freeze_digest, test_artifact_parsers, test_review_rounds, test_epic_files,
-              test_fail_closed_parsing, test_rigor_cannot_be_lowered_silently, test_close_gate, test_scan_and_staleness, test_regulated_lint, test_tool_guard, test_test_integrity, test_existing_projects):
+              test_fail_closed_parsing, test_rigor_cannot_be_lowered_silently, test_close_gate, test_scan_and_staleness, test_regulated_lint, test_tool_guard, test_test_integrity, test_existing_projects, test_project_checks, test_change_record_draft):
         try:
             t()
         except Exception as e:                                   # a crash is a failure, with its trace

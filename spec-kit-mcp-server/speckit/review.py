@@ -10,7 +10,7 @@ from .core import (
     _APPROVED_BY_RE, _FINDING_ROW_RE, _NOT_A_VALUE, _PATH_TOKEN_RE, _TASK_RE, _REVIEWED_COMMIT_RE, _ROUND_RE, _VERDICT_RE,
 )
 from .gitstate import _lanes_hint, _stale_since
-from .settings import _keys, _parse_size, _process, _rigor, _security_of
+from .settings import _conventions, _keys, _parse_size, _process, _rigor, _security_of
 
 
 _ROUND_REVIEWER_RE = re.compile(r"(review:[\w.-]+|self-review(?: by [\w.-]+)?)", re.I)
@@ -278,6 +278,91 @@ def _unfrozen_tests(fd):
     return False
 
 
+def _check_runs(fd, name):
+    """[(evidence file name, 'PASS' | 'FAIL' | '?')] of a project check: evidence/*-check-<name>.txt,
+    first line 'RESULT: PASS' or 'RESULT: FAIL' followed by the command's output."""
+    out = []
+    for f in sorted((fd / "evidence").glob(f"*-check-{name}.txt")) if (fd / "evidence").is_dir() else []:
+        first = (f.read_text(errors="replace").splitlines() or [""])[0].strip().upper()
+        out.append((f.name, "PASS" if first == "RESULT: PASS" else "FAIL" if first == "RESULT: FAIL" else "?"))
+    return out
+
+
+def _check_findings(fd, scoped_to=None):
+    """The project's checks (`checks:` in the merge checklist) against their evidence: [(name, level,
+    message)] for a run that failed or is unreadable, and for a check that never ran. A check with
+    `paths=` is asked for only by the diff scan, which knows what the diff touches (`scoped_to` =
+    the names it found applicable)."""
+    out = []
+    for name, c in _keys()["checks"].items():
+        runs = _check_runs(fd, name)
+        where = "final" if set(c["when"]) & {"tail", "review"} else "<phase>"
+        how = f"run `{c['command']}` and save the output as evidence/{where}-check-{name}.txt, first line 'RESULT: PASS' or 'RESULT: FAIL'"
+        bad = [f"{f} says {r if r != '?' else 'neither RESULT: PASS nor RESULT: FAIL on its first line'}" for f, r in runs if r != "PASS"]
+        if bad:
+            out.append((name, c["level"], f"check '{name}' did not pass — {'; '.join(bad)}: fix what it reports, then {how}"))
+        elif not runs and (not c["paths"] if scoped_to is None else name in scoped_to):
+            out.append((name, c["level"], f"check '{name}' ({', '.join(c['when'])}) was never run — {how}"))
+    return out
+
+
+def _change_record_md(fd):
+    """change-record.md drafted from the files: every field the artifacts already answer is filled,
+    every field that needs judgement is a marked blank ([FILL: …]) — never invented. The close
+    pastes it and fills the blanks (templates/change-record-template.md is the shape)."""
+    from .core import _HISTORY_ENTRY_RE, _git   # local: only this draft needs them
+    conv = _conventions()
+    spec = (fd / "spec.md").read_text(errors="replace") if (fd / "spec.md").exists() else ""
+    title = re.search(r"^#\s*(?:Feature Specification:\s*)?(.+)$", spec, re.M)
+    branch = _git("rev-parse", "--abbrev-ref", "HEAD")[1].strip() or "[FILL: branch]"
+    ar, fr = _acceptance_round(fd), _final_review(fd)
+    last_review = _last_round_text(fd, FINAL_REVIEW)
+    approver = re.search(r"^\*\*Approved-by(?::\*\*|\*\*:)[ \t]*(.+)$", last_review, re.M)
+    ev = sorted(p.name for p in (fd / "evidence").glob("*")) if (fd / "evidence").is_dir() else []
+    scans = [e for e in ev if e.startswith("final-security_")]
+    probes = [e for e in ev if "-probe-" in e]
+    manual = [a["id"] for a in _parse_acs(fd) if a["level"] == "manual"]
+    dec = (fd / "decisions.md").read_text(errors="replace") if (fd / "decisions.md").exists() else ""
+    rulings = [m.group(1) for row in dec.splitlines() if re.search(r"\|\s*[`*]*ruling[`*]*\s*\|", row, re.I) and (m := re.match(r"\|\s*`?(D-\d+)", row.strip()))]
+    round_no = (_ROUND_RE.findall(_last_round_text(fd, ACCEPTANCE)) or [ar.get("rounds")])[0]   # the number the round carries, not how many rounds the file holds
+    verification = (f"acceptance round {round_no} {ar['result']} @ {ar['commit']}" if ar.get("present") else "[FILL: no acceptance.md — how it was verified]") \
+        + f" · final review {fr.get('verdict')} @ {fr.get('reviewed_commit')}" * bool(fr.get("present")) + f" · probes: {len(probes)}" \
+        + (f" · manual checks ({', '.join(manual)}): the user's quoted words are in the round's rows" if manual else "")
+    rows = [
+        ("Feature / ticket", f"specs/{fd.name}/ · [FILL: tracker id / none]"),
+        ("Branch → base", f"{branch} → {conv.get('branch_source') or 'main'} · PR [FILL: link / pending]"),
+        ("Size / security level", "spec.md header (`**Size**:`, `**Security**:`) — not repeated here"),
+        ("What changed", "[FILL: 2–3 sentences; layers touched; the seams]"),
+        ("Why", "[FILL: the requirement, in one line]"),
+        ("Security & Privacy impact", "[FILL: from spec.md § Security & Privacy — or \"none — because …\"]"),
+        ("Security scans / approval", (", ".join(f"`evidence/{s}`" for s in scans) or "no `final-security_*` evidence") + " · approver: " + (approver.group(1).strip() if approver and _APPROVED_BY_RE.search(last_review) else "none recorded in the latest review round")),
+        ("Data / schema / config changes", "[FILL: migrations, settings, infra; reversible? / none]"),
+        ("Implemented by", "`close.md` § Facts (agents) · humans: [FILL: names / none]"),
+        ("Reviewed by", "agent rounds, models and CI runs: `close.md` § Facts · human PR reviewer: [FILL: name / pending]"),
+        ("Verification", verification),
+        ("Decisions", f"rulings {', '.join(rulings) or 'none'} · ADRs: [FILL: NNNN / none] · unconfirmed assumptions: `close.md` § Facts"),
+        ("Deployment approval", "[FILL: who / pipeline run / pending]"),
+        ("Rollback", "[FILL: revert PR / redeploy previous artefact / data rollback steps; \"forward-only because …\"]"),
+        ("Known follow-ups", "deferred findings: `close.md` § Facts · deferred ACs, open bugs: [FILL: ids / none]"),
+    ]
+    timeline = []
+    for h in (fd / "history-archive.md", fd / "history.md"):
+        if h.exists():
+            text = h.read_text(errors="replace")
+            entries = list(_HISTORY_ENTRY_RE.finditer(text))
+            for i, m in enumerate(entries):
+                parts = [x.strip() for x in m.group(2).split("|")] + ["", "", ""]
+                body = text[m.end():entries[i + 1].start() if i + 1 < len(entries) else len(text)]
+                commit = re.search(r"\b[0-9a-f]{7,40}\b", body)
+                timeline.append(f"| {m.group(1)} | {parts[0]} | {parts[2] or parts[1]} | {commit.group(0) if commit else '—'} | |")
+    out = [f"# Change Record: {title.group(1).strip() if title else fd.name}", "",
+           "> Drafted by the server from the feature's files; the `[FILL: …]` fields are the author's. Pending fields are written as `pending`, never left blank.", "",
+           "| Field | Value |", "|-------|-------|"] + [f"| **{k}** | {v} |" for k, v in rows]
+    out += ["", "## Timeline", "", "| Date | Phase | By | Commit | Evidence |", "|------|-------|----|--------|----------|"]
+    out += timeline or ["| [FILL: history is off — paste the output of `spec-kit/scripts/spec-kit-history.sh " + fd.name + "` run on the branch before the squash] | | | | |"]
+    return "\n".join(out) + "\n"
+
+
 def _gate_problems(fd, fresh=True):
     """Everything that keeps a feature from closing, read from its files — the ONE list behind
     advance_phase(5 → 6), close_feature, get_next_actions and the derived status. Returns
@@ -301,6 +386,7 @@ def _gate_problems(fd, fresh=True):
                 unverified.append(b["id"])
             elif b["status"] == "verified" and not VERIFIED_BY_RE.match(b["verified_by"]):
                 problems.append(f"{b['id']} is verified without a Verified-by oracle")
+    problems += [msg for _, level, msg in _check_findings(fd) if level == "block"]
     if _unfrozen_tests(fd):
         problems.append(f"acceptance tests were never frozen (test_freeze: {_keys()['test_freeze']}) — call acceptance_freeze; pass red_results=<the failing run's result files> when you have them")
     if (never := _never_failed(fd)):

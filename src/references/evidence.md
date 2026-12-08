@@ -29,6 +29,7 @@ on line 1, before those two.
 | `<phase>-green.txt` — the phase's tests passing | every implement phase |
 | `<TASK>-characterisation.txt` — legacy code pinned before change | when it applies |
 | `acceptance-r<N>.txt` (+ `-AC-###.txt` per command/probe AC) | every acceptance round |
+| `<phase>-check-<name>.txt` · `final-check-<name>.txt` — a project check's output, first line `RESULT: PASS` or `RESULT: FAIL` | every check of the merge checklist's `checks:` block, at its moment (`rigor.md`) |
 | `acceptance-freeze.json` — digests of the AC tests after RED, and the failing run's result per AC | every feature with ACs, unless `test_freeze: off` |
 | `tail-<lane>.txt` — the changed lanes' local checks + format check after sync / regen | end of implement (`rigor.md` keys) |
 | `final-<check>.txt` — diff scan, build, test, lint, format; `final-security_<check>.txt` (`compliance: baseline`); `final-AC-###.txt` (a deferred e2e AC run at the review) | every final review |

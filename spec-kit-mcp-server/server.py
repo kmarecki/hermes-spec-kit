@@ -48,7 +48,7 @@ from speckit.core import (
 from speckit.freeze import _changed_since_red, _digest, _freeze, _frozen_changed, _frozen_drift, _never_failed, _red_outcomes
 from speckit.lint import run_lint
 from speckit.project import project_report
-from speckit.review import _acceptance_problem, _close_doc_problems, _facts, _facts_md, _final_review_problem, _gate_problems
+from speckit.review import _acceptance_problem, _change_record_md, _change_record_required, _close_doc_problems, _facts, _facts_md, _final_review_problem, _gate_problems
 from speckit.scan import run_scan
 from speckit.settings import _adr_dir, _conventions, _keys
 from speckit.state import _derive, _phase_card, _regulated_lint_problems, _validate_phase, _write_context
@@ -233,7 +233,10 @@ def advance_phase(feature: str, from_phase: int, artifacts_created: list[str] = 
         return _json({"error": reason})
     # Re-derive: the written artifacts may already move the feature forward.
     after = _derive(feature)
-    return _json({"success": True, "from_phase": from_phase, "to_phase": to_phase,
+    draft = {}
+    if to_phase == 6 and _change_record_required(fd) and not (fd / "change-record.md").exists():
+        draft = {"change_record_md": _change_record_md(fd), "change_record_note": "write it to change-record.md and fill the [FILL: …] fields — the rest is read from the feature's files"}
+    return _json({"success": True, "from_phase": from_phase, "to_phase": to_phase, **draft,
                   "phase_name": PHASES[to_phase]["name"], "artifacts_verified": artifacts_created,
                   "state": after, "phase_card": _phase_card(after)})
 
@@ -300,8 +303,9 @@ def close_feature(feature: str) -> str:
     gate, unverified = _gate_problems(fd)
     problems = _close_doc_problems(fd) + gate + _regulated_lint_problems(state)
     facts = state["facts"] or _facts(fd, [], [])
+    draft = {} if (fd / "change-record.md").exists() else {"change_record_md": _change_record_md(fd)}   # paste it, fill the [FILL: …] fields
     if problems:
-        return _json({"error": "Cannot close: " + "; ".join(problems), "facts": facts})
+        return _json({"error": "Cannot close: " + "; ".join(problems), "facts": facts, **draft})
     return _json({"success": True, "feature": feature, "status": "closed",
                   "facts": facts, "facts_md": _facts_md(facts) + f"\n- Gate: passed {_now()} at {_git('rev-parse', '--short', 'HEAD')[1].strip() or 'no commit'}",
                   "claimed_unverified": unverified,

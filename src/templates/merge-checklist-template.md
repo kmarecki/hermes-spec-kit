@@ -49,6 +49,11 @@ acceptance_max_rounds:    5
 # demo_walk:          e2e                # human | e2e — e2e: the acceptance_e2e platform runs the slice instead of a person — absent: human
 # evidence_images:    external           # commit | external — absent: commit
 # regen:              [the command that regenerates derived files (clients, snapshots, lock files); run at the implement tail]
+# checks:                                # the project's own quality commands — any tool; when it runs and whether it blocks is set per check (rigor.md) — absent: none
+#   format:  phase → [e.g. ruff format --check . | prettier --check . | dotnet format --verify-no-changes] → warn
+#   types:   phase → [e.g. mypy src | tsc --noEmit | cargo check]
+#   lint:    tail → [e.g. ruff check . | npm run lint | golangci-lint run]
+#   arch:    review → [e.g. the architecture tests] → block → paths=src/domain/**, src/app/**
 # lanes:                                 # name: globs → the lane's local checks; a commit re-runs and stales only the lanes it touches — absent: one lane
 #   api:  src/api/**, tests/api/**  →  dotnet test tests/api
 #   web:  web/**  →  npm test -- --watch=false && npm run lint

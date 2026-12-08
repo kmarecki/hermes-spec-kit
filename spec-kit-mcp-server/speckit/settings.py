@@ -135,6 +135,13 @@ KEY_SPECS = {
 
 TRIGGER_KINDS = ("security", "seam", "ui", "migration")
 
+# `checks:` — the project's own quality commands (references/rigor.md): any tool, at the moment
+# and with the strictness the project sets. phase = after each implement phase's GREEN · tail =
+# the implement tail, once · review = the final review's mechanical step.
+CHECK_MOMENTS = ("phase", "tail", "review")
+
+CHECK_LEVELS = ("block", "warn")
+
 # What the constitution writes for a NEW project of each rigor (references/rigor.md, the keys
 # table). project_status reports it beside what the project actually wrote; nothing is enforced.
 _PROFILE_COMMON = {"acceptance_run": "after-review", "premerge_findings": "tasks", "demo_checkpoint": "ui", "sync_before_review": "merge"}
@@ -282,7 +289,7 @@ def _keys():
             else:
                 invalid.append(f"{key}: {raw} is not {'a number ≥ 1' if allowed is int else ' | '.join(allowed)}")
         out[key] = val
-    for block in ("lanes", "trigger_paths"):
+    for block in ("lanes", "trigger_paths", "checks"):
         if block in values:
             invalid.append(f"{block}: '{values[block]}' on the key's line is not read — put each entry on its own indented line below it")
         elif block in blocks and not [k for k in blocks[block] if k != "?unreadable"]:
@@ -302,8 +309,26 @@ def _keys():
             triggers[kind.lower()] = _globs(text)
         else:
             invalid.append(f"trigger_paths: {kind} is not {' | '.join(TRIGGER_KINDS)} with at least one glob")
-    out["lanes"], out["trigger_paths"] = lanes, triggers
-    out["set"] = written + [k for k in ("lanes", "trigger_paths") if out[k]]
+    checks = {}
+    for name, text in blocks.get("checks", {}).items():
+        # name: <moment>[, <moment>] → <command> [→ block | warn] [→ paths=<glob>, <glob>]
+        parts = [p.strip() for p in _ARROW_RE.split(text)]
+        when = [w.strip().lower() for w in parts[0].split(",") if w.strip()]
+        command = parts[1].strip("`") if len(parts) > 1 else ""
+        level, paths, bad = "block", [], [w for w in when if w not in CHECK_MOMENTS]
+        for extra in parts[2:]:
+            if extra.lower() in CHECK_LEVELS:
+                level = extra.lower()
+            elif extra.lower().startswith("paths="):
+                paths = _globs(extra[6:])
+            else:
+                bad.append(extra)
+        if not when or bad or not command:
+            invalid.append(f"checks: {name} is not '<{' | '.join(CHECK_MOMENTS)}>[, …] → <command> [→ block | warn] [→ paths=<globs>]'" + (f" (unreadable: {', '.join(bad)})" if bad else ""))
+        else:
+            checks[name] = {"when": when, "command": command, "level": level, "paths": paths}
+    out["lanes"], out["trigger_paths"], out["checks"] = lanes, triggers, checks
+    out["set"] = written + [k for k in ("lanes", "trigger_paths", "checks") if out[k] or (k == "checks" and k in blocks)]
     out["invalid"] = invalid
     return out
 
@@ -312,7 +337,9 @@ def _keys_segment(keys):
     """The phase card's ' · keys: …' segment: only what the project wrote; '' when nothing."""
     parts = []
     for k in keys["set"]:
-        if k in ("lanes", "trigger_paths"):
+        if k == "checks":
+            parts.append("checks " + ", ".join(f"{n} ({', '.join(c['when'])}{'' if c['level'] == 'block' else ', warn'})" for n, c in keys[k].items()))
+        elif k in ("lanes", "trigger_paths"):
             parts.append(f"{k} {', '.join(keys[k])}")
         elif KEY_SPECS.get(k, (None, None))[1] is str:
             parts.append(f"{k} set")
