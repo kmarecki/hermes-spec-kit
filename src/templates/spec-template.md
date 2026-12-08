@@ -7,8 +7,7 @@
 **History**: [on | off — only to override the project default (`history:` in git-conventions); delete otherwise]
 **Input**: "[USER DESCRIPTION]"
 
-> Size S (a single bugfix or a small enhancement): **a few lines** — one sentence of intent,
-> 1–3 FRs, 1–2 ACs, one Security & Privacy line, 1 SC. Delete every other section.
+> Size S: keep only what the spec.md row of `spec-kit/references/sizing.md` lists; delete every other section.
 
 ## User Scenarios *(mandatory)*
 

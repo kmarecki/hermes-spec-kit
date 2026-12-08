@@ -11,7 +11,7 @@
 - `[SEAM]` touches an external seam — starts with a read-only probe saved as `evidence/<ID>-probe-<seam>.txt`; the fixture matches its shape and names that file
 - `[DEMO]` (`demo_checkpoint`) the last task of the first phase: the running slice is shown to the user, who confirms the assumptions marked `Confirm at: demo` — or (`demo_walk: e2e`) walked by an e2e run saved as `evidence/<ID>-demo-e2e.txt`
 
-> Size S: one flat list, tests first. M / L: phases below; every FR and AC maps to a task.
+> Size S: one flat list instead of the phases below (the tasks.md row of `spec-kit/references/sizing.md`).
 
 ## Phase 1: Setup / Foundational
 

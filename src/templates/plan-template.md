@@ -3,9 +3,7 @@
 **Branch**: [###-feature-name] | **Date**: [DATE] | **Spec**: spec.md (size and security level are read there)
 **Modules**: [module names as in `design_dir` — the design docs the close will patch; delete when the project keeps none]
 
-> Size S: keep Summary, Current Design, the Technical Context lines that matter, Seams,
-> Acceptance Test Strategy, Rounds — delete the rest; no research / data-model / contracts /
-> quickstart unless the plan cannot be understood without one.
+> Size S: keep only what the plan.md row of `spec-kit/references/sizing.md` lists; delete the rest.
 
 ## Summary
 

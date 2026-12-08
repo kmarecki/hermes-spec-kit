@@ -31,9 +31,9 @@ Typo, rename, config value → no spec-kit.
 |------|---|---|---|
 | spec.md | **a few lines**: one sentence of intent, 1–3 FRs, **1–2 ACs**, the Security & Privacy line ("None — because …" allowed), 1 SC | full template | full template |
 | Clarify | only if a marker remains | if markers remain | recommended |
-| plan.md | **half a page**: Summary, Current Design, seams, the AC → test row(s), Rounds | full; research / data-model / contracts / quickstart only when needed | full + all that apply |
+| plan.md | **half a page**: Summary, Current Design (placeholder allowed), the Technical Context lines that matter, External Seams, Acceptance Test Strategy, Rounds; no research / data-model / contracts / quickstart unless the plan cannot be understood without one | + Design section; research / data-model / contracts / quickstart only where the feature needs them (a new entity → data-model; a new endpoint → contracts) | all that apply; research.md with decision → rationale → alternatives per real choice |
 | Specify → Plan → Tasks | **chained**, ONE commit `spec(phase-1-3)` | **chained**, ONE commit `spec(phase-1-3)` | one commit per phase |
-| tasks.md | flat list, ≤ ~8 tasks | phases | phases |
+| tasks.md | one flat list, tests first, ≤ ~8 tasks | phases; every FR and AC maps to a task | same as M |
 | Pre-implement review, evidence files, devil's advocate, final review, close, history | **by process level and the project's keys** (`rigor.md`) | | |
 | **Acceptance round** (`acceptance.md`) | **every tier**: automated ACs run and recorded; manual ACs carry the user's quoted confirmation (P1: one run) | same | same |
 | ADR / AGENTS.md step | yes ("none met the bar" is fine) | yes | yes |

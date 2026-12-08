@@ -2,15 +2,9 @@
 
 > **Loaded on demand** — the one-screen SKILL.md is the entry point; this file holds only what it leaves out. Read the section you need.
 
-## By tier (`spec-kit/references/sizing.md`)
-- **S**: Summary · Current Design placeholder · the Technical Context lines that matter · External
-  Seams · Acceptance Test Strategy · Rounds. No research / data-model / contracts / quickstart
-  unless the plan cannot be understood without one.
-- **M**: + Design section; research / data-model / contracts / quickstart only where the feature
-  needs them (a new entity → data-model; a new endpoint → contracts).
-- **L**: all that apply; research.md with decision → rationale → alternatives per real choice.
-Design bigger than the tier (new seam, third layer) → STOP, ASK to raise it; on approval edit
-the Size line, record the ruling.
+## By tier
+The sections each size keeps: the plan.md row of `spec-kit/references/sizing.md` ("What each tier produces").
+A design bigger than the tier: "Changing the tier" there — STOP, ASK.
 
 ## Sections that matter most
 - **External Seams**: every DB function / view, HTTP contract, message, file format, external
