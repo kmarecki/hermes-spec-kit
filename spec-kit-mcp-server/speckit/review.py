@@ -2,10 +2,10 @@
 
 import re
 
-from .artifacts import _assumptions, _implemented_by, _parse_acs, _parse_bugs
+from .artifacts import _assumptions, _implemented_by, _parse_acs, _parse_bugs, _parse_tasks
 from .core import (
-    ACCEPTANCE, CLOSE_DOCS, FINAL_REVIEW, PASSING_VERDICTS, _ACC_COMMIT_RE, _ACC_RESULT_RE,
-    _APPROVED_BY_RE, _FINDING_ROW_RE, _REVIEWED_COMMIT_RE, _ROUND_RE, _VERDICT_RE,
+    ACCEPTANCE, CLOSE_DOCS, FINAL_REVIEW, PASSING_VERDICTS, VERIFIED_BY_RE, _ACC_COMMIT_RE, _ACC_RESULT_RE,
+    _APPROVED_BY_RE, _FINDING_ROW_RE, _NOT_A_VALUE, _REVIEWED_COMMIT_RE, _ROUND_RE, _VERDICT_RE,
 )
 from .gitstate import _lanes_hint, _stale_since
 from .settings import _keys, _parse_size, _process, _rigor, _security_of
@@ -61,7 +61,7 @@ def _facts(fd, tasks, bugs):
         if (fd / name).exists():
             for m in _FINDING_ROW_RE.finditer((fd / name).read_text(errors="replace")):
                 cells = [c.strip() for c in m.group(0).strip().strip("|").split("|")]
-                item = f"{m.group(1)} ({m.group(2)}): {cells[4] if len(cells) > 4 else ''}".rstrip(": ")
+                item = f"{m.group(1)} ({m.group(2).upper()}): {cells[4] if len(cells) > 4 else ''}".rstrip(": ")
                 if "deferred" in m.group(0).lower() and item not in follow:
                     follow.append(item)
     pending = _assumptions(fd)
@@ -135,7 +135,7 @@ def _approval_required(fd):
     return None
 
 
-_CAP_DECISION_RE = re.compile(r"^\*\*Cap-decision\*\*:\s*(?!\[|pending\b)\S", re.M | re.I)
+_CAP_DECISION_RE = re.compile(r"^\*\*Cap-decision(?::\*\*|\*\*:)[ \t]*" + _NOT_A_VALUE + r"\S", re.M | re.I)
 
 
 def _code_rounds(fd):
@@ -218,6 +218,62 @@ def _final_review_problem(fr):
         return (f"{FINAL_REVIEW}: round past review_max_rounds: {fr['cap']} without '**Cap-decision**: <human> — \"<quoted words>\"' — "
                 "rigor regulated needs the named human who allowed it (references/rigor.md)")
     return None
+
+
+_CI_PLACEHOLDER_RE = re.compile(r"(?i)^ci:(pending|none|n/?a|tbd|todo|id|run)$")
+
+BUG_CLOSED_STATUSES = ("claimed", "verified", "superseded")
+
+
+def _gate_problems(fd):
+    """Everything that keeps a feature from closing, read from its files — the ONE list behind
+    advance_phase(5 → 6), close_feature and get_next_actions. Returns (problems, claimed_unverified).
+    Order: work left (tasks, bugs), then the two rounds in the order the project runs them."""
+    problems, unverified = [], []
+    if (fd / "tasks.md").exists():
+        left = [t["id"] for t in _parse_tasks((fd / "tasks.md").read_text(errors="replace")) if not t["done"]]
+        if left:
+            problems.append(f"tasks not done: {left} — finish them, or delete the line with a ruling in decisions.md")
+    if (fd / "bugs.md").exists():
+        for b in _parse_bugs((fd / "bugs.md").read_text(errors="replace")):
+            if b["status"] not in BUG_CLOSED_STATUSES:
+                # fail closed: a status the parser does not know ("in progress", "`open`") is not a closed one
+                problems.append(f"open bugs: {b['id']} is '{b['raw_status'] or 'without a status'}' — run bugfix first (closed statuses: claimed | verified | superseded)")
+            elif b["status"] == "claimed":
+                unverified.append(b["id"])
+            elif b["status"] == "verified" and not VERIFIED_BY_RE.match(b["verified_by"]):
+                problems.append(f"{b['id']} is verified without a Verified-by oracle")
+    rounds = [_acceptance_problem(fd), _final_review_problem(_final_review(fd))]
+    if _keys()["acceptance_run"] == "after-review":
+        rounds.reverse()   # the review comes first, the one acceptance round after it
+    problems += [p for p in rounds if p]
+    if _keys()["ci_before_pr"] == "required" and not rounds[0] and not rounds[1]:
+        cited = [r for r in _CI_REF_RE.findall(_last_round_text(fd, FINAL_REVIEW)) if not _CI_PLACEHOLDER_RE.match(r)]
+        if not cited:
+            problems.append("ci_before_pr: required — the latest final-review round cites no ci:<run> for the reviewed commit; the pipeline passes on the branch before the PR is opened")
+    return problems, unverified
+
+
+def _change_record_required(fd):
+    """Why this feature needs change-record.md; None when it does not (references/rigor.md):
+    every regulated feature, process level P3, Security high."""
+    if _rigor(fd)[0] == "regulated":
+        return "rigor regulated (every size)"
+    if _process(fd) == 3:
+        return "process level P3"
+    return "**Security**: high" if _security_of(fd) == "high" else None
+
+
+def _close_doc_problems(fd):
+    """What the close documents themselves lack."""
+    problems = []
+    close_text = "".join((fd / c).read_text(errors="replace") for c in CLOSE_DOCS if (fd / c).exists())
+    if "## Architecture Decisions" not in close_text:
+        problems.append("close document has no '## Architecture Decisions' section (write 'none met the ADR bar' if so)")
+    why = _change_record_required(fd)
+    if why and not (fd / "change-record.md").exists():
+        problems.append(f"change-record.md missing — required: {why} (rigor.md, compliance.md §6)")
+    return problems
 
 
 def _health(fd, tasks, bugs, acs):

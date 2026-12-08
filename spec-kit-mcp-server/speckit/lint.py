@@ -13,7 +13,7 @@ from .core import (
     ACCEPTANCE, AC_LEVELS, AC_REASON_LEVELS, AC_TEST_LEVELS, ARCHIVE_WARN_BYTES, BUG_STATUSES,
     CLOSE_DOCS, FINAL_REVIEW, FREEZE_FILE, LEGACY_BUG_STATUSES, PASSING_VERDICTS, REVIEW_LINE_CAP,
     RIGOR_LEVELS, SIZES, VERIFIED_BY_RE, _ACC_COMMIT_RE, _ACC_RESULT_RE, _FINDING_ROW_RE,
-    _ORACLE_RE, _PATH_TOKEN_RE, _REVIEWED_COMMIT_RE, _REVIEW_LABEL_RE, _RIGOR_RE, _ROUND_RE,
+    _ORACLE_RE, _PATH_TOKEN_RE, _REVIEWED_COMMIT_RE, _REVIEW_LABEL_RE, _ROUND_RE,
     _TASK_RE, _TEST_AFTER_RE, _VERDICT_RE, _feature_dir,
 )
 from .epics import SECURITY_LEVELS, _epic_defaults, _epic_features_file, _epic_followups
@@ -21,8 +21,8 @@ from .freeze import _changed_since_red, _frozen_changed
 from .gitstate import _matching
 from .review import _IMAGE_EXT, _ROUND_MODEL_RE, _ROUND_REVIEWER_RE, _final_review, _last_round_text
 from .settings import (
-    KEY_SPECS, _checklist, _conventions, _process, _project_rigor, _review_run,
-    _rigor, _rigor_name, _security_of,
+    KEY_SPECS, PROFILE_TEMPLATE, _checklist, _conventions, _process, _project_rigor, _review_run,
+    _rigor, _rigor_name, _rigor_ruling, _security_of, _spec_rigor,
 )
 
 
@@ -154,6 +154,8 @@ def _rule_acceptance_criteria(c):
     findings = []
     fd = c.fd
     acs = _parse_acs(fd)
+    if not acs and c.regulated and (fd / "spec.md").exists() and re.search(r"\*\*FR-\d{3}\*\*", (fd / "spec.md").read_text(errors="replace")):
+        findings.append({"file": "spec.md", "severity": "error", "msg": "requirements without any acceptance criterion — rigor regulated needs '**AC-###** (FR-###) … — Verify: <level>' lines: they are the trace from requirement to test (references/acceptance.md)"})
     if acs:
         nums = [a["num"] for a in acs]
         if nums != sorted(nums) or len(set(nums)) != len(nums):
@@ -282,8 +284,11 @@ def _rule_reviewer_and_ci(c):
     findings = []
     state, fd, regulated = c.state, c.fd, c.regulated
     header = _ROUND_RE.search(_last_round_text(fd, FINAL_REVIEW))
-    if header and "final_review" in state["keys"]["set"]:
-        h, want = header.group(0), state["keys"]["final_review"]
+    closed = any((fd / d).exists() for d in CLOSE_DOCS)
+    if header and ("final_review" in state["keys"]["set"] or (regulated and not closed)):
+        # rigor regulated without the key: the review is still another agent's (rigor.md, keys table);
+        # a feature closed before this rule keeps its record as it was
+        h, want = header.group(0), state["keys"]["final_review"] if "final_review" in state["keys"]["set"] else "other-agent"
         label = _ROUND_REVIEWER_RE.search(h)
         other = bool(label) and label.group(1).lower().startswith("review:")
         fresh = bool(re.search(r"fresh context:\s*yes", h, re.I))
@@ -389,7 +394,7 @@ def _rule_review_cap_and_findings(c):
         for name in ("review-archive.md", FINAL_REVIEW):
             if (fd / name).exists():
                 for m in _FINDING_ROW_RE.finditer((fd / name).read_text(errors="replace")):
-                    rows.setdefault(m.group(1), []).append((m.group(2), [c.strip() for c in m.group(0).strip().strip("|").split("|")]))
+                    rows.setdefault(m.group(1), []).append((m.group(2).upper(), [c.strip() for c in m.group(0).strip().strip("|").split("|")]))
         task_state = {t["id"].replace("BF", "BF-").replace("BF--", "BF-"): t["done"] for t in _parse_tasks((fd / "tasks.md").read_text(errors="replace"))} if (fd / "tasks.md").exists() else {}
         for rid, hits in rows.items():
             sev = hits[0][0]
@@ -420,15 +425,14 @@ def _rule_rigor(c):
     """Rigor: unknown value, compliance conflict, a spec lowering it, trunk."""
     findings = []
     fd, conv = c.fd, c.conv
-    spec_rigor = _RIGOR_RE.search((fd / "spec.md").read_text(errors="replace")) if (fd / "spec.md").exists() else None
+    spec_rigor = _spec_rigor(fd)
     project_rigor = _project_rigor()
     if conv.get("rigor") and _rigor_name(conv["rigor"]) is None:
-        findings.append({"file": "specs/git-conventions.md", "severity": "warning", "msg": f"rigor: {conv['rigor']} is not mvp | standard | regulated — read as standard"})
+        findings.append({"file": "specs/git-conventions.md", "severity": "error", "msg": f"rigor: {conv['rigor']} is not mvp | standard | regulated — read as standard; write one of the three"})
     if project_rigor == "regulated" and (conv.get("compliance") or "").lower() == "none":
         findings.append({"file": "specs/git-conventions.md", "severity": "warning", "msg": "rigor: regulated always carries compliance: baseline — 'compliance: none' is ignored; delete the line or lower the rigor (references/rigor.md)"})
-    if spec_rigor and RIGOR_LEVELS.index(_rigor_name(spec_rigor.group(1))) < RIGOR_LEVELS.index(project_rigor) \
-            and "rigor" not in ((fd / "decisions.md").read_text(errors="replace").lower() if (fd / "decisions.md").exists() else ""):
-        findings.append({"file": "spec.md", "severity": "warning", "msg": f"**Rigor**: {spec_rigor.group(1)} lowers the project's {project_rigor} — record the ruling in decisions.md (references/rigor.md)"})
+    if spec_rigor and RIGOR_LEVELS.index(spec_rigor) < RIGOR_LEVELS.index(project_rigor) and not _rigor_ruling(fd):
+        findings.append({"file": "spec.md", "severity": "error", "msg": f"**Rigor**: {spec_rigor} would lower the project's {project_rigor} — refused: the feature runs at {project_rigor} until decisions.md has a `ruling` row naming Rigor with the owner's quoted words (references/rigor.md)"})
     if conv.get("blocked_branches", "").lower() == "none" and project_rigor != "mvp":
         findings.append({"file": "specs/git-conventions.md", "severity": "warning", "msg": f"blocked_branches: none (trunk) is for rigor mvp — the project is {project_rigor}"})
     return findings
@@ -440,11 +444,32 @@ def _rule_security(c):
     fd = c.fd
     security = _security_of(fd)
     if security == "missing" and (fd / "spec.md").exists():
-        findings.append({"file": "spec.md", "severity": "warning", "msg": "compliance: baseline but no '**Security**: none | low | medium | high' header line (references/compliance.md §1)"})
+        findings.append({"file": "spec.md", "severity": "error" if c.regulated else "warning", "msg": "compliance: baseline but no '**Security**: none | low | medium | high' header line with a filled-in level (references/compliance.md §1)"})
     if security == "high" and (fd / "plan.md").exists() and "## Threat Model" not in (fd / "plan.md").read_text(errors="replace"):
         findings.append({"file": "plan.md", "severity": "warning", "msg": "**Security**: high but plan.md has no '## Threat Model' section (references/compliance.md §3)"})
     if security in ("low", "medium", "high") and (fd / "tasks.md").exists() and "[SEC]" not in (fd / "tasks.md").read_text(errors="replace"):
         findings.append({"file": "tasks.md", "severity": "warning", "msg": f"**Security**: {security} but no task carries [SEC] (references/compliance.md §4)"})
+    return findings
+
+
+# weakest → strongest; under rigor regulated a written value below the regulated one is refused
+_KEY_STRENGTH = {"final_review": ("self-check", "fresh", "other-agent"), "test_freeze": ("off", "diff", "hash"), "ci_before_pr": ("optional", "required")}
+
+
+def _rule_regulated_keys(c):
+    """Rigor regulated (the project's): a profile key written weaker than the regulated value."""
+    findings = []
+    if _project_rigor() != "regulated":
+        return findings
+    keys = c.state["keys"]
+    for key, order in _KEY_STRENGTH.items():
+        want = PROFILE_TEMPLATE["regulated"][key]
+        if key not in keys["set"] or order.index(keys[key]) >= order.index(want):
+            continue
+        if key == "ci_before_pr" and _review_run() == "local":
+            continue   # a project without a pipeline has no run to require
+        findings.append({"file": f"specs/{KEY_SPECS[key][0]}.md", "severity": "error",
+                         "msg": f"{key}: {keys[key]} is weaker than rigor regulated allows ({want}) — write {key}: {want}, or lower the project's rigor with the owner's ruling (references/rigor.md)"})
     return findings
 
 
@@ -476,6 +501,7 @@ def _rule_history(c):
 
 
 RULES = [
+    _rule_regulated_keys,
     _rule_bugs,
     _rule_tasks,
     _rule_current_design,

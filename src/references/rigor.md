@@ -3,8 +3,11 @@
 `ceremony = rigor (project) × size (feature, sizing.md)`, plus the gates a feature's own content
 fires: a `[SEAM]` task → a probe; with `compliance: baseline` the `**Security**:` level
 (compliance.md). `rigor:` in `specs/git-conventions.md`, set by the constitution (Level 0); absent →
-`standard`. A spec may raise it (`**Rigor**: regulated`); lowering it needs a quoted ruling in
-`decisions.md`. `lean` and `strict` in older files read as `mvp` and `regulated`. `regulated`
+`standard`. A spec may raise it (`**Rigor**: regulated`); lowering it needs a `ruling` row in
+`decisions.md` that names Rigor and quotes the owner — without one the server keeps the project's
+level and lint errors. Under `regulated` a key written weaker than the regulated value
+(`final_review`, `test_freeze`, `ci_before_pr` with a pipeline) is a lint error, an absent
+`final_review` still means another agent, and every size needs `change-record.md`. `lean` and `strict` in older files read as `mvp` and `regulated`. `regulated`
 always carries `compliance: baseline`.
 
 ## Level 0 — context (constitution, asked first, both modes)

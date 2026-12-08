@@ -29,6 +29,8 @@ Dependency: pip install "mcp<2"  (auto-installed by install.sh venv)
 """
 
 import datetime
+import functools
+import inspect
 import json
 import re
 import subprocess
@@ -39,23 +41,47 @@ from mcp.server.fastmcp import FastMCP
 from speckit.artifacts import _ac_test_tasks, _parse_acs, _parse_bugs, _parse_results, _parse_tasks, _test_file_stems
 from speckit.core import (
     ADR_DIR_CANDIDATES, CLOSE_DOCS, FINAL_REVIEW, FREEZE_FILE, LEGACY_BUG_STATUSES, LEGACY_STATE_FILE,
-    PHASES, SPECS_DIR, VERIFIED_BY_RE, _AC_IN_NAME_RE, _BUG_HEADER_RE, _HISTORY_ENTRY_RE,
+    PHASES, SPECS_DIR, _AC_IN_NAME_RE, _BUG_HEADER_RE, _HISTORY_ENTRY_RE,
     _PATH_TOKEN_RE, _ROUND_RE, _feature_dir, _git, _json, _not_found,
     _now,
 )
 from speckit.freeze import _changed_since_red, _digest, _freeze, _frozen_changed, _frozen_drift
 from speckit.lint import run_lint
 from speckit.project import project_report
-from speckit.review import _acceptance_problem, _facts, _facts_md, _final_review, _final_review_problem
+from speckit.review import _acceptance_problem, _close_doc_problems, _facts, _facts_md, _final_review_problem, _gate_problems
 from speckit.scan import run_scan
-from speckit.settings import _adr_dir, _conventions, _keys, _process, _security_of
+from speckit.settings import _adr_dir, _conventions, _keys
 from speckit.state import _derive, _phase_card, _validate_phase, _write_context
 
 
 mcp = FastMCP("spec-kit-workflow")
 
+_FEATURE_ID_RE = re.compile(r"^[A-Za-z0-9][\w.-]*$")
 
-@mcp.tool(name="project_status")
+
+def tool(name):
+    """Register an MCP tool behind one guard: a feature id is a directory name under specs/
+    (never a path), and a crash comes back as an error the agent can act on, not a traceback."""
+    def register(fn):
+        params = inspect.signature(fn).parameters
+
+        @functools.wraps(fn)
+        def guarded(*args, **kwargs):
+            bound = inspect.signature(fn).bind_partial(*args, **kwargs).arguments
+            feature = bound.get("feature")
+            if "feature" in params and feature is not None and not (isinstance(feature, str) and _FEATURE_ID_RE.match(feature) and ".." not in feature):
+                return _json({"error": f"'{feature}' is not a feature id — the name of a directory under specs/ (letters, digits, '.', '_', '-')"})
+            try:
+                return fn(*args, **kwargs)
+            except Exception as e:   # the tool boundary: every failure is reported in the tool's own shape
+                return _json({"error": f"{name} failed: {type(e).__name__}: {e}",
+                              "hint": "an artifact under specs/ is unreadable or malformed (a directory where a file is expected, a damaged evidence/acceptance-freeze.json, a bad glob) — fix the file named above and call again"})
+        mcp.tool(name=name)(guarded)
+        return guarded
+    return register
+
+
+@tool(name="project_status")
 def project_status() -> str:
     """Project-level status derived from files: constitution present?, feature count,
     whether a legacy specs/.spec-kit/state.json still exists (it is ignored — delete it).
@@ -63,7 +89,7 @@ def project_status() -> str:
     return _json(project_report())
 
 
-@mcp.tool(name="project_set_constitution")
+@tool(name="project_set_constitution")
 def project_set_constitution(status: str = "present", principles: str = "") -> str:
     """Confirm the constitution after writing it. Nothing is stored: the call checks that
     specs/constitution.md exists (status 'present') or does not ('absent') and reports.
@@ -85,7 +111,7 @@ def project_set_constitution(status: str = "present", principles: str = "") -> s
     return _json({"success": True, "constitution": actual, "principles": parsed})
 
 
-@mcp.tool(name="init_feature")
+@tool(name="init_feature")
 def init_feature(feature: str, name: str = None, mode: str = "specify") -> str:
     """Create specs/<feature>/. history.md is written only when the project default is
     `history: always`; otherwise specify creates it once the size is known (large → L only).
@@ -107,7 +133,7 @@ def init_feature(feature: str, name: str = None, mode: str = "specify") -> str:
     return _json({"success": True, "state": _derive(feature)})
 
 
-@mcp.tool(name="get_feature_state")
+@tool(name="get_feature_state")
 def get_feature_state(feature: str) -> str:
     """Derive the feature's phase, status, artifacts, task and bug counts from its files.
 
@@ -120,7 +146,7 @@ def get_feature_state(feature: str) -> str:
     return _json({"state": state, "phase_card": _phase_card(state)})
 
 
-@mcp.tool(name="get_next_actions")
+@tool(name="get_next_actions")
 def get_next_actions(feature: str) -> str:
     """Available actions from the derived phase, plus the ten-line PHASE CARD. Call this
     after context compaction and before any write.
@@ -173,7 +199,7 @@ def get_next_actions(feature: str) -> str:
                   "available_actions": actions, "phase_card": _phase_card(state)})
 
 
-@mcp.tool(name="advance_phase")
+@tool(name="advance_phase")
 def advance_phase(feature: str, from_phase: int, artifacts_created: list[str] = None) -> str:
     """Validate that the feature may leave `from_phase`: the derived phase must be
     from_phase (or already from_phase + 1, since the artifacts were just written) and
@@ -212,7 +238,7 @@ def advance_phase(feature: str, from_phase: int, artifacts_created: list[str] = 
                   "state": after, "phase_card": _phase_card(after)})
 
 
-@mcp.tool(name="list_features")
+@tool(name="list_features")
 def list_features() -> str:
     """List every specs/<feature>/ directory with derived phase, status and bug counts."""
     if not SPECS_DIR.is_dir():
@@ -226,7 +252,7 @@ def list_features() -> str:
     return _json({"features": result})
 
 
-@mcp.tool(name="reopen_feature")
+@tool(name="reopen_feature")
 def reopen_feature(feature: str) -> str:
     """Check that a feature can be reopened (it must be closed on disk) and return the
     reopen branch pattern. Reopening is materialised by logging an open bug in bugs.md
@@ -245,10 +271,10 @@ def reopen_feature(feature: str) -> str:
                   "branch_hint": "{original_prefix}/" + feature + "{reopen_suffix}"})
 
 
-@mcp.tool(name="close_feature")
+@tool(name="close_feature")
 def close_feature(feature: str) -> str:
     """Validate the close: a close document exists with an `## Architecture Decisions`
-    section and change-record.md is present, the latest acceptance round PASSes on the current code (when spec.md has ACs), the final review's latest verdict is READY / READY-WITH-FOLLOWUPS and no code
+    section and change-record.md is present where required (rigor regulated, P3, Security high), every task is done, the latest acceptance round PASSes on the current code (when spec.md has ACs), the final review's latest verdict is READY / READY-WITH-FOLLOWUPS and no code
     changed after its reviewed commit, no bug is open/in-progress, and every verified bug
     carries a Verified-by oracle. Reports claimed-unverified bugs. Writes nothing.
 
@@ -261,27 +287,9 @@ def close_feature(feature: str) -> str:
     fd = _feature_dir(feature)
     if not any((fd / c).exists() for c in CLOSE_DOCS):
         return _json({"error": f"Feature '{feature}' has no close.md / implementation-summary.md — write it first (phase {state['current_phase']})"})
-    problems = []
-    unverified = []
-    close_text = "".join((fd / c).read_text(errors="replace") for c in CLOSE_DOCS if (fd / c).exists())
-    if "## Architecture Decisions" not in close_text:
-        problems.append("close document has no '## Architecture Decisions' section (write 'none met the ADR bar' if so)")
-    if not (fd / "change-record.md").exists() and (_process(fd) == 3 or _security_of(fd) == "high"):
-        problems.append("change-record.md missing — required at P3 and Security high (rigor.md, compliance.md §6)")
-    for problem in (_acceptance_problem(fd), _final_review_problem(_final_review(fd))):
-        if problem:
-            problems.append(problem)
-    if (fd / "bugs.md").exists():
-        for b in _parse_bugs((fd / "bugs.md").read_text(errors="replace")):
-            if b["status"] in ("open", "in-progress"):
-                problems.append(f"{b['id']} is {b['status']}")
-            elif b["status"] == "claimed":
-                unverified.append(b["id"])
-            elif b["status"] == "verified" and not VERIFIED_BY_RE.match(b["verified_by"]):
-                problems.append(f"{b['id']} is verified without a Verified-by oracle")
+    gate, unverified = _gate_problems(fd)
+    problems = _close_doc_problems(fd) + gate
     facts = state["facts"] or _facts(fd, [], [])
-    if _keys()["ci_before_pr"] == "required" and not facts["ci"]:
-        problems.append("ci_before_pr: required — the latest final-review round cites no ci:<run> for the reviewed commit; the pipeline passes on the branch before the PR is opened")
     if problems:
         return _json({"error": "Cannot close: " + "; ".join(problems), "facts": facts})
     return _json({"success": True, "feature": feature, "status": "closed",
@@ -290,7 +298,7 @@ def close_feature(feature: str) -> str:
                   "note": "list claimed_unverified bugs in the close document" if unverified else "all bugs verified or superseded"})
 
 
-@mcp.tool(name="update_artifact")
+@tool(name="update_artifact")
 def update_artifact(feature: str, artifact: str, status: str = "present") -> str:
     """Confirm an artifact's status against disk after writing it. 'present'/'verified'
     require the file to exist; 'absent' requires it not to. Nothing is stored.
@@ -311,7 +319,7 @@ def update_artifact(feature: str, artifact: str, status: str = "present") -> str
     return _json({"success": True, "feature": feature, "artifact": artifact, "status": status})
 
 
-@mcp.tool(name="auto_detect_features")
+@tool(name="auto_detect_features")
 def auto_detect_features(feature: str = None) -> str:
     """Scan specs/ and report every feature's derived state. Also reports whether a legacy
     specs/.spec-kit/state.json is present (ignored; delete it and gitignore the directory).
@@ -335,7 +343,7 @@ def auto_detect_features(feature: str = None) -> str:
     })
 
 
-@mcp.tool(name="next_id")
+@tool(name="next_id")
 def next_id(feature: str, kind: str) -> str:
     """Allocate the next sequential id by scanning the files: kind 'BUG' (bugs.md),
     'T' (tasks.md T###) or 'BF' (tasks.md BF-###). Call before adding an entry.
@@ -380,7 +388,7 @@ def next_id(feature: str, kind: str) -> str:
     return _json({"success": True, "kind": kind, "next_id": fmt.format(n), "existing": len(nums)})
 
 
-@mcp.tool(name="lint_artifacts")
+@tool(name="lint_artifacts")
 def lint_artifacts(feature: str) -> str:
     """Lint bugs.md, tasks.md, history.md, spec.md ACs, acceptance.md and review-final.md
     against the spec-kit schema: status vocabulary, Verified-by on verified bugs, Evidence on claimed bugs,
@@ -398,7 +406,7 @@ def lint_artifacts(feature: str) -> str:
     return _json({"success": errors == 0, "errors": errors, "warnings": len(findings) - errors, "findings": findings})
 
 
-@mcp.tool(name="acceptance_freeze")
+@tool(name="acceptance_freeze")
 def acceptance_freeze(feature: str, refreeze: bool = False, reason: str = "") -> str:
     """Record SHA-256 checksums of the acceptance-test files — the files named on tasks.md
     lines that carry [TEST] and [AC-###] — in specs/<feature>/evidence/acceptance-freeze.json.
@@ -451,7 +459,7 @@ def acceptance_freeze(feature: str, refreeze: bool = False, reason: str = "") ->
                       "note": "test_freeze: diff — changes are not refused; the final review reads the AC tests' diff since RED"} if mode == "diff" else {})})
 
 
-@mcp.tool(name="acceptance_status")
+@tool(name="acceptance_status")
 def acceptance_status(feature: str, results: str = "", round: int = 0, flaky: str = "") -> str:
     """The acceptance matrix: every AC in spec.md → its verify level, its [TEST] [AC-###] tasks,
     and its outcome from test result files (JUnit XML or TRX; a test belongs to an AC when its
@@ -534,7 +542,7 @@ def acceptance_status(feature: str, results: str = "", round: int = 0, flaky: st
                           + ("; flaky tests need the isolation evidence and the owner's ruling in the round (**Flaky**:)" if flaky_hits else "")})
 
 
-@mcp.tool(name="diff_scan")
+@tool(name="diff_scan")
 def diff_scan(feature: str, base: str = None) -> str:
     """Mechanical merge-readiness scan of the branch diff (merge-base(base, HEAD)..HEAD,
     code outside specs/ only): merge conflicts against base, conflict markers, secrets and
@@ -552,7 +560,7 @@ def diff_scan(feature: str, base: str = None) -> str:
     return _json(run_scan(feature, base))
 
 
-@mcp.tool(name="archive_feature")
+@tool(name="archive_feature")
 def archive_feature(feature: str) -> str:
     """Make the feature folder cold (references/rigor.md Archive; run by the close after the
     change record, and on reopen): every history.md entry → history-archive.md, verified /
@@ -613,7 +621,7 @@ def archive_feature(feature: str) -> str:
                   "note": "commit with the close / bugfix commit; the live files now hold only what is open"})
 
 
-@mcp.tool(name="timestamp")
+@tool(name="timestamp")
 def timestamp() -> str:
     """The real current UTC time (ISO 8601, seconds). Use it for every history entry,
     evidence file header and date field — never type a timestamp from memory.
@@ -621,7 +629,7 @@ def timestamp() -> str:
     return _json({"utc": _now()})
 
 
-@mcp.tool(name="append_history")
+@tool(name="append_history")
 def append_history(feature: str, phase: str, skill: str, agent: str, artifacts: str = "none",
                    tests: str = "none", evidence: str = "none — unverified", commit: str = "n/a",
                    note: str = "-") -> str:
@@ -658,7 +666,7 @@ def append_history(feature: str, phase: str, skill: str, agent: str, artifacts: 
     return _json({"success": True, "timestamp": ts, "file": str(hist), "words": words})
 
 
-@mcp.tool(name="history_guard")
+@tool(name="history_guard")
 def history_guard(feature: str, phase: str) -> str:
     """Pre-commit guard: is there a history.md entry mentioning `phase` that is newer than
     the last commit touching specs/<feature>/? Returns ok=false with the reason otherwise.

@@ -80,8 +80,8 @@ def test_globs():
     bad = [(g, p) for g, p, want in cases if bool(gitstate._glob_re(g).match(p)) != want]
     check(f"{len(cases)} glob cases", not bad, str(bad))
     check("_matching keeps the order of the paths", gitstate._matching(["b/x.py", "a/y.py", "c.md"], ["a/**", "b/**"]) == ["b/x.py", "a/y.py"])
-    docs = ["README.md", "docs/guide/x.png", "LICENSE", "notes.txt", "doc/a.rst"]
-    code = ["src/a.py", "Dockerfile", "docsite/app.ts", "a.mdx.py"]
+    docs = ["README.md", "docs/guide/x.png", "LICENSE", "doc/a.rst"]
+    code = ["src/a.py", "Dockerfile", "docsite/app.ts", "a.mdx.py", "notes.txt"]
     check("doc paths are recognised, code is not", all(gitstate._DOC_PATH_RE.search(p) for p in docs) and not any(gitstate._DOC_PATH_RE.search(p) for p in code))
 
 
@@ -187,9 +187,115 @@ def test_epic_files():
         check("feature defaults: any subset, ≤ / <= and ≥ / >=", epics._epic_defaults(Path("specs/f")) == {"size": "M", "security": "low", "history": "on"})
 
 
+def test_fail_closed_parsing():
+    print("\n═══ header keys and settings fail closed ═══")
+    from speckit import core
+    with project({"specs/git-conventions.md": "adr_dir:\nrigor: regulated\n"}):
+        check("an empty key above does not swallow `rigor:`", settings._project_rigor() == "regulated", str(settings._conventions()))
+    with project({"specs/git-conventions.md": 'rigor: "regulated"\n'}):
+        check("a quoted rigor value is read", settings._project_rigor() == "regulated")
+    with project({"specs/git-conventions.md": "rigor: regulated\n", "specs/f/spec.md": "**Size:** L\n**Security:** high\n"}):
+        fd = Path("specs/f")
+        check("`**Size:** L` (colon inside the bold) is read", settings._parse_size(fd) == "L")
+        check("`**Security:** high` is read", settings._security_of(fd) == "high")
+    with project({"specs/git-conventions.md": "rigor: regulated\n", "specs/f/spec.md": "**Size**: [S | M | L]\n**Security**: [none | low | medium | high — reason]\n"}):
+        fd = Path("specs/f")
+        check("an unfilled template Size line is absent, not S", settings._parse_size(fd) is None)
+        check("an unfilled template Security line is missing, not none", settings._security_of(fd) == "missing")
+    for bad in ("**Approved-by**:\n\nlater text", "**Approved-by**: <human> — \"<quoted words>\"", "**Approved-by**: n/a", "**Approved-by**: TBD"):
+        check(f"approval refused: {bad.splitlines()[0]!r}", not core._APPROVED_BY_RE.search(bad))
+    check("approval accepted: a name and quoted words", bool(core._APPROVED_BY_RE.search('**Approved-by**: Ana — "ship it"')))
+    check("an empty Cap-decision is not a decision", not review._CAP_DECISION_RE.search("**Cap-decision**:\n\nmore"))
+    check("the template's verdict line is not a verdict", not core._VERDICT_RE.search("**Verdict**: READY | READY-WITH-FOLLOWUPS | NOT READY"))
+    check("a real verdict still reads", core._VERDICT_RE.search("**Verdict**: READY").group(1) == "READY")
+    check("finding rows: bold and mixed-case severities are findings", len(core._FINDING_ROW_RE.findall("| Q1 | **CRITICAL** | x |\n| Q2 | High | y |\n")) == 2)
+    check("the bare word 'user' is not an oracle", not core._ORACLE_RE.search("No user-visible change."))
+    check("a quoted user confirmation is an oracle", bool(core._ORACLE_RE.search('user: "works for me"')))
+
+
+def test_rigor_cannot_be_lowered_silently():
+    print("\n═══ a spec cannot lower the project's rigor without a ruling ═══")
+    conv = {"specs/git-conventions.md": "rigor: regulated\n"}
+    with project({**conv, "specs/f/spec.md": "**Rigor**: mvp\n**Size**: S\n"}):
+        fd = Path("specs/f")
+        check("no ruling → the project's rigor stands", settings._rigor(fd)[0] == "regulated", str(settings._rigor(fd)))
+        check("…and so does the process level", settings._process(fd) == 2)
+        Path("specs/f/decisions.md").write_text("| D-001 | d | assumption | P1 | a rigorous approach | x | y | agent | |\n")
+        check("an assumption that mentions the word does not lower it", settings._rigor(fd)[0] == "regulated")
+        Path("specs/f/decisions.md").write_text('| D-001 | d | ruling | P1 | Rigor for this spike | mvp | regulated | user: "prototype only" | — |\n')
+        check("a ruling row naming Rigor lowers it", settings._rigor(fd)[0] == "mvp")
+    with project({"specs/git-conventions.md": "rigor: mvp\n", "specs/f/spec.md": "**Rigor**: regulated\n"}):
+        check("raising needs no ruling", settings._rigor(Path("specs/f"))[0] == "regulated")
+    with project({**conv, "specs/f/spec.md": "# Spec\n\n## Notes\n```\n**Rigor**: mvp\n```\n"}):
+        check("a Rigor line below the header block is not an override", settings._rigor(Path("specs/f"))[1] != "spec override")
+
+
+def test_close_gate():
+    print("\n═══ the close gate: tasks, bugs, change record ═══")
+    rnd = "# R\n\n## Round 1 — d — review:codex · model: m\n\n**Verdict**: READY\n**Reviewed-commit**: abc1234\n"
+    base = {"specs/git-conventions.md": "rigor: regulated\n", "specs/f/spec.md": "**Size**: S\n**Security**: none\n", "specs/f/review-final.md": rnd}
+    with project({**base, "specs/f/tasks.md": "- [x] T001 a\n- [ ] T002 b\n- [ ] BF-001 fix\n"}):
+        probs, _ = review._gate_problems(Path("specs/f"))
+        check("open tasks block the close", any("T002" in p and "BF-001" in p for p in probs), str(probs))
+    with project({**base, "specs/f/tasks.md": "- [x] T001 a\n", "specs/f/bugs.md": "### BUG-001: a\n**Status**: in progress\n\n### BUG-002: b\n**Status**: `open`\n\n### BUG-003: c\n**Status**: verified\n**Verified-by**: user\n"}):
+        probs, _ = review._gate_problems(Path("specs/f"))
+        check("a bug whose status is not a closed one blocks", any("BUG-001" in p for p in probs) and any("BUG-002" in p for p in probs) and not any("BUG-003" in p for p in probs), str(probs))
+    with project({**base, "specs/f/tasks.md": "- [x] T001 a\n", "specs/f/close.md": "## Architecture Decisions\nnone\n"}):
+        probs = review._close_doc_problems(Path("specs/f"))
+        check("rigor regulated: change record required at size S", any("change-record.md" in p for p in probs), str(probs))
+
+
+def test_scan_and_staleness():
+    print("\n═══ diff scan and staleness ═══")
+    check("requirements.txt is not documentation", not gitstate._DOC_PATH_RE.search("requirements.txt"))
+    check("CMakeLists.txt is not documentation", not gitstate._DOC_PATH_RE.search("CMakeLists.txt"))
+    check("code under a docs directory is not documentation", not gitstate._DOC_PATH_RE.search("src/docs/handler.py"))
+    check("a markdown file is documentation", bool(gitstate._DOC_PATH_RE.search("docs/guide.md")) and bool(gitstate._DOC_PATH_RE.search("README.md")))
+    check(".env.example is not a forbidden file", not scan._SCAN_FORBIDDEN_FILES.search("src/.env.example"))
+    check(".env and .env.production are", bool(scan._SCAN_FORBIDDEN_FILES.search(".env")) and bool(scan._SCAN_FORBIDDEN_FILES.search("a/.env.production")))
+    diff = "diff --git a/x.py b/x.py\n--- a/x.py\n+++ b/x.py\n@@ -0,0 +1,3 @@\n+a = 1\n+++ b\n+-----BEGIN RSA PRIVATE KEY-----\n"
+    hits = scan._scan_added_lines(diff)
+    check("an added line starting with '++ ' does not end the scan of its file", any(h["check"] == "private-key" for h in hits), str(hits))
+
+
+def test_regulated_lint():
+    print("\n═══ lint: what rigor regulated refuses ═══")
+    from speckit import state
+    rnd = "# R\n\n## Round 1 — d — self-review by claude\n\n**Verdict**: READY\n**Reviewed-commit**: abc1234\n"
+    def errors(files):
+        with project(files):
+            return [f["msg"] for f in lint.run_lint("f", state._derive("f")) if f["severity"] == "error"]
+    conv = {"specs/git-conventions.md": "rigor: regulated\n"}
+    e = errors({**conv, "specs/f/spec.md": "# S\n**Size**: S\n- **FR-001** x\n"})
+    check("no Security line → error", any("**Security**" in m for m in e), str(e))
+    check("requirements without any acceptance criterion → error", any("acceptance criterion" in m for m in e), str(e))
+    e = errors({**conv, "specs/merge-checklist.md": "final_review: self-check\ntest_freeze: off\n", "specs/f/spec.md": "# S\n**Size**: S\n**Security**: none\n"})
+    check("final_review weaker than the regulated value → error", any("final_review: self-check" in m for m in e), str(e))
+    check("test_freeze weaker than the regulated value → error", any("test_freeze: off" in m for m in e), str(e))
+    e = errors({**conv, "specs/f/spec.md": "# S\n**Size**: S\n**Security**: none\n", "specs/f/review-final.md": rnd})
+    check("no final_review key: the latest round must still be another agent's", any("another agent" in m for m in e), str(e))
+    e = errors({"specs/git-conventions.md": "rigor: standard\n", "specs/merge-checklist.md": "final_review: self-check\ntest_freeze: off\n", "specs/f/spec.md": "# S\n**Size**: S\n- **FR-001** x\n", "specs/f/review-final.md": rnd})
+    check("rigor standard: none of these is an error", not e, str(e))
+
+
+def test_tool_guard():
+    print("\n═══ tools: bad input and crashes come back as an error, not a traceback ═══")
+    try:
+        import server
+    except ImportError:
+        print("  - skipped: the mcp SDK is not installed for this Python"); return
+    import json
+    with project({"specs/f/spec.md": "# S\n"}):
+        d = json.loads(server.init_feature("../escaped"))
+        check("a feature id with a path in it is refused", "error" in d and not Path("../escaped").exists(), str(d))
+        Path("specs/g").mkdir(); Path("specs/g/spec.md").mkdir()
+        d = json.loads(server.get_feature_state("g"))
+        check("a crash inside a tool is reported with a hint", "error" in d and "hint" in d, str(d))
+
 def main():
     print("═" * 55 + "\n  spec-kit — unit tests of the speckit package\n" + "═" * 55)
-    for t in (test_package_shape, test_globs, test_settings_parser, test_freeze_digest, test_artifact_parsers, test_review_rounds, test_epic_files):
+    for t in (test_package_shape, test_globs, test_settings_parser, test_freeze_digest, test_artifact_parsers, test_review_rounds, test_epic_files,
+              test_fail_closed_parsing, test_rigor_cannot_be_lowered_silently, test_close_gate, test_scan_and_staleness, test_regulated_lint, test_tool_guard):
         try:
             t()
         except Exception as e:                                   # a crash is a failure, with its trace

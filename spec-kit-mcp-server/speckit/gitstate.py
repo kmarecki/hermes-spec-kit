@@ -11,13 +11,15 @@ def _code_changed_since(commit):
     None outside a git repository."""
     if _git("rev-parse", "--git-dir")[0] != 0:
         return None
+    if _git("merge-base", "--is-ancestor", commit, "HEAD")[0] != 0:
+        return True  # gone (rebased/amended) or not in HEAD's history — it does not name this code
     rc, out = _git("log", "--format=%h", f"{commit}..HEAD", "--", ".", ":(exclude)specs")
-    if rc == 0:
-        return bool(out.strip())
-    return True  # the commit is gone (rebased/amended) — it no longer names this code
+    return bool(out.strip()) if rc == 0 else True
 
 
-_DOC_PATH_RE = re.compile(r"(?i)(^|/)(docs?|documentation)/|\.(md|mdx|txt|rst|adoc)$|(^|/)(LICENSE|NOTICE|CHANGELOG)[^/]*$")
+# Documentation by what the file is, not where it lies: requirements.txt, CMakeLists.txt and
+# code under a docs/ directory are code.
+_DOC_PATH_RE = re.compile(r"(?i)\.(md|mdx|rst|adoc)$|(^|/)(docs?|documentation)/.*\.(png|jpe?g|gif|svg|webp)$|(^|/)(LICENSE|NOTICE|CHANGELOG|AUTHORS)(\.txt)?$")
 
 
 def _glob_re(pattern):
@@ -66,7 +68,7 @@ def _stale_since(commit):
     if _git("rev-parse", "--git-dir")[0] != 0:
         return None, []
     rc, out = _git("log", "--name-only", "--format=", f"{commit}..HEAD", "--", ".", ":(exclude)specs")
-    if rc != 0:
+    if rc != 0 or _git("merge-base", "--is-ancestor", commit, "HEAD")[0] != 0:
         return True, list(lanes)   # the commit is gone (rebased/amended)
     paths = sorted({l.strip() for l in out.splitlines() if l.strip()})
     touched = [name for name, lane in lanes.items() if _matching(paths, lane["paths"])]

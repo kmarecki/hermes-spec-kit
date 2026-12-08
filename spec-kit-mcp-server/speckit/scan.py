@@ -23,7 +23,7 @@ _SCAN_LINE_PATTERNS = [
     ("todo", "warning", re.compile(r"\b(TODO|FIXME|HACK|XXX)\b")),
 ]
 
-_SCAN_FORBIDDEN_FILES = re.compile(r"(?i)\.(pfx|p12|pem|key|keystore|jks|bacpac)$|(^|/)\.env(\.[^/]*)?$")
+_SCAN_FORBIDDEN_FILES = re.compile(r"(?i)\.(pfx|p12|pem|key|keystore|jks|bacpac)$|(^|/)\.env(\.(?!(?:example|sample|template|dist)$)[^/]*)?$")
 
 _SCAN_LARGE_BYTES = 1_000_000
 
@@ -135,12 +135,20 @@ def _check_files(c):
 
 def _check_added_lines(c):
     """Conflict markers, secrets, focused tests, debugger statements, TODOs on added lines."""
+    # fixed prefixes and no external diff driver: the user's git config must not change what is read
+    _, diff = _git("diff", "-U0", "--no-color", "--no-ext-diff", "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/",
+                   f"{c.mb}..HEAD", "--", ".", ":(exclude)specs")
+    return _scan_added_lines(diff)
+
+
+def _scan_added_lines(diff):
+    """The line-pattern findings of a unified diff (prefixes a/ and b/)."""
     findings = []
-    mb = c.mb
-    _, diff = _git("diff", "-U0", "--no-color", f"{mb}..HEAD", "--", ".", ":(exclude)specs")
-    current, lineno = None, 0
+    current, lineno, prev = None, 0, ""
     for line in diff.splitlines():
-        if line.startswith("+++ "):
+        header = line.startswith("+++ ") and prev.startswith("--- ")   # an added "++ x" line is content
+        prev = line
+        if header:
             current = line[6:] if line.startswith("+++ b/") else None
             continue
         if line.startswith("@@"):

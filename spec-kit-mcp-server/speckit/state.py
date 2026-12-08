@@ -8,7 +8,7 @@ from .core import (
     _HISTORY_RE, _ROUND_RE, _feature_dir, _now,
 )
 from .epics import _epic_defaults
-from .review import _acceptance_problem, _acceptance_round, _facts, _final_review, _final_review_problem, _health
+from .review import _acceptance_round, _facts, _final_review, _gate_problems, _health
 from .settings import _conventions, _keys, _keys_segment, _parse_size, _pre_review, _process, _review_run, _rigor
 
 
@@ -240,17 +240,12 @@ def _validate_phase(state, to_phase):
     for art in PREREQUISITES.get(to_phase, []):
         if not (fd / art).exists():
             return False, f"Prerequisite not met: {art} must exist"
+    if to_phase == 5 and not (fd / "bugs.md").exists():
+        left = [t["id"] for t in _parse_tasks((fd / "tasks.md").read_text(errors="replace")) if not t["done"]]
+        if left:
+            return False, f"Prerequisite not met: tasks not done: {left}"
     if to_phase == 6:
-        bugs_file = fd / "bugs.md"
-        if bugs_file.exists():
-            bugs = _parse_bugs(bugs_file.read_text(errors="replace"))
-            blocking = [b["id"] for b in bugs if b["status"] in ("open", "in-progress")]
-            if blocking:
-                return False, f"Prerequisite not met: open bugs {blocking} — run bugfix first"
-        gates = [_acceptance_problem(fd), _final_review_problem(_final_review(fd))]
-        if _keys()["acceptance_run"] == "after-review":
-            gates.reverse()   # the review comes first, the one acceptance round after it
-        problem = gates[0] or gates[1]
-        if problem:
-            return False, f"Prerequisite not met: {problem}"
+        problems, _ = _gate_problems(fd)
+        if problems:
+            return False, "Prerequisite not met: " + "; ".join(problems)
     return True, None

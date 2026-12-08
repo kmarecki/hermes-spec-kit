@@ -73,6 +73,6 @@ when a round labelled `review:<agent>` names an implementing agent.
 | Bug `claimed` | `output:` of the reproducing test green; `probe:` per seam touched |
 | Bug `verified` | `Verified-by:` oracle |
 | Final review | round with Verdict + Reviewed-commit; `output:` of diff_scan, build, test, lint; `ci:` when a pipeline exists |
-| Close | final review READY / READY-WITH-FOLLOWUPS, fresh; no open bug — a `claimed` bug may close, listed as unverified; change record at P3 or Security high (`rigor.md` Close row) |
+| Close | final review READY / READY-WITH-FOLLOWUPS, fresh; no open bug — a `claimed` bug may close, listed as unverified; change record where `rigor.md` asks for it; every task done |
 
 A gate without evidence is **unverified**, never done.

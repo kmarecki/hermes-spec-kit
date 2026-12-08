@@ -14,10 +14,11 @@ def _conventions():
     f = SPECS_DIR / "git-conventions.md"
     if not f.exists():
         return {}
-    pairs = re.findall(r"^\s*([a-z_]+):\s*([^\s#]+)", f.read_text(errors="replace"), re.M)
+    # the value is on the key's own line: an empty key must not read the next line as its value
+    pairs = re.findall(r"^[ \t]*([a-z_]+):[ \t]*([^\s#]+)", f.read_text(errors="replace"), re.M)
     found = {}
     for k, v in pairs:  # first occurrence wins — the template's "Examples" block repeats keys
-        found.setdefault(k, v)
+        found.setdefault(k, v.strip("`\"'").rstrip(".,;") or v)
     return found
 
 
@@ -48,11 +49,30 @@ def _project_rigor():
 def _rigor(fd):
     """The feature's rigor (references/rigor.md): spec.md `**Rigor**:` override, else the project's
     `rigor:` (git-conventions.md), else standard. Returns (level, source)."""
+    project = _project_rigor()
+    written = _spec_rigor(fd)
+    if written and (RIGOR_LEVELS.index(written) >= RIGOR_LEVELS.index(project) or _rigor_ruling(fd)):
+        return written, "spec override"
+    # a lower level without the owner's ruling is not an override: the project's rigor stands
+    return project, "project" if _conventions().get("rigor") else "default"
+
+
+def _spec_rigor(fd):
+    """The level a spec's own `**Rigor**:` header line names (the lines before the first `## `
+    heading); None when it has none."""
     f = fd / "spec.md"
-    m = _RIGOR_RE.search(f.read_text(errors="replace")) if f.exists() else None
-    if m:
-        return _rigor_name(m.group(1)), "spec override"
-    return _project_rigor(), "project" if _conventions().get("rigor") else "default"
+    m = _RIGOR_RE.search(re.split(r"^## ", f.read_text(errors="replace"), maxsplit=1, flags=re.M)[0]) if f.exists() else None
+    return _rigor_name(m.group(1)) if m else None
+
+
+def _rigor_ruling(fd):
+    """True when decisions.md has a `ruling` row that names Rigor — what lowering the project's
+    rigor for one feature needs (references/rigor.md)."""
+    f = fd / "decisions.md"
+    if not f.exists():
+        return False
+    return any(re.search(r"\|\s*ruling\s*\|", row, re.I) and re.search(r"\brigor\b", row, re.I)
+               for row in f.read_text(errors="replace").splitlines() if row.lstrip().startswith("|"))
 
 
 def _compliance(fd=None):

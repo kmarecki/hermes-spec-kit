@@ -76,17 +76,21 @@ _REVIEW_LABEL_RE = re.compile(r"^## Round \d+\b[^\n]*\breview:([\w.-]+)", re.M)
 
 _HISTORY_ENTRY_RE = re.compile(r"^## \[?([0-9T:\-+.Z]+)\]? *\| *(.*)$", re.M)
 
-_SIZE_RE = re.compile(r"^\*\*Size\*\*:\s*\[?([SML])\b", re.M)
+_SIZE_RE = re.compile(r"^\*\*Size(?::\*\*|\*\*:)[ \t]*([SML])\b", re.M)
 
-_HISTORY_RE = re.compile(r"^\*\*History\*\*:\s*\[?(on|off)\b", re.M | re.I)
+_HISTORY_RE = re.compile(r"^\*\*History(?::\*\*|\*\*:)[ \t]*(on|off)\b", re.M | re.I)
 
-_RIGOR_RE = re.compile(r"^\*\*Rigor\*\*:\s*\[?(mvp|standard|regulated|lean|strict)\b", re.M | re.I)
+_RIGOR_RE = re.compile(r"^\*\*Rigor(?::\*\*|\*\*:)[ \t]*(mvp|standard|regulated|lean|strict)\b", re.M | re.I)
 
 _TEST_AFTER_RE = re.compile(r"^>?\s*\*\*TDD\*\*:\s*(test-after|Bypassed)", re.M | re.I)
 
-_APPROVED_BY_RE = re.compile(r"^\*\*Approved-by\*\*:\s*(?!\[|pending\b)\S", re.M | re.I)
+# A value on the same line that is not a placeholder: the header keys fail closed — an empty,
+# bracketed or "pending" value is the same as no line.
+_NOT_A_VALUE = r"(?!\[|<|—|-(?:\s|$)|(?:pending|n/?a|none|tbd|todo)\b)"
 
-_ORACLE_RE = re.compile(r"\boutput:|\bci:|\buser\b|\bprobe:", re.I)
+_APPROVED_BY_RE = re.compile(r"^\*\*Approved-by(?::\*\*|\*\*:)[ \t]*" + _NOT_A_VALUE + r"\S", re.M | re.I)
+
+_ORACLE_RE = re.compile(r"\boutput:\s*`?[\w./-]|\bci:\s*`?[\w#]|\bprobe:\s*`?[\w./-]|\buser:\s*[\"“'«]", re.I)
 
 RIGOR_LEVELS = ("mvp", "standard", "regulated")
 
@@ -99,17 +103,17 @@ REVIEW_LINE_CAP = {1: 30, 2: 80, 3: 150}
 
 ARCHIVE_WARN_BYTES = 40_000
 
-_EPIC_RE = re.compile(r"^\*\*Epic\*\*:\s*\[?([A-Za-z0-9][\w.-]*)", re.M)
+_EPIC_RE = re.compile(r"^\*\*Epic(?::\*\*|\*\*:)[ \t]*([A-Za-z0-9][\w.-]*)", re.M)
 
 _MODULES_RE = re.compile(r"^\*\*Modules\*\*:\s*(.+)$", re.M)
 
-_SECURITY_RE = re.compile(r"^\*\*Security\*\*:\s*\[?(none|low|medium|high)\b", re.M | re.I)
+_SECURITY_RE = re.compile(r"^\*\*Security(?::\*\*|\*\*:)[ \t]*(none|low|medium|high)\b", re.M | re.I)
 
-_FINDING_ROW_RE = re.compile(r"^\|\s*`?(Q\d+)`?\s*\|\s*(CRITICAL|HIGH|MEDIUM)\s*\|.*$", re.M)
+_FINDING_ROW_RE = re.compile(r"^\|\s*[`*]*(Q\d+)[`*]*\s*\|\s*[`*]*(CRITICAL|HIGH|MEDIUM)[`*]*\s*\|.*$", re.M | re.I)
 
 _ROUND_RE = re.compile(r"^## Round (\d+)\b[^\n]*$", re.M)
 
-_VERDICT_RE = re.compile(r"\*\*Verdict\*\*:\s*(READY-WITH-FOLLOWUPS|AWAITING-OWNER|NOT READY|READY)\b")
+_VERDICT_RE = re.compile(r"\*\*Verdict\*\*:[ \t]*(READY-WITH-FOLLOWUPS|AWAITING-OWNER|NOT READY|READY)\b(?![ \t]*\|)")
 
 _REVIEWED_COMMIT_RE = re.compile(r"\*\*Reviewed-commit\*\*:\s*([0-9a-f]{7,40})\b")
 
@@ -123,7 +127,7 @@ _AC_IN_NAME_RE = re.compile(r"(?<![A-Za-z0-9])AC[-_]?(\d{3})(?!\d)", re.I)
 
 _AC_TAG_RE = re.compile(r"\[AC-(\d{3})\]")
 
-_ACC_RESULT_RE = re.compile(r"\*\*Result\*\*:\s*(PASS|FAIL|STOPPED)\b")
+_ACC_RESULT_RE = re.compile(r"\*\*Result\*\*:[ \t]*(PASS|FAIL|STOPPED)\b(?![ \t]*\|)")
 
 _ACC_COMMIT_RE = re.compile(r"\*\*Commit\*\*:\s*([0-9a-f]{7,40})\b")
 
@@ -141,7 +145,7 @@ def _feature_dir(feature):
 def _git(*args):
     """Run git in the project root; (returncode, stdout). (-1, '') when git is unavailable."""
     try:
-        r = subprocess.run(["git", *args], capture_output=True, text=True, check=False)
+        r = subprocess.run(["git", "-c", "core.quotepath=false", *args], capture_output=True, text=True, check=False)
         return r.returncode, r.stdout
     except OSError:
         return -1, ""

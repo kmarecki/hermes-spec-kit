@@ -172,7 +172,10 @@ async def test_close_and_reopen(s, root):
     check("verified without Verified-by → error", "without a Verified-by" in d.get("error", ""))
     write(root, "f3", "bugs.md", BUGS.format(s1="verified", e1="output:x", v1="review:claude", s2="claimed"))
     d = await call(s, "close_feature", {"feature": "f3"})
-    check("close ok, claimed bug reported as unverified", d.get("success") and d["claimed_unverified"] == ["BUG-002"])
+    check("close with an open fix task → error naming it", "tasks not done" in d.get("error", "") and "BF-001" in d.get("error", ""), json.dumps(d))
+    write(root, "f3", "tasks.md", TASKS.format(a="x", b="x").replace("- [ ] BF-001", "- [x] BF-001"))
+    d = await call(s, "close_feature", {"feature": "f3"})
+    check("close ok, claimed bug reported as unverified", d.get("success") and d["claimed_unverified"] == ["BUG-002"], json.dumps(d))
     d = await call(s, "reopen_feature", {"feature": "f3"})
     check("reopen closed feature ok, writes nothing", d.get("success") and "bugs.md" in d["next"])
     d = await call(s, "list_features")
@@ -606,10 +609,15 @@ async def test_rigor(s, root):
     check("strict: ACs without acceptance.md → gate stays closed", "acceptance" in d.get("error", "").lower(), json.dumps(d))
     write(root, "r2", "spec.md", "# Spec\n\n**Size**: S — x\n**Rigor**: lean\n")
     d = await call(s, "lint_artifacts", {"feature": "r2"})
-    check("spec lowers the rigor without a ruling → warning", any("lowers the project's regulated" in f["msg"] for f in d["findings"]))
-    write(root, "r2", "decisions.md", "# Decisions\n- D-1 ruling: rigor lean for this spike — \"fine\" (owner)\n")
+    check("spec lowers the rigor without a ruling → error, and the feature stays regulated",
+          any(f["severity"] == "error" and "lower the project's regulated" in f["msg"] for f in d["findings"]) and d["state"]["rigor"]["level"] == "regulated" if "state" in d
+          else any(f["severity"] == "error" and "lower the project's regulated" in f["msg"] for f in d["findings"]))
+    write(root, "r2", "decisions.md", "# Decisions\n| D-001 | d | assumption | P1 | a rigorous approach | x | y | agent | |\n")
     d = await call(s, "lint_artifacts", {"feature": "r2"})
-    check("  with a ruling in decisions.md → quiet", not any("lowers" in f["msg"] for f in d["findings"]))
+    check("  a row that merely mentions the word is not a ruling", any("lower the project's regulated" in f["msg"] for f in d["findings"]))
+    write(root, "r2", "decisions.md", "# Decisions\n| D-001 | d | ruling | P1 | Rigor for this spike | lean | regulated | user: \"fine\" | — |\n")
+    d = await call(s, "lint_artifacts", {"feature": "r2"})
+    check("  with a ruling row naming Rigor → quiet", not any("lower the project" in f["msg"] for f in d["findings"]))
 
 
 async def test_rigor_gates(s, root):
@@ -813,9 +821,15 @@ async def test_profile_names(s, root):
     check("spec **Rigor**: strict → regulated (spec override)", d["state"]["rigor"] == {"level": "regulated", "source": "spec override"}, json.dumps(d["state"]["rigor"]))
     write(root, "n1", "spec.md", "# Spec\n\n**Size**: M — x\n**Rigor**: mvp\n")
     d = await call(s, "get_feature_state", {"feature": "n1"})
-    check("spec **Rigor**: mvp parses", d["state"]["rigor"]["level"] == "mvp")
+    check("spec **Rigor**: mvp without a ruling → the project's standard stands", d["state"]["rigor"]["level"] == "standard", json.dumps(d["state"]["rigor"]))
     d = await call(s, "lint_artifacts", {"feature": "n1"})
-    check("  and lowering standard → mvp without a ruling warns", any("lowers the project's standard" in f["msg"] for f in d["findings"]))
+    check("  and lint errors on the refused override", any(f["severity"] == "error" and "lower the project's standard" in f["msg"] for f in d["findings"]), json.dumps(d["findings"]))
+    write(root, "n1", "decisions.md", '| D-001 | d | ruling | P1 | Rigor of this feature | mvp | standard | user: "spike" | — |\n')
+    d = await call(s, "get_feature_state", {"feature": "n1"})
+    check("  a ruling row naming Rigor → mvp (spec override)", d["state"]["rigor"] == {"level": "mvp", "source": "spec override"}, json.dumps(d["state"]["rigor"]))
+    d = await call(s, "lint_artifacts", {"feature": "n1"})
+    check("  and lint is quiet about it", not any("lower the project" in f["msg"] for f in d["findings"]))
+    (Path(root) / "specs" / "n1" / "decisions.md").unlink()
     # C2: regulated forces compliance: baseline
     write(root, "n2", "spec.md", "# Spec\n\n**Size**: S — x\n")
     d = await call(s, "lint_artifacts", {"feature": "n2"})

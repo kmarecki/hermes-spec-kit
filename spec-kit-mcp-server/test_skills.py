@@ -385,11 +385,11 @@ def test_workflow_diagram_phases():
 
 
 def _server_tool_names():
-    """Extract @mcp.tool(name=...) names from server.py via regex (no mcp import needed)."""
+    """Extract @tool(name=...) names from server.py via regex (no mcp import needed)."""
     server = REPO / "spec-kit-mcp-server" / "server.py"
     if not server.exists():
         return None
-    return set(re.findall(r'@mcp\.tool\(name="([^"]+)"\)', server.read_text()))
+    return set(re.findall(r'@tool\(name="([^"]+)"\)', server.read_text()))
 
 
 def test_mcp_tool_names_match_server():
