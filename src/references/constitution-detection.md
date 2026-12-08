@@ -296,7 +296,7 @@ use stock detection heuristics unless project-specific indicators override them.
    appveyor.yml          → AppVeyor
    wercker.yml           → Wercker
 
-   none of these         → "no CI": ci_before_pr optional, review_run local
+   none of these         → no CI (full procedure Step 7)
 
                      DATABASE / STORAGE DETECTION
    Search for ORM configs, migration dirs, schema files:
@@ -359,7 +359,7 @@ and `specs/git-conventions.md`, and the skills read the keys.
 | `.gitlab-ci.yml` | `review_run: ci` · `ci_queue: glab ci run -b {branch}` · `ci_status: glab ci get -b {branch} --output json` · `ci_jobs` candidates = job names per stage |
 | `Jenkinsfile` | `review_run: pr` when the forge shows the build as a PR check; else `local` with the Jenkins job URL noted — no portable CLI is assumed |
 | a pipeline that runs on PRs only | `review_run: pr` (nothing queued; the PR's checks are read) |
-| no pipeline file | `review_run: local` · `ci_before_pr: optional` |
+| no pipeline file | no CI — the keys the full procedure's Step 7 names |
 | default branch (`git symbolic-ref refs/remotes/origin/HEAD`) | `branch_source` · `blocked_branches` = it (+ `master` / `develop` when they exist) |
 | merge history of the default branch (`git log --merges -20`, squash subjects `(#123)`) | squash or rebase merges → `sync_before_review: merge` (the branch is squashed anyway) · a linear history kept by rebasing → `rebase` · no shared base yet → `none` |
 | more than one deployable (project files, `apps/*`, `services/*`, `packages/*`) | `lanes`: one per deployable — its directory + its tests → its build / test / lint command |

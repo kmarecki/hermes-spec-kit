@@ -10,7 +10,7 @@ every task [X] AND code AND no close doc          → bugs.md open/in-progress? 
 both match → ASK which; undetermined → ASK
 ```
 SIZE from spec.md. REVIEWED_COMMIT = `git rev-parse --short HEAD` before anything else.
-BASE = merge-checklist `base_branch`, else `branch_source` in git-conventions, else main.
+BASE = `branch_source` in git-conventions (the one base-branch key), else main.
 
 ## Reviewer
 `Implemented-by` = every implementing agent (`spec-kit/references/evidence.md`); you among them →
@@ -100,7 +100,7 @@ CI RUN      review_run (merge-checklist; default local) — branch pushed (not �
     data integrity (transactions, races, migrations), concurrency, structural duplication,
     complexity (> ~100-line functions, deep nesting), API surface. Stack practice: M/L.
     Tests: assert §1 behaviour; edge cases; every [SEAM] fixture matches its probe (missing = HIGH);
-    RED + GREEN file per implement phase; acceptance round present with every AC's outcome
+    the evidence files the process level asks for (rigor.md); acceptance round present with every AC's outcome
     (manual ACs → the user's quoted confirmation, else 👤).
 §4  devil's advocate (final): concrete break attempts — another tenant's id, empty / stale /
     boundary period, concurrent edit, failing dependency, unauthorized role, oversized input;

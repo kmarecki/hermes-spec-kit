@@ -29,8 +29,7 @@ the Size line, record the ruling.
   Complexity Tracking, never silently.
 
 ## Decisions
-ASK the user for choices they would want to make (behaviour, scope, user-visible trade-offs);
-no human → `decisions.md` assumption with the alternative not taken. Design choices inside the
+What is asked now and what becomes an assumption: `spec-kit/references/preflight.md` 6. Design choices inside the
 plan's remit (which component, which helper, which test layout) are plan.md content — not
 assumptions, not rulings.
 

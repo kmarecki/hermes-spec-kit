@@ -83,10 +83,10 @@ EPIC = spec.md **Epic**:  FILE = EPICS_DIR/<epic>/features.md
   missing → NOTE "spec names epic <epic> but <FILE> does not exist — run 'spec-kit epic <epic>'"
   else → set this feature's row: Status closed · PR · Health N% · ADRs; add the row if absent;
          epics_index on (default) → update the epic's row in EPICS_DIR/README.md (features closed / planned);
-         facts.follow_ups → one "FU-### | <feature> | <finding> | " row each under "## Follow-ups"
+         facts.follow_ups → one "FU-### | <feature> | <Q id> | " row each under "## Follow-ups"
          (create the section from the template when missing); lint warns when one is missing
          every row closed or dropped → suggest "close epic <epic>"
-RECORD both outcomes in the close document (Artifact State) and in the change record (Decisions / follow-ups)
+RECORD both outcomes in the close document (Artifact State)
 ```
 
 ## Change record
@@ -111,7 +111,7 @@ when there is no epic) says what happens to it — that row cites the Q id, it d
 ## Reopen
 Close doc exists → APPEND `## Reopened — <date>` (previous health → new health, changed
 artifacts, new gaps, decisions); the original close is never edited. A requirement that went
-from ✅ to worse → ASK: new entry (recommended) or overwrite.
+from ✅ to worse → ASK before recording it; it is always a new dated entry.
 
 ## Finish
 ❌ Not Done gaps → `open` bugs (`mcp_spec_kit_next_id`). `mcp_spec_kit_update_artifact(close.md)` ·

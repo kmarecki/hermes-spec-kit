@@ -47,7 +47,7 @@ committed follows the size alone (sizing.md).
 | Branch | mvp: trunk (`blocked_branches: none`, Principle 5 = A) · else feature branch | feature branch | feature branch + PR |
 | TDD | from Principle 1 (mvp: never asked; C → test-after) | from Principle 1 | RED/GREEN every phase |
 | RED evidence file | none — `<phase>-green.txt` (or `ci:`) | `<phase>-red.txt` only for a phase with an `[AC-###]` test or a `[SEAM]` | `<phase>-red.txt` + `-green.txt` per phase |
-| Probe per `[SEAM]` | mvp: recommended · else required; a seam fixture names its probe file | required | required |
+| Probe per `[SEAM]` | mvp: recommended · else required; a seam fixture names its probe file | required (rigor mvp: recommended) | required |
 | Commits | implementation in ONE commit; lint once before it | per phase; lint + history guard at phase end | per phase; lint before every commit |
 | Pre-implement review | skip — Security medium / high: lite | lite | full |
 | Devil's advocate | pre-implement: optional · final: **required**, inline by the reviewer | pre-implement: **required** · final: optional | both **required**, by a **different agent** (the other agent, else a separate sub-agent) · objections never capped at any level |
@@ -73,9 +73,9 @@ the behaviour in the **Absent** column, so an existing project changes only when
 | `review_max_rounds` — final-review rounds before a human decides; round 2+ is the delta; non-blocking findings are offered as "defer" first | unlimited | 1 | 2 | 2 — at the cap with a CRITICAL / HIGH open, a named human decides |
 | `final_review` — who runs the final review | P1 self-check · P2 the other agent or a fresh-context sub-agent · P3 the other agent | `fresh` | `fresh` | `other-agent`; the round header names the model |
 | `premerge_findings` — where a final-review finding is tracked before the first merge | `bugs`: a BUG entry and the bugfix chain | `tasks`: a `BF-###` task + a row in the round's findings table (fix commit, verified by) | `tasks` | `tasks` |
-| `test_freeze` — the guard on `[AC-###]` tests after RED | `hash` | `off` | `diff`: the reviewer reads their diff since RED | `hash`, whitespace ignored |
+| `test_freeze` — the guard on `[AC-###]` tests after RED | `hash` | `off` | `diff`: the reviewer reads their diff since RED | `hash` |
 | `demo_checkpoint` — a `[DEMO]` task ends the first implement phase; assumptions marked `Confirm at: demo` are confirmed in bulk | `off` | `ui` | `ui` | `ui` |
-| `demo_walk` — who walks the slice at the `[DEMO]` task: `human`, or `e2e` — the project's e2e platform (`acceptance_e2e`, e.g. Playwright) runs the slice against the running app | `human` | `human` · `e2e` when the constitution records an e2e platform and the owner chooses it | same | same |
+| `demo_walk` — who walks the slice at the `[DEMO]` task: `human`, or `e2e` — the project's e2e platform (`acceptance_e2e`, e.g. Playwright) runs the slice against the running app | `human` | `human` · `e2e` when the project has an e2e harness (`e2e_env`) and the owner chooses it | same | same |
 | `lanes` — name → paths → commands; a commit re-runs and stales only the lanes it touches; docs in no lane stale nothing, code in no lane stales every lane | one lane: any code commit stales every run | unset | set when detected | set |
 | `trigger_paths` — security / seam / ui / migration globs the diff scan checks against what the spec declared | no check | unset | unset | set; a mismatch blocks |
 | `sync_before_review` *(gc)* — implement ends by taking in the base branch; drift is not a bug | `none` | `merge` | `merge` | `merge` |
@@ -94,7 +94,7 @@ user's quoted words — P1 without `acceptance.md`: named in the final round, li
 the diff scan (secrets, conflict markers) runs — on trunk it scans from the feature's spec commit ·
 the close patches AGENTS.md. Regulated + size L: `**Approved-by**:` a named human (gate).
 
-## Test-after (Principle 1 = C, or TDD bypassed)
+## Test-after (Principle 1 = C) — TDD bypassed by the user: `acceptance.md` §4
 
 tasks.md header `> **TDD**: test-after (Principle 1 C)`; implement writes code, then the tests
 for the phase's ACs and regressions; `evidence/<phase>-green.txt` only, no RED file;

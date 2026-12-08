@@ -11,9 +11,9 @@
 
 **Verdict**: READY | READY-WITH-FOLLOWUPS | AWAITING-OWNER | NOT READY
 **Reviewed-commit**: [short sha of HEAD when the review ran]
-**Approved-by**: [`compliance: baseline` + Security high only — <human> — "<quoted words>"; delete otherwise]
+**Approved-by**: [only when required — rigor regulated + size L, or Security high (`spec-kit/references/compliance.md` §5 has the form); delete otherwise]
 **Cap-decision**: [only in a round past `review_max_rounds` — <human> — "<quoted words>"; delete otherwise]
-**Base**: [branch] @ [merge-base sha] · **Size**: S | M | L · **Implemented-by**: [agent, from the history.md implement entries]
+**Base**: [branch] @ [merge-base sha]
 **Counts**: CRITICAL N · HIGH N · MEDIUM N · checklist failures N · awaiting owner N
 
 ### 1. Spec conformance
@@ -42,15 +42,15 @@ Contracts / data model vs code: [matches / differs — how]. Unplanned behaviour
 Q ids continue across rounds; the delta round repeats a fixed finding's row with its fix commit and Verified by.
 
 Stack practice checked: [per framework the diff leans on — follows / deviates (source)] *(skip for S)*.
-Tests: [prove §1 behaviour, not implementation; fixtures match `probe:` files; RED + GREEN file per phase].
+Tests: [prove §1 behaviour, not implementation; fixtures match `probe:` files; the evidence files the process level asks for].
 
-### 4. Devil's advocate *(M: same reviewer, separate pass · L: separate sub-agent, code before decisions.md)*
+### 4. Devil's advocate *(whether and by whom: the Devil's advocate row of `spec-kit/references/rigor.md`)*
 
 | # | Objection (concrete input / scenario that breaks it) | Author's answer | Outcome |
 |---|------------------------------------------------------|-----------------|---------|
 | O1 | | | accepted → BUG-NNN / rebutted (evidence) / deferred (follow-up) |
 
-≤ 5 objections. An unanswered objection blocks READY for size L.
+Every objection is answered; an unanswered one blocks READY at P3.
 
 ### 5. Merge checklist
 
@@ -63,6 +63,6 @@ Tests: [prove §1 behaviour, not implementation; fixtures match `probe:` files; 
 
 ### 6. Outcome
 
-- Bugs logged — or `BF-###` tasks (CRITICAL / HIGH / blocking): [ids / none] · Follow-ups (MEDIUM, the owner chose: defer / fix now / drop): [list / none]
+- Bugs logged — or `BF-###` tasks (CRITICAL / HIGH / blocking): [ids / none] · Follow-ups (MEDIUM, the owner chose: defer / fix now / drop): [Q ids / none]
 - Awaiting the owner: [SC-00N manual check … / deviation FR-00N ruling … / none] → a specs-only Round N+1 turns AWAITING-OWNER into READY
 - PR description: what / why / how verified (evidence + ci) / risks / rollback / strongest objections and how they were answered

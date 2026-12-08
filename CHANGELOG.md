@@ -31,6 +31,11 @@ Design and evidence: `research/lean-profiles-design-2026-12.md`. No skill, artif
   testing by project purpose (web, mobile, library, CLI, game, embedded, …) and writes `deploy`, `environments`
   (git-conventions), `e2e_env`, `run_local` (merge-checklist) beside the existing CI and acceptance keys;
   `project_status.delivery` lists what is unanswered; lint warns on an e2e AC nothing can run.
+- **Contradictions removed** (audit of skills, references and templates): one base-branch key (`branch_source`;
+  `base_branch` dropped from the merge checklist), the close gate, the `history.md` default, who runs the devil's
+  advocate and that objections are not capped, when `**Approved-by**:` is required, the RED-file rule, the seam
+  probe at rigor mvp, commit messages (one table, in `commits.md`), evidence file formats. Copies of size,
+  security level, implementers and follow-ups in the review round, close and change record became pointers.
 - **One source of truth**: a key is read from one file (lint warns when it is in the other); `regulated` implies
   baseline without a second key; the constitution does not restate rigor or branch settings; a finding is written
   once and cited by id.

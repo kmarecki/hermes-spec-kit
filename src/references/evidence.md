@@ -11,14 +11,16 @@ its own misunderstanding. Every gate needs an **oracle** the agent did not autho
 | `user` | A human ran or inspected it and said so (quote the words) | verification |
 | `ci:<run-id>` | A CI run on the exact commit, with its result | verification |
 | `review:<agent>` | A review by a **different** agent than `Implemented-by` | verification |
-| `probe:<path>` | Read-only query/call against the real system, saved under `evidence/` | evidence — required for every `[SEAM]` |
+| `probe:<path>` | Read-only query/call against the real system, saved under `evidence/` | evidence — required for every `[SEAM]` (rigor mvp: recommended) |
 | `output:<path>` | Saved output of a test/build command under `evidence/` | evidence |
 
 `probe:` and `output:` support a **claim**; `verified` needs `user`, `ci:` or `review:<other-agent>`.
 
-## Files — every tier (`sizing.md`: the size changes the workflow, never the evidence)
+## Files — which ones a feature needs is the process level's call (`rigor.md`)
 
-`specs/[feature]/evidence/`, one file per item: line 1 the command, line 2 the UTC time.
+`specs/[feature]/evidence/`, one file per item: line 1 the command, line 2 the UTC time. Result
+files a tool reads (`acceptance-r<N>-AC-###.txt`, `<TASK>-demo-e2e.txt`) put `RESULT: PASS | FAIL`
+on line 1, before those two.
 
 | File | When |
 |------|------|
@@ -29,7 +31,10 @@ its own misunderstanding. Every gate needs an **oracle** the agent did not autho
 | `acceptance-r<N>.txt` (+ `-AC-###.txt` per command/probe AC) | every acceptance round |
 | `acceptance-freeze.json` — SHA of the AC tests after RED | every feature with ACs |
 | `tail-<lane>.txt` — the changed lanes' local checks + format check after sync / regen | end of implement (`rigor.md` keys) |
-| `final-<check>.txt` — diff scan, build, test, lint, format | every final review |
+| `final-<check>.txt` — diff scan, build, test, lint, format; `final-security_<check>.txt` (`compliance: baseline`); `final-AC-###.txt` (a deferred e2e AC run at the review) | every final review |
+| `BF-###-green.txt` (+ `BF-###-probe-<seam>.txt`) — the fix's reproducing test passing | every bugfix task |
+| `<TASK>-demo-e2e.txt` — the e2e walk of the slice | `demo_walk: e2e` |
+| `regression-<date>.txt` — the full suite | a spec without ACs |
 | `final-ci.txt` — run id, source commit, result per job | `review_run: ci \| pr` (regulated: required) |
 | screenshots | `evidence_images: commit` (regulated: only what a manual AC cites) · `external`: linked, not committed |
 
@@ -56,18 +61,18 @@ the comma-separated `**Implemented-by**:` line in the tasks.md header (each impl
 its agent: a feature Claude starts and Hermes continues is `claude, hermes`), plus the agent
 trailers of the feature's `feat:`/`fix:` commits (commits.md). The review reads
 it: an agent in none of them → `review:<agent>`; an agent in any of them → **self-review**
-(fresh-context sub-agent for L), which opens the merge gate but never verifies a bug. Lint warns
+(a fresh-context sub-agent where one is available), which opens the merge gate but never verifies a bug. Lint warns
 when a round labelled `review:<agent>` names an implementing agent.
 
 ## Gates
 
 | Gate | Minimum evidence |
 |------|------------------|
-| Implement phase commit | `output:` RED + GREEN of the phase (test-after: GREEN); probe per seam (mvp: recommended) |
+| Implement phase commit | `output:` GREEN of the phase, RED by process level; probe per seam (rigor mvp: recommended) |
 | Acceptance round | `acceptance.md` round with Result + Commit; `output:`; frozen tests unchanged |
 | Bug `claimed` | `output:` of the reproducing test green; `probe:` per seam touched |
 | Bug `verified` | `Verified-by:` oracle |
 | Final review | round with Verdict + Reviewed-commit; `output:` of diff_scan, build, test, lint; `ci:` when a pipeline exists |
-| Close | final review READY / READY-WITH-FOLLOWUPS, fresh; every bug verified or superseded; change record filled |
+| Close | final review READY / READY-WITH-FOLLOWUPS, fresh; no open bug — a `claimed` bug may close, listed as unverified; change record at P3 or Security high (`rigor.md` Close row) |
 
 A gate without evidence is **unverified**, never done.

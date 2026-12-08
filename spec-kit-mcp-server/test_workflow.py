@@ -1291,6 +1291,9 @@ async def test_close_facts_and_pr_gate(s, root):
     check("close_feature returns the facts block", d.get("success") and facts.get("ci") == [] and [r["verdict"] for r in facts["rounds"]] == ["NOT READY", "READY-WITH-FOLLOWUPS"] and facts["rounds"][1]["model"] == "gpt-5.5-codex"
           and facts["bugs_verified_by"] == {"BUG-001": "ci:816"} and facts["claimed_unverified"] == ["BUG-002"] and facts["follow_ups"] == ["Q1 (MEDIUM): weak assert"]
           and facts["unconfirmed_assumptions"] == ["D-001"] and isinstance(facts["health"], int), json.dumps(d))
+    check("  facts name the implementing agents (one home for the change record to point at)", facts.get("implemented_by") == ["claude"] and "Implemented by: claude" in d.get("facts_md", ""), json.dumps(facts.get("implemented_by")))
+    card = (await call(s, "get_feature_state", {"feature": "e1"}))["phase_card"]
+    check("  the close gate on the card matches what close_feature enforces (a claimed bug may close)", "every bug verified" not in card and "no open bug" in card, card)
     check("  and the block as text to paste under ## Facts", "## Facts" in d.get("facts_md", "") and "D-001" in d["facts_md"] and "gpt-5.5-codex" in d["facts_md"] and "BUG-001 ci:816" in d["facts_md"], d.get("facts_md", ""))
     conv.write_text("ci_before_pr: required\n")
     d = await call(s, "close_feature", {"feature": "e1"})

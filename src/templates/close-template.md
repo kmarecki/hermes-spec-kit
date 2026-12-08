@@ -1,7 +1,7 @@
 # Close: [FEATURE NAME]
 
-**Feature**: specs/[###-feature-name]/ · **Date**: [DATE] · **Size**: S | M | L · **Mode**: close | summarize
-**Spec Health**: N% = (resolved + acknowledged) / total · **TDD**: active / bypassed
+**Feature**: specs/[###-feature-name]/ · **Date**: [DATE] · **Mode**: close | summarize
+**Spec Health**: N% (P1 / P2: the server's `health`; P3: the gap table's)
 **Change record**: `change-record.md` (the auditor's page — ticket, risk, approvals, rollback, timeline)
 
 ## Facts
@@ -14,8 +14,6 @@
 |------|--------|-----------|
 | Acceptance / regression | ci:<run-id> / output:evidence/acceptance-r<N>.txt | round N PASS @ <sha> / ❌ unverified |
 | External seams | probe:<path> per seam | [list] |
-| Bugs | Verified-by per bug | N verified · N claimed-unverified (listed below) |
-| Final review | READY / READY-WITH-FOLLOWUPS @ <sha> · review:<agent> / self-review | review-final.md Round N |
 
 ## Artifact State
 
@@ -31,7 +29,7 @@
 |------|---------|--------|---------|------------------------|
 | [FR-00N] | | | ✅ resolved / ⚠️ acknowledged / ❌ not done → BUG-NNN | |
 
-Unverified claims: [bug ids / none]. Open questions / future work: [follow-ups from the final review].
+Unverified claims: [bug ids / none]. Open questions: [what is still undecided — deferred findings are in Facts, not here].
 
 ## Architecture Decisions
 

@@ -35,7 +35,7 @@ metadata:
 ## Done when
 - [ ] spec.md written; FR/AC ids ascending; Security & Privacy filled; `**Size**:` (and with `compliance: baseline` `**Security**:`) set from the user's answer.
 - [ ] MCP: `mcp_spec_kit_update_artifact(spec.md)` · `mcp_spec_kit_advance_phase(from_phase=1)` · `mcp_spec_kit_lint_artifacts` → 0 errors.
-- [ ] history.md entry, then commit (preflight commit procedure): L `spec(phase-1): [feature] spec`; S / M commit once, after tasks.
+- [ ] history.md entry when history is on, then commit (preflight commit procedure): L `spec(phase-1): [feature] spec`; S / M commit once, after tasks.
 
 ## Next
 Markers remain → `spec-kit-clarify`; else `spec-kit-plan`. S / M: plan + tasks chained, then the pre-implement review the phase card names (`pre-implement review: skip | lite | full`), then `spec-kit-implement`. L: plan, tasks, the full pre-implement review.

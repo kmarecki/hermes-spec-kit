@@ -12,7 +12,7 @@ A / B or rigor regulated → TDD active · Principle 1 C → header `> **TDD**: 
 Only when the constitution has no Principle 1 (a constitution older than the principles): ASK
 "Generate test tasks (TDD) or skip tests?"; skip → `> **TDD**: Bypassed by user request` (the
 final review notes the weaker guarantee). Then offer, once: "Record this as Principle 1 in the
-constitution (an amendment, PATCH version) so features stop asking?" — yes → `spec-kit-constitution`
+constitution (an amendment; version bump per the constitution procedure) so features stop asking?" — yes → `spec-kit-constitution`
 amends only that principle; no → a `decisions.md` ruling, and the next feature asks again.
 
 ## Demo task (`demo_checkpoint`, merge-checklist)

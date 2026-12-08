@@ -8,13 +8,13 @@
 |-------|-------|
 | **Feature / ticket** | specs/[###-feature-name]/ · [ADO/Jira id] |
 | **Branch → base** | [feat/NNN-name] → [dev] · PR [link / pending] |
-| **Size / risk tier** | S | M | L — [reason from spec.md] |
+| **Size / security level** | spec.md header (`**Size**:`, `**Security**:`) — not repeated here |
 | **What changed** | [2–3 sentences; layers touched; the seams] |
 | **Why** | [the requirement, in one line] |
 | **Security & Privacy impact** | [from spec.md § Security & Privacy — authorization, personal data, new surface, secrets; "none — because …"] |
-| **Security level / scans** | [`compliance: baseline`: none/low/medium/high — reason · `final-security_*` results · approver (high) — else delete the row] |
+| **Security scans / approval** | [`compliance: baseline`: `final-security_*` results · approver: the latest review round's `**Approved-by**:` — else delete the row] |
 | **Data / schema / config changes** | [migrations, settings, infra; reversible?] |
-| **Implemented by** | [agents / humans — history.md entries, or the tasks.md `**Implemented-by**:` line] |
+| **Implemented by** | `close.md` § Facts (agents) · humans: [names / none] |
 | **Reviewed by** | agent rounds, models and CI runs: `close.md` § Facts (not repeated here) · human PR reviewer: [name / pending] |
 | **Verification** | acceptance round N PASS @ <sha> · probes: [n] · manual checks: [who, what, quoted] |
 | **Decisions** | rulings D-… (by [user]) · ADRs: [NNNN / none] · unconfirmed assumptions: `close.md` § Facts |

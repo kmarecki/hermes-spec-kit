@@ -7,7 +7,7 @@
 Phase N (Setup → Foundational → stories → Polish; S: the one flat list is one phase)
 ═══ RED ═══   for each [TEST] task: write it (one behaviour per test; real code, not mocks,
               unless unavoidable; behaviour, not implementation) → run it → it FAILS because
-              the feature is missing (not a typo). tee → evidence/<phase>-red.txt (every tier)
+              the feature is missing (not a typo). tee → evidence/<phase>-red.txt (when the process level asks for it)
               then mcp_spec_kit_acceptance_freeze(feature)   # SHA of every [AC-###] test file
 ═══ SEAMS ═══ for each [SEAM] task: read-only probe of the real system/data FIRST
               → evidence/<TASK>-probe-<seam>.txt (command + result); the fixture has the SAME
@@ -24,7 +24,7 @@ Phase N (Setup → Foundational → stories → Polish; S: the one flat list is 
               demo_walk: e2e (merge-checklist) → the walk is a machine's: write an e2e spec that
               drives the slice through the real UI the way the user story reads (no mocked
               backend, no calling component methods), start the app, run it with acceptance_e2e,
-              save evidence/<TASK>-demo-e2e.txt — command, UTC time, "RESULT: PASS|FAIL", output.
+              save evidence/<TASK>-demo-e2e.txt — "RESULT: PASS|FAIL" first, then command, UTC time, output.
               FAIL → fix before the next phase. Nobody saw the slice, so assumptions marked
               "Confirm at: demo" are re-marked final-review and manual ACs still wait for the
               user's words. The user may always ask for the human walk instead.
@@ -33,7 +33,7 @@ Phase N (Setup → Foundational → stories → Polish; S: the one flat list is 
               run the build — TypeScript MUST compile (Vitest/Jest swallow type errors).
 ═══ CLOSE ═══ tasks [X] · fixed bugs → claimed + Evidence · history ON: entry
               (mcp_spec_kit_append_history: "Phase 4 — <name>", agent = Implemented-by, evidence files)
-              history OFF: "**Implemented-by**: <agent>" in the tasks.md header (first phase only),
+              history OFF: "**Implemented-by**: <agent>" in the tasks.md header (each phase adds its agent),
               evidence files named in the commit body
               · mcp_spec_kit_history_guard + mcp_spec_kit_lint_artifacts
               · ONE commit "feat: [feature] Phase N - [name]"

@@ -11,7 +11,6 @@ failing **blocking** item → NOT READY. Empty command → judged by reading the
 ## Commands
 
 ```
-base_branch:   main                        # defaults to branch_source in git-conventions.md
 build:         [e.g. dotnet build -warnaserror | npm run build]
 test:          [the FULL suite, e.g. dotnet test | npm test -- --watch=false]
 lint:          [e.g. npm run lint]

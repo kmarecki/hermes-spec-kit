@@ -647,7 +647,7 @@ def _facts(fd, tasks, bugs):
                 if "deferred" in m.group(0).lower() and item not in follow:
                     follow.append(item)
     pending = _assumptions(fd)
-    return {"ci": ci, "rounds": _round_facts(fd),
+    return {"ci": ci, "implemented_by": _implemented_by(fd), "rounds": _round_facts(fd),
             "bugs_verified_by": {b["id"]: b["verified_by"] for b in archived + bugs if b["status"] == "verified" and b["verified_by"]},
             "claimed_unverified": [b["id"] for b in bugs if b["status"] == "claimed"],
             "follow_ups": follow,
@@ -661,6 +661,7 @@ def _facts_md(facts):
     return "\n".join([
         "## Facts",
         "",
+        f"- Implemented by: {', '.join(facts['implemented_by']) or 'not recorded'}",
         f"- CI: {', '.join(facts['ci']) or 'none cited'}",
         f"- Review rounds: {rounds or 'none'}",
         f"- Bugs verified by: {' · '.join(f'{k} {v}' for k, v in facts['bugs_verified_by'].items()) or 'no verified bug'}"
@@ -1158,7 +1159,7 @@ def _phase_card(state):
         4: "phase evidence saved (GREEN; RED by process level, test-after: GREEN only), probes per [SEAM], tasks [X], history entry with Implemented-by → one commit per phase (P1: one); then "
            + ("the tail (sync, regen, changed lanes' checks) and the final review — acceptance runs once, after it" if state["keys"]["acceptance_run"] == "after-review" else "accept"),
         5: f"{state['bugs']['open']} open, {state['bugs']['claimed']} claimed-unverified → verify with user/ci/other-agent or run 'bugfix {f}'; then the final review ({FINAL_REVIEW}) must say READY",
-        6: "final review READY and fresh, every bug verified/superseded, close.md (Architecture Decisions) + change-record.md → one commit spec(phase-6)",
+        6: "final review READY and fresh, no open bug (a claimed one is listed as unverified), close.md (Facts, Architecture Decisions); change-record.md at P3 / Security high → one commit spec(phase-6)",
     }[phase]
     fr = state.get("final_review") or {}
     def _stale_note(r, what):

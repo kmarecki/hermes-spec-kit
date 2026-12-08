@@ -117,9 +117,9 @@
 
 ## Engineering Guidelines
 
-*(mvp: one line. standard / regulated: layout and module boundaries, lint / format config, testing shape, coverage target; every MUST also appears as a P-item in `specs/merge-checklist.md`.)*
+*(mvp: one line. standard / regulated: layout and module boundaries, lint / format config, testing shape, coverage target; a MUST is written once, as a P-item in `specs/merge-checklist.md` — here only its number.)*
 
-- [e.g., "Modules own their tables; no cross-module SQL" — MUST — P3]
+- [e.g., modules own their tables — MUST: P3] · [non-MUST guidance in a line]
 
 ## Rejected Alternatives
 

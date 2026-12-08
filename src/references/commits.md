@@ -1,7 +1,7 @@
 # Commits
 
 Size S and M (`sizing.md`): spec + plan + tasks in one commit `spec(phase-1-3)`. Process level P1 (`rigor.md`): the implementation in one `feat: [feature] - [summary]`, on `main` when `blocked_branches: none`. Otherwise every phase ends in ONE commit, preceded by its `history.md` entry when history is on for the
-feature (`history-tracking.md`: default size L only). Project overrides: `specs/git-conventions.md`.
+feature (`history-tracking.md`). Project overrides: `specs/git-conventions.md`.
 
 ## Per-skill messages
 
@@ -37,4 +37,4 @@ feature (`history-tracking.md`: default size L only). Project overrides: `specs/
 - Never commit a red suite during implement; no commits inside a RED sub-phase.
 - No commit hashes in history entries (squash-merge kills them); the commit *message* is the link.
 - Not a git repo → skip silently.
-- Before every commit: `mcp_spec_kit_lint_artifacts` → 0 errors (no MCP: re-read ids and statuses).
+- `mcp_spec_kit_lint_artifacts` → 0 errors before a commit, as often as the Commits row of `rigor.md` says (no MCP: re-read ids and statuses).

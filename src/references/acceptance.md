@@ -136,7 +136,7 @@ LOOP:
     FOR each fail / missing AC and each regression:
       an open or claimed bug already names it → set it back to open ("failed again in
         acceptance round N"), else log a new bug (spec-kit-test entry format) with
-        Area: AC-### · Steps: its Given/When/Then · Actual: the failing assertion ·
+        Area: AC-### · Steps: its Given/When · Expected: its Then · Actual: the failing assertion ·
         Source: acceptance round N — no per-bug confirmation inside the loop (the failing
         test is the evidence); the round lists every bug it logged
     STOP and ASK instead of fixing when:
@@ -152,7 +152,7 @@ LOOP:
 `flaky="<names>"` + `**Flaky**: <tests> — <file> — owner: "<quote>"`.
 
 Inside the loop every question that cannot wait is an **assumption** in decisions.md
-(preflight check 7), never an invented ruling. Bugs fixed by the loop are `claimed` with
+(preflight check 6), never an invented ruling. Bugs fixed by the loop are `claimed` with
 `Evidence: output:evidence/acceptance-r<N>.txt`; they become `verified` only with an oracle
 (`ci:<id>` running the acceptance suite on that commit, the user, or `review:<other-agent>`).
 

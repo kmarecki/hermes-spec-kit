@@ -15,16 +15,16 @@ metadata:
 
 **Phase**: 4 · **Persona**: disciplined engineer building to spec — no scope creep, no unrequested refactoring; builder, not designer.
 **Purpose**: execute `tasks.md` phase by phase — the phase's tests RED, then code GREEN, then one commit. `BF-###` tasks run the same cycle — a bug's, or (`premerge_findings: tasks`) a final-review finding's: the whole batch, then one delta round.
-**Full procedure**: `spec-kit/references/skills/spec-kit-implement.md` (bugfix / quickfix, regression umbrella, re-run). **Rules that bind**: `spec-kit/references/evidence.md` (your word is not evidence; RED/GREEN/probe files every tier) · `spec-kit/references/commits.md`.
+**Full procedure**: `spec-kit/references/skills/spec-kit-implement.md` (bugfix / quickfix, regression umbrella, re-run). **Rules that bind**: `spec-kit/references/evidence.md` (your word is not evidence) · `spec-kit/references/commits.md`.
 
 ## Before writing
 - `spec-kit/references/preflight.md`. **BLOCK** if `tasks.md`, `plan.md` or `spec.md` is missing. The only phase that edits source code.
-- Load tasks, plan, data-model, contracts, research, quickstart, constitution, bugs (as present). `> **TDD**: Bypassed` → no test cycle. Evidence rules are the same for every size.
+- Load tasks, plan, data-model, contracts, research, quickstart, constitution, bugs (as present). `> **TDD**: Bypassed` → no test cycle. The process level, not the size, decides the evidence files.
 - MCP: `mcp_spec_kit_get_next_actions` — read the phase card now and after every compaction.
 
 ## Per phase
 1. **RED** — `> **TDD**: test-after` → skip RED: write the code, then the phase's tests, freeze after GREEN (`spec-kit/references/rigor.md`). Else write every `[TEST]` task of the phase; run them; each fails for the right reason. Save `evidence/<phase>-red.txt` (phase card `process:` — P3 every phase; P2 only a phase with an `[AC-###]` test or a `[SEAM]`; P1 none; a `[TEST] [SEC]` always). Then `mcp_spec_kit_acceptance_freeze(feature)` — a frozen `[AC-###]` test changes only with the user's approval (`spec-kit/references/acceptance.md`; `test_freeze: diff` → not refused, the reviewer reads the change; `off` → no guard).
-2. **`[SEAM]`** — before the fixture: read-only probe of the real system → `evidence/<TASK>-probe-<seam>.txt`; the fixture matches its shape, **names its probe file** and holds no real data (full procedure, SEAMS; lint checks). All sizes; rigor mvp: recommended, not required.
+2. **`[SEAM]`** — before the fixture: read-only probe of the real system → `evidence/<TASK>-probe-<seam>.txt`; the fixture matches its shape, **names its probe file** and holds no real data (full procedure, SEAMS; lint checks). Rigor mvp: recommended, not required.
 3. **GREEN** — simplest code; run this phase's tests; save `evidence/<phase>-green.txt`; run the build (TypeScript must compile).
 4. Mark the phase's tasks `[X]`; fixed bugs → `claimed` + `Evidence:` (never `verified`).
 5. History on (phase card) → entry (`mcp_spec_kit_append_history`: phase, skill, **agent = Implemented-by**, artifacts, tests, evidence = the RED/GREEN/probe files, commit, note ≤ 25 words); history off → every phase makes sure its agent is on the tasks.md header line `**Implemented-by**: <agent>[, <agent>]` (add yourself when another agent started the feature — `claude, hermes`) and the commit body names the evidence files. Then `mcp_spec_kit_history_guard` + `mcp_spec_kit_lint_artifacts` (P1: once, before the single commit; P2: at phase end) → commit `feat: [feature] Phase N - [name]` with the agent trailer (commits.md) (P1: one commit for the whole implementation; bugfix: `fix: [feature] BF-### - description`).

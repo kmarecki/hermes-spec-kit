@@ -6,15 +6,13 @@ Skills: constitution, specify, clarify, plan, tasks, implement, test, review, su
 Development modes:
   - **Specify** (default): Specify → [Clarify] → Plan → Tasks → [Review] → Implement → Test → Final review → Close
   - **Bugfix**: Test → [Clarify] → Plan → Tasks → Implement → Test → Final review → Close (auto-chains inner loop)
-  - **Size tiers** (declared in spec.md): S = short spec/plan/tasks, auto-chained; M = default; L = full artifacts + pre-implement review
+  - **Rigor × size** (`rigor:` in specs/git-conventions.md, `**Size**:` in spec.md) decide the ceremony — the phase card says what applies
 
 Key behaviors:
   - Constitution (`specs/constitution.md`) is project setup, checked once; the final review enforces its rules
-  - Each design phase commits its own artifacts; implementation commits once per phase
   - The final review (`review-final.md`) must say READY on the current code before close
   - Phase 6 (Close/Summarize) is mandatory; it writes/updates ADRs and keeps this file current
-  - Implementation uses phase-level TDD: all tests RED first, all code GREEN, then commit
-  - TDD can be bypassed at user request during task generation
+  - Testing mode (TDD / test-after) comes from the constitution's Principle 1
   - Spec health score (0-100%) computed at close
   - Regressions caught by final full-suite run → one umbrella fix task
 

@@ -20,9 +20,9 @@
 Findings a feature's final review deferred. Written by each feature close; the epic cannot close
 while a Target is empty.
 
-| ID | From feature | Finding | Target (row # / new row / dropped — who said so) |
+| ID | From feature | Finding (its Q id in that feature's review-final.md — not restated) | Target (row # / new row / dropped — who said so) |
 |----|--------------|---------|---------------------------------------------------|
-| FU-001 | [NNN-feature] | [Q2 — the finding in one line] | |
+| FU-001 | [NNN-feature] | [Q2] | [row # / dropped — …] |
 
 ## EAC coverage
 

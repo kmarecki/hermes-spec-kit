@@ -44,8 +44,8 @@ pre-implement review, when the process level asks for one, stays a separate step
 
 **What never shrinks with size** (the process level may: `rigor.md`): the GREEN evidence, the probe per seam, the acceptance round that
 documents every AC passing (automated where a harness exists, `manual` with the user's quoted
-words where none can), the oracle rule (your word is not evidence), the final-review gate,
-the change record. A small change still has to prove it works.
+words where none can), the oracle rule (your word is not evidence), the final-review gate.
+A small change still has to prove it works.
 
 ## Changing the tier
 

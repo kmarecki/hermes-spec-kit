@@ -1,6 +1,6 @@
 # Implementation Plan: [FEATURE]
 
-**Branch**: [###-feature-name] | **Date**: [DATE] | **Spec**: spec.md | **Size**: [S | M | L]
+**Branch**: [###-feature-name] | **Date**: [DATE] | **Spec**: spec.md (size and security level are read there)
 **Modules**: [module names as in `design_dir` — the design docs the close will patch; delete when the project keeps none]
 
 > Size S: keep Summary, Current Design, the Technical Context lines that matter, Seams,

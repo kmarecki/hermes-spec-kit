@@ -4,7 +4,7 @@
 **Size**: [S | M | L] — [one-line reason; `spec-kit/references/sizing.md`]
 **Epic**: [NNN-epic-name — the epic directory under `epics_dir`; delete the line when the project keeps none]
 **Security**: [none | low | medium | high — reason; only with `compliance: baseline` (`spec-kit/references/compliance.md`); delete otherwise]
-**History**: [on | off — only to override the project default (`history:` in git-conventions, default large = L only); delete otherwise]
+**History**: [on | off — only to override the project default (`history:` in git-conventions); delete otherwise]
 **Input**: "[USER DESCRIPTION]"
 
 > Size S (a single bugfix or a small enhancement): **a few lines** — one sentence of intent,
@@ -55,6 +55,6 @@ The pre-implement review checks this table; the final review verdicts it under �
 - **SC-001**: [measurable outcome, e.g. "a 1 000-row import completes in < 10 s"]
 - **SC-002**: [user or business metric]
 
-## Assumptions
+## Assumptions *(scope and environment only — a question the user would decide is a `decisions.md` assumption, not a line here)*
 
 - [target users, scope boundaries, environment, dependencies on existing services]

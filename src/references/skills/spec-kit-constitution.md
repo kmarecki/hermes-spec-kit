@@ -290,10 +290,10 @@ shows what is already written and `unanswered` what is left — an amendment ask
 
 | Ask | Writes (one home each) |
 |---|---|
-| **Pipeline** — which CI, or none; what runs on a PR, what on merge; required checks and approvals | merge-checklist `review_run` (`local` · `ci` · `pr`), `ci_jobs`, `ci_queue`, `ci_status`, `pr_checks`; git-conventions `ci_before_pr` |
+| **Pipeline** — which CI, or none; what runs on a PR, what on merge; required checks and approvals | merge-checklist `review_run`, `ci_jobs`, `ci_queue`, `ci_status`, `pr_checks`; git-conventions `ci_before_pr` |
 | **Branches** — base branch, protected branches, merge style (squash / merge / rebase), who may merge | git-conventions `branch_source`, `blocked_branches`, `sync_before_review` |
-| **Deployment** — how a merged change reaches users, the shared environments, whether a branch gets a preview | git-conventions `deploy` (`none` · `on-merge` · `on-tag` · `manual` · `store` · `registry`), `environments`; Tech Stack names the platform only |
-| **End to end** — what drives the real product from outside, how the product is started for it, where it runs before merge | merge-checklist `e2e_env` (`local` · `preview` · `none`), `run_local`, `acceptance_e2e`, `acceptance_e2e_results`, `acceptance_e2e_ready` (`spec-kit/references/acceptance.md` §5); then the `demo_walk` question below |
+| **Deployment** — how a merged change reaches users, the shared environments, whether a branch gets a preview | git-conventions `deploy`, `environments` (values: the template's comment); Tech Stack names the platform only |
+| **End to end** — what drives the real product from outside, how the product is started for it, where it runs before merge | merge-checklist `e2e_env`, `run_local`, `acceptance_e2e`, `acceptance_e2e_results`, `acceptance_e2e_ready` (`spec-kit/references/acceptance.md` §5); then the `demo_walk` question below |
 
 What "end to end" and "deployed" mean differs by purpose — recommend from this table, never force
 a web shape on something else:

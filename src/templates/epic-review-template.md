@@ -41,4 +41,4 @@ Changes applied to epic.md / plan.md / features.md: [list] · open rulings for t
 
 **Verdict**: CLOSED | NOT-DONE
 EAC verified: [each with evidence — feature ACs, probe, user's quoted words] · dropped scope: [rows + why] ·
-follow-ups: [each FU row → target row / dropped] · design docs patched: [list] · ADRs: [list] · devil's advocate at close: "what does the goal look like unmet?" — [answer]
+follow-ups: [every `## Follow-ups` row in features.md has a target — yes / which not] · design docs patched: [list] · ADRs: [list] · devil's advocate at close: "what does the goal look like unmet?" — [answer]
