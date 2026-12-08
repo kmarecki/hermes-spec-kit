@@ -595,10 +595,38 @@ def test_final_review_round():
         check("ui_acceptance without a harness is only reported where a criterion needs the UI", not any("ui_acceptance" in f["msg"] for f in lint.run_lint("f", state._derive("f"))))
 
 
+def test_recheck_round():
+    print("\n═══ re-check of the fixes ═══")
+    from speckit import core, state
+    with project({"specs/merge-checklist.md": "lanes:\n  api: src/api/** # backend\ntrigger_paths:\n  security: src/**/Auth/** # auth code\nchecks:\n  a: tail → cmd → strict\n  b: phase → [ -f x ] && echo ok\n  c: phase → [e.g. mypy]\n"}):
+        k = settings._keys()
+        check("lanes and trigger_paths keep their one-space comments out of the globs", k["lanes"]["api"]["paths"] == ["src/api/**"] and k["trigger_paths"]["security"] == ["src/**/Auth/**"], str((k["lanes"], k["trigger_paths"])))
+        check("a mistyped option is reported, a shell test in brackets is a command, the template example is not", "a" not in k["checks"] and k["checks"].get("b", {}).get("command") == "[ -f x ] && echo ok" and "c" not in k["checks"], str((k["checks"], k["invalid"])))
+    ok = lambda s: bool(core._APPROVED_BY_RE.search(s))
+    check("'none yet — will ask' is not an approval; 'None Smith — \"ok\"' is", not ok("**Approved-by**: none yet — will ask") and not ok("**Approved-by**: none required — size M") and ok('**Approved-by**: None Smith — "ok"') and ok("**Approved-by**: None Smith — pr:12"))
+    rnd = "# R\n\n## Round 1 — d — review:codex · model: m\n\n**Verdict**: READY\n**Reviewed-commit**: abc1234\n"
+    close = "# Close\n\n## Facts\n- Gate: passed 2026-12-08T10:00:00+00:00 at abc1234\n\n## Architecture Decisions\nnone\n"
+    base = {"specs/git-conventions.md": "rigor: standard\n", "specs/merge-checklist.md": "test_freeze: off\n", "specs/f/spec.md": "# S\n**Size**: M\n- **AC-001** (FR-001) x — Verify: unit\n", "specs/f/plan.md": "# P\n",
+            "specs/f/tasks.md": "- [x] T001 a\n", "specs/f/review-final.md": rnd, "specs/f/close.md": close,
+            "specs/f/acceptance.md": "# A\n\n## Round 1 — d\n\n**Result**: PASS\n**Commit**: abc1234\n"}
+    with project({**base, "specs/f/tasks.md": "- [x] T001 a\n- [ ] T002 added after the close\n"}):
+        check("a stamped close with a task added and not done is not closed", state._derive("f")["status"] == "close-blocked")
+    with project({**base, "specs/f/acceptance.md": base["specs/f/acceptance.md"] + "\n## Round 2 — d\n\n**Result**: FAIL\n**Commit**: abc1235\n"}):
+        check("a stamped close with a later failing acceptance round is not closed", state._derive("f")["status"] == "close-blocked")
+    with project(base):
+        check("a stamped close with nothing reopened is closed", state._derive("f")["status"] == "closed")
+    unstamped = {**base, "specs/f/close.md": "# Close\n\n## Facts\n- none\n\n## Architecture Decisions\nnone\n", "specs/merge-checklist.md": "test_freeze: off\nchecks:\n  types: phase → mypy src\n",
+                 "specs/f/evidence/phase-1-check-types.txt": "RESULT: FAIL\n"}
+    with project(unstamped):
+        s = state._derive("f")
+        check("a close refused for a FAILED check is close-blocked (a failed file proves the check was there)", s["status"] == "close-blocked" and any("types" in p for p in s["close_blocked"]), str(s["close_blocked"]))
+    with project({"specs/f/spec.md": "# S\n", "specs/f/decisions.md": "| D-004 | 2026-12-01 | ruling | Phase 2 | use list[int] or tuple? | list | tuple | user: \"list\" | — |\n"}):
+        check("a ruling whose text holds a bracket is still a ruling", "D-004" in review._change_record_md(Path("specs/f")))
+
 def main():
     print("═" * 55 + "\n  spec-kit — unit tests of the speckit package\n" + "═" * 55)
     for t in (test_package_shape, test_globs, test_settings_parser, test_freeze_digest, test_artifact_parsers, test_review_rounds, test_epic_files,
-              test_fail_closed_parsing, test_rigor_cannot_be_lowered_silently, test_close_gate, test_scan_and_staleness, test_regulated_lint, test_tool_guard, test_test_integrity, test_existing_projects, test_project_checks, test_change_record_draft, test_lean_evidence_and_ui_acceptance, test_final_review_round):
+              test_fail_closed_parsing, test_rigor_cannot_be_lowered_silently, test_close_gate, test_scan_and_staleness, test_regulated_lint, test_tool_guard, test_test_integrity, test_existing_projects, test_project_checks, test_change_record_draft, test_lean_evidence_and_ui_acceptance, test_final_review_round, test_recheck_round):
         try:
             t()
         except Exception as e:                                   # a crash is a failure, with its trace

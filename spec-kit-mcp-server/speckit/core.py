@@ -86,7 +86,7 @@ _TEST_AFTER_RE = re.compile(r"^>?\s*\*\*TDD\*\*:\s*(test-after|Bypassed)", re.M 
 
 # A value on the same line that is not a placeholder: the header keys fail closed — an empty,
 # bracketed or "pending" value is the same as no line.
-_NOT_A_VALUE = r"(?!\[|<|[—-](?![ \t]*pr:)|(?:pending|n/?a|tbd|todo)\b|none\b(?![ \t]+[^\s—-]+[ \t]*—))"
+_NOT_A_VALUE = r"(?!\[|<|[—-](?![ \t]*pr:)|(?:pending|n/?a|tbd|todo)\b|none\b(?![ \t]+[^\s—-]+[ \t]*—[ \t]*(?:[\"“'«]|pr:)))"
 
 _APPROVED_BY_RE = re.compile(r"^\*\*Approved-by(?::\*\*|\*\*:)[ \t]*" + _NOT_A_VALUE + r"\S", re.M | re.I)
 

@@ -250,7 +250,8 @@ def _checklist():
         m = _MC_SUB_RE.match(line)
         if m:
             # a comment starts after two spaces: a command may hold " #" itself (grep "TODO #")
-            blocks[current].setdefault(m.group(1), re.sub(r"\s{2,}#.*$", "", m.group(2)).strip())
+            # (checks only — a glob in lanes / trigger_paths never holds one, so one space ends it there)
+            blocks[current].setdefault(m.group(1), re.sub(r"\s{2,}#.*$" if current == "checks" else r"\s+#.*$", "", m.group(2)).strip())
         elif line[:1] in (" ", "\t") and line.strip():
             blocks[current].setdefault("?unreadable", []).append(line.strip())   # reported by _keys(); the block stays open
         else:
@@ -330,8 +331,10 @@ def _keys():
                 paths = _globs(opt[6:])
         if len(command) > 1 and command[0] == command[-1] == "`" and "`" not in command[1:-1]:
             command = command[1:-1].strip()   # backticks around the whole command are markdown, inside it they are shell
-        if command.startswith("["):
+        if command.lower().startswith("[e.g"):
             bad.append("the command is still the template's [e.g. …] placeholder")
+        if re.search(r"(?:^|\s)→\s*\S*$", command):
+            bad.append(f"'{command.rsplit('→', 1)[-1].strip() or '→'}' after the last arrow is not block | warn | paths=<globs>")
         if not when or bad or not command:
             invalid.append(f"checks: {name} is not '<{' | '.join(CHECK_MOMENTS)}>[, …] → <command> [→ block | warn] [→ paths=<globs>]'" + (f" (unreadable: {', '.join(bad)})" if bad else ""))
         else:

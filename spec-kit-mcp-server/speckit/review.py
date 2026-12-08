@@ -260,7 +260,14 @@ def _gate_stamped(fd):
                   for c in CLOSE_DOCS if (fd / c).exists())
     # a stamp answers "did settings change since?", not "was it reopened?": a later review round
     # that does not pass means the feature is being worked on again
-    return stamped and _final_review(fd).get("verdict") in PASSING_VERDICTS
+    # that does not pass, a task added and not done, or a failing acceptance round means the
+    # feature is being worked on again. Read from the files only — no git call on this path.
+    if not stamped:
+        return False
+    vm = _VERDICT_RE.search(_last_round_text(fd, FINAL_REVIEW))
+    tasks = _parse_tasks((fd / "tasks.md").read_text(errors="replace")) if (fd / "tasks.md").exists() else []
+    rm = _ACC_RESULT_RE.search(_last_round_text(fd, ACCEPTANCE))
+    return bool(vm) and vm.group(1) in PASSING_VERDICTS and all(t["done"] for t in tasks) and (rm is None or rm.group(1) == "PASS")
 
 
 def _closed_before_gate(fd):
@@ -336,7 +343,7 @@ def _change_record_md(fd):
     rulings = []
     for row in dec.splitlines():
         cells = [c.strip().strip("`*").lower() for c in row.strip().strip("|").split("|")]
-        if len(cells) >= 3 and cells[2] == "ruling" and re.fullmatch(r"d-\d+", cells[0]) and "[" not in row:   # the Kind cell, not a word in the question
+        if len(cells) >= 3 and cells[2] == "ruling" and re.fullmatch(r"d-\d+", cells[0]) and not cells[1].startswith("["):   # the Kind cell, not a word in the question
             rulings.append(cells[0].upper())
     round_no = (_ROUND_RE.findall(_last_round_text(fd, ACCEPTANCE)) or [ar.get("rounds")])[0]   # the number the round carries, not how many rounds the file holds
     verification = (f"acceptance round {round_no} {ar['result']} @ {ar['commit']}" if ar.get("present") and ar.get("result") and ar.get("commit") else "[FILL: no acceptance.md — how it was verified]") \
@@ -401,8 +408,8 @@ def _gate_problems(fd, fresh=True):
                 problems.append(f"{b['id']} is verified without a Verified-by oracle")
     # project checks, the freeze and ci_before_pr follow today's settings: they are asked of a
     # feature that is closing (fresh), never of one that closed before the setting existed
-    if fresh:
-        problems += [msg for _, level, msg in _check_findings(fd) if level == "block"]
+    # (a check that FAILED is different: its file proves the check was there when the feature closed)
+    problems += [msg for _, level, msg in _check_findings(fd) if level == "block" and (fresh or "did not pass" in msg)]
     if fresh and _unfrozen_tests(fd):
         problems.append(f"acceptance tests were never frozen (test_freeze: {_keys()['test_freeze']}) — call acceptance_freeze; pass red_results=<the failing run's result files> when you have them")
     if (never := _never_failed(fd)):
