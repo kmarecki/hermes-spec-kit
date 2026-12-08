@@ -8,7 +8,7 @@ from .core import (
     _HISTORY_RE, _ROUND_RE, _feature_dir, _now,
 )
 from .epics import _epic_defaults
-from .review import _acceptance_round, _facts, _closed_before_gate, _final_review, _gate_problems, _health
+from .review import _acceptance_round, _facts, _closed_before_gate, _final_review, _gate_problems, _gate_stamped, _health
 from .settings import _conventions, _keys, _keys_segment, _parse_size, _pre_review, _process, _review_run, _rigor
 
 
@@ -60,7 +60,7 @@ def _derive(feature):
     elif closed_on_disk:
         if open_bugs:
             phase, status = 5, "reopened"
-        elif not _closed_before_gate(fd) and (blocked := _gate_problems(fd, fresh=False)[0]):
+        elif not _closed_before_gate(fd) and not _gate_stamped(fd) and (blocked := _gate_problems(fd, fresh=False)[0]):
             phase, status = 5, "close-blocked"   # the close document is there, the gate is not open
         else:
             phase, status = 6, "closed"
@@ -111,7 +111,7 @@ def _phase_card(state):
         2: "plan.md, research.md, data-model.md, contracts/*, quickstart.md — no code",
         3: "tasks.md only — no code",
         4: "source code, tasks.md [X] marks, bugs.md status→claimed with Evidence",
-        5: "bugs.md only — log before fix; verified needs an oracle",
+        5: "bugs.md (log before fix; verified needs an oracle), acceptance.md and review-final.md rounds, tasks.md BF-### lines for review findings (premerge_findings: tasks)",
         6: "close.md + change-record.md, plan.md Current Design, spec/plan deviation patches, ADRs, AGENTS.md",
     }[phase]
     chained = state["size"] in ("S", "M")   # references/sizing.md: S and M frame in one commit, L per phase
@@ -152,7 +152,7 @@ def _phase_card(state):
         f"PHASE CARD — {f}",
         f"phase: {phase} ({state['phase_name']})  status: {state['status']}  size: {state['size']}{'' if state['size_declared'] else ' (undeclared — treated as M)'}  rigor: {state['rigor']['level']} ({state['rigor']['source']})  process: {state['process']}  health: {state['health']}%",
         f"allowed writes: {allowed}",
-        f"next gate: {gate}",
+        f"next gate: {gate}" + (" · CLOSE BLOCKED (the close document exists, the gate is shut — not a reopen): " + "; ".join(state["close_blocked"][:3]) if state.get("close_blocked") else ""),
         f"tasks: {state['tasks']['done']}/{state['tasks']['total']} done ({state['tasks']['bugfix']} BF) · implemented by: {', '.join(state['implemented_by']) or '—'} (a reviewer in this list = self-review)",
         f"bugs: {state['bugs']['open']} open · {state['bugs']['claimed']} claimed · {state['bugs']['verified']} verified",
         f"rules: history.md {'ON — entry before every commit' if state['history']['on'] else 'OFF — timeline from git at close'} ({state['history']['source']}) · additive-only · evidence before claims{_keys_segment(state['keys'])}",
@@ -239,6 +239,16 @@ def _write_context(fd, state):
     return False
 
 
+def _regulated_lint_problems(state):
+    """Rigor regulated closes on a clean lint: its error findings, each as a gate problem."""
+    if state["rigor"]["level"] != "regulated":
+        return []
+    from .lint import run_lint   # lint reads the derived state; imported here to keep the modules acyclic
+    errs = [f for f in run_lint(state["feature"], state) if f["severity"] == "error"]
+    return [f"lint error (rigor regulated closes on a clean lint) — {f['file']}: {f['msg']}" for f in errs[:8]] \
+        + ([f"… and {len(errs) - 8} more lint error(s) — run lint_artifacts"] if len(errs) > 8 else [])
+
+
 def _validate_phase(state, to_phase):
     fd = _feature_dir(state["feature"])
     for art in PREREQUISITES.get(to_phase, []):
@@ -249,7 +259,7 @@ def _validate_phase(state, to_phase):
         if left:
             return False, f"Prerequisite not met: tasks not done: {left}"
     if to_phase == 6:
-        problems, _ = _gate_problems(fd)
+        problems = _gate_problems(fd)[0] + _regulated_lint_problems(state)
         if problems:
             return False, "Prerequisite not met: " + "; ".join(problems)
     return True, None

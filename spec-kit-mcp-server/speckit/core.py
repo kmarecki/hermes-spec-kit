@@ -86,7 +86,7 @@ _TEST_AFTER_RE = re.compile(r"^>?\s*\*\*TDD\*\*:\s*(test-after|Bypassed)", re.M 
 
 # A value on the same line that is not a placeholder: the header keys fail closed — an empty,
 # bracketed or "pending" value is the same as no line.
-_NOT_A_VALUE = r"(?!\[|<|—|-(?:\s|$)|(?:pending|n/?a|none|tbd|todo)\b)"
+_NOT_A_VALUE = r"(?!\[|<|[—-](?![ \t]*pr:)|(?:pending|n/?a|none|tbd|todo)[ \t.]*$)"
 
 _APPROVED_BY_RE = re.compile(r"^\*\*Approved-by(?::\*\*|\*\*:)[ \t]*" + _NOT_A_VALUE + r"\S", re.M | re.I)
 
@@ -115,7 +115,7 @@ _FINDING_ROW_RE = re.compile(r"^\|\s*[`*]*(Q\d+)[`*]*\s*\|\s*[`*]*(CRITICAL|HIGH
 
 _ROUND_RE = re.compile(r"^## Round (\d+)\b[^\n]*$", re.M)
 
-_VERDICT_RE = re.compile(r"\*\*Verdict\*\*:[ \t]*(READY-WITH-FOLLOWUPS|AWAITING-OWNER|NOT READY|READY)\b(?![ \t]*\|)")
+_VERDICT_RE = re.compile(r"\*\*Verdict\*\*:[ \t]*(READY-WITH-FOLLOWUPS|AWAITING-OWNER|NOT READY|READY(?!-))\b(?![ \t]*\|[ \t]*(?:READY|AWAITING|NOT READY))")
 
 _REVIEWED_COMMIT_RE = re.compile(r"\*\*Reviewed-commit\*\*:\s*([0-9a-f]{7,40})\b")
 
@@ -129,7 +129,7 @@ _AC_IN_NAME_RE = re.compile(r"(?<![A-Za-z0-9])AC[-_]?(\d{3})(?!\d)", re.I)
 
 _AC_TAG_RE = re.compile(r"\[AC-(\d{3})\]")
 
-_ACC_RESULT_RE = re.compile(r"\*\*Result\*\*:[ \t]*(PASS|FAIL|STOPPED)\b(?![ \t]*\|)")
+_ACC_RESULT_RE = re.compile(r"\*\*Result\*\*:[ \t]*(PASS|FAIL|STOPPED)\b(?![ \t]*\|[ \t]*(?:PASS|FAIL|STOPPED))")
 
 _ACC_COMMIT_RE = re.compile(r"\*\*Commit\*\*:\s*([0-9a-f]{7,40})\b")
 

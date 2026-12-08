@@ -1,7 +1,9 @@
 # Lean profiles — mvp / standard / regulated: design
 
-> **Status:** implemented on `feat/lean-profiles` (2026-12-07, steps 1–8 of §9, one commit each; both test
-> files green). The installers have not been run. Designed against `feat/compliance-baseline` at `a64127a`. Evidence: 27 features of the `oesgpoint` repository read in full (521 logged bugs, 65
+> **Status:** implemented on `feat/lean-profiles` (2026-12-07, steps 1–8 of §9, one commit each), then
+> hardened on 2026-12-08 after three adversarial reviews: one close gate, fail-closed parsing, test-integrity
+> checks, the failing run by revert, `test_author`, status `close-blocked` (CHANGELOG, first Unreleased
+> section; what newly blocks an existing project: `migration.md`). Three test suites green. The installers have not been run. Designed against `feat/compliance-baseline` at `a64127a`. Evidence: 27 features of the `oesgpoint` repository read in full (521 logged bugs, 65
 > final-review rounds, 77 acceptance rounds), plus that repository's git history.
 
 ## 1. Constraints set by the owner

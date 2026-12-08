@@ -319,9 +319,40 @@ All existing specs are compatible with Hermes Agent skills.
 
 ## Moving a project to the profiles (mvp / standard / regulated)
 
-Nothing has to change on the day of the upgrade: `rigor: lean` and `rigor: strict` are read as
-`mvp` and `regulated`, and every new key is optional — a project without it behaves as before.
-Three things do change without a key:
+`rigor: lean` and `rigor: strict` are read as `mvp` and `regulated`, and every new key is
+optional. Features that are already closed stay closed and are not held to the newer rules.
+A feature still **in flight** meets a stricter close gate, with or without a key:
+
+| What now blocks the close (`advance_phase` 5 → 6, `close_feature`) | What to do |
+|---|---|
+| A task that is not ticked | finish it; a dropped task is ticked with `dropped — D-###` naming its ruling |
+| A bug whose status is not `claimed`, `verified` or `superseded` (also `closed`, `done`, `wontfix`) | write one of the known statuses |
+| Acceptance criteria and no `acceptance.md` round — also at the lightest level, which used to close on the user's word | run `accept [feature]` once |
+| Done `[TEST] [AC-###]` tasks that were never frozen (an absent `test_freeze` means `hash`) | call `acceptance_freeze` once, or write `test_freeze: off` |
+| `acceptance_run: after-review` and a round with a `deferred` criterion, or a `manual` one without `user: "…"` in its row | run it, or ask the user, and append a round |
+| Rigor `regulated`: any lint **error** | run `lint_artifacts` and fix them |
+
+New lint findings on a feature in flight:
+
+- a `*-red*` evidence file that shows no failing test — error at every rigor;
+- a done `[TEST]` task without a `*-green*` file — warning; `regulated`: error;
+- `regulated`: no `**Security**:` line, requirements without any `**AC-###**`, a review round
+  that is not another agent's or names no model, `final_review` / `test_freeze` /
+  `ci_before_pr` written weaker than the regulated value — errors. A feature closed before the
+  upgrade and reopened later gets these as warnings;
+- a spec that lowers the project's rigor (`**Rigor**: mvp` under `regulated`) is ignored until
+  `decisions.md` has a `ruling` row naming Rigor — the feature runs at the project's level.
+
+`diff_scan` also reports skip markers added to test files, test files deleted, and files where
+more tests are removed than added (warnings; `regulated`: errors). Quote the owner's ruling
+beside such a finding in the review when the change is intended.
+
+A close that passes gets a `- Gate: passed …` line in the `## Facts` block of `close.md`; keep
+it — it is what keeps the feature closed when the project's settings get stricter later. A
+`close.md` written while the gate is shut shows the status `close-blocked`, which is not a
+reopen: fix what is listed and close again.
+
+Three things also change in how the phases run, without a key:
 
 - `rigor: strict` (now `regulated`) always means `compliance: baseline`. Specs without a
   `**Security**:` line get a lint warning; add `none | low | medium | high — reason`.

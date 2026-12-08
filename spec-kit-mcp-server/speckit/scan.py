@@ -20,8 +20,8 @@ _SCAN_LINE_PATTERNS = [
     ("aws-access-key", "error", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
     ("focused-test", "error", re.compile(r"\b(fdescribe|fit|describe\.only|it\.only|test\.only)\s*\(")),
     ("skipped-test", "warning", re.compile(
-        r"\b(?:xit|xdescribe|xtest|(?:it|test|describe|context)\.(?:skip|todo))\s*\(|@pytest\.mark\.(?:skip|skipif|xfail)\b|@unittest\.skip|\bpytest\.skip\("
-        r"|@(?:Ignore|Disabled)\b|\[(?:Ignore|Skip)\b|\bSkip\s*=\s*\"|\bt\.Skip(?:f|Now)?\(|#\[ignore\]")),
+        r"\b(?:xit|xdescribe|xtest|(?:it|test|describe|context)\.(?:skip|todo|fixme)\b)|@pytest\.mark\.(?:skip|skipif|xfail)\b|@unittest\.skip|\bpytest\.skip\(|\bskipTest\("
+        r"|@(?:Ignore|Disabled)\b|\[(?:Ignore|Skip)\b|\bSkip\s*=\s*\"|\bt\.Skip(?:f|Now)?\(|#\[ignore\b|\benabled\s*=\s*false|\bAssert\.Ignore\(")),
     ("debugger", "warning", re.compile(r"^\s*debugger;?\s*$")),
     ("todo", "warning", re.compile(r"\b(TODO|FIXME|HACK|XXX)\b")),
 ]
@@ -30,16 +30,19 @@ _SCAN_FORBIDDEN_FILES = re.compile(r"(?i)\.(pfx|p12|pem|key|keystore|jks|bacpac)
 
 _SCAN_LARGE_BYTES = 1_000_000
 
-_TEST_PATH_RE = re.compile(r"(^|/)(tests?|Tests?|__tests__|e2e|cypress|spec)/|[._-](test|spec|cy)\.[A-Za-z]+$|(^|/)test_[^/]+$|[a-z0-9]Tests?\.[A-Za-z]+$")
+_TEST_PATH_RE = re.compile(r"(^|/)(tests?|Tests?|__tests__|e2e|cypress|spec)/|[._-](test|spec|cy|e2e)\.[A-Za-z]+$|(^|/)tests?(_[^/]+)?\.[A-Za-z]+$|[a-z0-9]Tests?\.[A-Za-z]+$")
 
-_TEST_DEF_RE = re.compile(r"^\s*(?:(?:async\s+)?def test_\w+|(?:it|test)(?:\.\w+)?\s*\(\s*['\"`]|func Test\w+\(|\[(?:Fact|Theory|Test|TestMethod|TestCase)\b|@(?:Test|ParameterizedTest)\b|#\[test\])")
+_SOURCE_EXT_RE = re.compile(r"\.(py|js|jsx|mjs|cjs|ts|tsx|cs|fs|vb|go|rs|java|kt|kts|scala|rb|php|swift|m|mm|c|cc|cpp|h|hpp|dart|ex|exs|lua|sh|feature)$", re.I)
+
+_TEST_DEF_RE = re.compile(r"^\s*(?:(?:async\s+)?def test_\w+|(?:it|test)(?:\.\w+)*\s*\(|func (?:\(\w+ \*?\w+\) )?Test\w+\(|\bt\.Run\(|\[(?:Fact|Theory|Test|TestMethod|TestCase)\b|@(?:Test|ParameterizedTest)\b|#\[(?:\w+::)?(?:test|rstest)\b)")
 
 # checks about the tests themselves: a warning for the reviewer, an error under rigor regulated
 _TEST_INTEGRITY_CHECKS = ("skipped-test", "tests-removed", "test-file-deleted")
 
 
 def _is_test_path(path):
-    return bool(_TEST_PATH_RE.search(path))
+    """A source file that holds tests (not a fixture, a README or a schema under a tests directory)."""
+    return bool(_SOURCE_EXT_RE.search(path)) and bool(_TEST_PATH_RE.search(path)) and not re.match(r"(?i)docs?/", path)
 
 
 def _removed_tests(diff):
@@ -150,9 +153,11 @@ def _check_files(c):
     """Forbidden and oversized files among the changed ones."""
     findings = []
     changed = c.changed
+    _, moved = _git("diff", "--name-status", "-M", "--diff-filter=R", f"{c.mb}..HEAD", "--", ".", ":(exclude)specs")
+    renamed = {parts[1] for line in moved.splitlines() if len(parts := line.split("\t")) == 3}   # a moved test file is not a deleted one
     for status, path in changed:
         if status == "D":
-            if _is_test_path(path):
+            if _is_test_path(path) and path not in renamed:
                 findings.append({"check": "test-file-deleted", "severity": "warning", "file": path, "msg": "a test file is deleted — it needs the owner's ruling in decisions.md"})
             continue
         if _SCAN_FORBIDDEN_FILES.search(path):
@@ -190,6 +195,8 @@ def _scan_added_lines(diff):
         if line.startswith("+") and current:
             text = line[1:]
             for check, sev, rx in _SCAN_LINE_PATTERNS:
+                if check == "skipped-test" and not _is_test_path(current):
+                    continue   # "[Skip to content]" in a page, t.Skip(1) in a query: only a test file skips tests
                 if rx.search(text):
                     findings.append({"check": check, "severity": sev, "file": f"{current}:{lineno}", "msg": text.strip()[:120]})
             lineno += 1

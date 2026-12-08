@@ -18,7 +18,7 @@ def _conventions():
     pairs = re.findall(r"^[ \t]*([a-z_]+):[ \t]*([^\s#]+)", f.read_text(errors="replace"), re.M)
     found = {}
     for k, v in pairs:  # first occurrence wins — the template's "Examples" block repeats keys
-        found.setdefault(k, v.strip("`\"'").rstrip(".,;") or v)
+        found.setdefault(k, v.strip("`\"'.,;") or v)
     return found
 
 
@@ -60,10 +60,10 @@ def _rigor(fd):
 
 
 def _spec_rigor(fd):
-    """The level a spec's own `**Rigor**:` header line names (the lines before the first `## `
-    heading); None when it has none."""
+    """The level a spec's own `**Rigor**:` header line names (anywhere outside
+    a code fence); None when it has none."""
     f = fd / "spec.md"
-    m = _RIGOR_RE.search(re.split(r"^## ", f.read_text(errors="replace"), maxsplit=1, flags=re.M)[0]) if f.exists() else None
+    m = _RIGOR_RE.search(re.sub(r"^```.*?^```", "", f.read_text(errors="replace"), flags=re.M | re.S)) if f.exists() else None
     return _rigor_name(m.group(1)) if m else None
 
 
@@ -73,8 +73,8 @@ def _rigor_ruling(fd):
     f = fd / "decisions.md"
     if not f.exists():
         return False
-    return any(re.search(r"\|\s*ruling\s*\|", row, re.I) and re.search(r"\brigor\b", row, re.I)
-               for row in f.read_text(errors="replace").splitlines() if row.lstrip().startswith("|"))
+    return any(re.search(r"\|\s*[`*]*ruling[`*]*\s*\|", row, re.I) and re.search(r"\brigor\b", row, re.I) and "[" not in row
+               for row in f.read_text(errors="replace").splitlines() if row.lstrip().startswith("|"))   # "[" = an unfilled template row
 
 
 def _compliance(fd=None):

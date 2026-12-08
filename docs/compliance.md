@@ -37,7 +37,7 @@ affect security says so in one line and carries no further security work.
 | Bugs | `**Security**: yes \| no`; no exploit payloads or secrets in the repo; production finding → the organisation's incident procedure | `bugs.md` |
 | Close | change record row: security level + reason, scan results, approver | `change-record.md` |
 
-Lint (`lint_artifacts`) warns on: a missing `**Security**:` line, `high` without `## Threat
+Lint (`lint_artifacts`) warns on (rigor `regulated`: errors, and a lint error blocks the close): a missing `**Security**:` line, `high` without `## Threat
 Model`, a non-`none` level without any `[SEC]` task. `close_feature` / `advance_phase(5)` refuse
 a `high` feature whose latest final-review round has no named approver.
 
@@ -52,7 +52,7 @@ not a link that expires:
 | Control | Evidence that stays in the repository | Enforced by |
 |---|---|---|
 | A.5.33 Protection of records | CI runs expire in most providers, so a bare `ci:<id>` is not a record: `evidence/final-ci.txt` holds the per-job results and the source commit. The change record keeps the timeline a squash-merge deletes | lint error when `review_run: ci \| pr` and the file is missing or names another commit |
-| A.8.29 Security testing and acceptance | one acceptance round with a result per criterion (`acceptance.md`); RED files for every `[TEST] [SEC]` | the 5→6 gate; lint |
+| A.8.29 Security testing and acceptance | one acceptance round with a result per criterion (`acceptance.md`); for every `[TEST] [SEC]` a failing run whose content lint reads, or the result files recorded by `acceptance_freeze` — a test that never failed blocks the close; skipped, removed and deleted tests are reported by `diff_scan` (errors); optionally the tests are written by an agent that did not implement (`test_author`) | the 5→6 gate; lint; `diff_scan` |
 | A.5.3 Segregation of duties | `final_review: other-agent` — the round header names the reviewing agent and its model; a named human for size L and for Security `high` | lint errors; the close gate (`**Approved-by**:`) |
 | A.8.32 Change management | change record at every size; rulings quoted; a review cap (`review_max_rounds`) that escalates to a named human (`**Cap-decision**:`) and never passes a review by itself | the close gate |
 | A.8.31, A.8.33 Environments and test information | a `[SEAM]` fixture names the probe it was built from and holds no production, personal or licensed data | lint error (fixture without its probe); final review §3 |

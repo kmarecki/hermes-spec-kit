@@ -7,8 +7,8 @@ the chosen option into `specs/constitution.md`.
 
 ## How to Use
 
-For each principle, present the 3 options as a table with pros and cons. Let
-the user pick. In brownfield mode, mark the detected option with ⭐.
+These are the option tables the constitution's Step 3 walk-through presents (when, and for
+which principles: the constitution procedure, Step 3). The user picks. In brownfield mode, mark the detected option with ⭐.
 
 ---
 
@@ -130,5 +130,5 @@ the user pick. In brownfield mode, mark the detected option with ⭐.
 | **B — Standard Toolchain** | Standard formatter (Prettier/ruff/gofmt), linter (eslint/pylint/golangci-lint), and test runner. Task runner for common commands. | Consistent code, automated quality, team-wide standards, CI integration | Tooling config becomes a project, version disagreements, CI time overhead |
 | **C — Full DX Pipeline** | Everything: formatter + linter + type checker + test runner + commit hook (husky/lefthook) + commit lint (commitlint) + changelog generator. | Maximum automation, enforced consistency, professional DX | Significant configuration debt, CI time, tooling churn, team must learn all tools |
 
-Let the user pick for each principle. In brownfield mode, scan project files first
+The user picks (constitution procedure, Step 3). In brownfield mode, scan project files first
 and mark detected preferences with ⭐.

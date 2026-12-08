@@ -31,6 +31,8 @@ metadata:
 | `final_review` | `spec-kit-review` |
 | `owner_decision` | **ASK** the owner — the review cap is reached; never route another review first |
 | `advance_to_close`, not blocked | **must close** → `spec-kit-summarize` |
+| `advance_to_close` blocked by "tasks not done" (review findings as `BF-###` tasks) | `spec-kit-implement` (bugfix mode), then the review's delta round |
+| status `close-blocked` | the close did not pass: fix what the blocked reason lists, then `spec-kit-summarize` again — not a reopen |
 | `reopen_feature` | the feature is closed → `reopen` below |
 
 A close doc with ⚠️ / ❌ artifact rows → warn "drift — run refresh". Inject constitution principles as guidance (not gates) when routing.

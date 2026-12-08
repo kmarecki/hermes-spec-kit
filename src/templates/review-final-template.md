@@ -48,7 +48,7 @@ Tests: [prove §1 behaviour, not implementation; fixtures match `probe:` files; 
 
 | # | Objection (concrete input / scenario that breaks it) | Author's answer | Outcome |
 |---|------------------------------------------------------|-----------------|---------|
-| O1 | | | accepted → BUG-NNN / rebutted (evidence) / deferred (follow-up) |
+| O1 | | | accepted → BUG-NNN or BF-### (`premerge_findings`) / rebutted (evidence) / deferred (follow-up) |
 
 Every objection is answered; an unanswered one blocks READY at P3.
 

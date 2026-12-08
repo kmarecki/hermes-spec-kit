@@ -51,12 +51,12 @@ from speckit.project import project_report
 from speckit.review import _acceptance_problem, _close_doc_problems, _facts, _facts_md, _final_review_problem, _gate_problems
 from speckit.scan import run_scan
 from speckit.settings import _adr_dir, _conventions, _keys
-from speckit.state import _derive, _phase_card, _validate_phase, _write_context
+from speckit.state import _derive, _phase_card, _regulated_lint_problems, _validate_phase, _write_context
 
 
 mcp = FastMCP("spec-kit-workflow")
 
-_FEATURE_ID_RE = re.compile(r"^[A-Za-z0-9][\w.-]*$")
+_FEATURE_ID_RE = re.compile(r"^(?!\.)[^/\\\x00]+$")   # any directory name; no separators, no leading dot (so no '..')
 
 
 def tool(name):
@@ -69,8 +69,8 @@ def tool(name):
         def guarded(*args, **kwargs):
             bound = inspect.signature(fn).bind_partial(*args, **kwargs).arguments
             feature = bound.get("feature")
-            if "feature" in params and feature is not None and not (isinstance(feature, str) and _FEATURE_ID_RE.match(feature) and ".." not in feature):
-                return _json({"error": f"'{feature}' is not a feature id — the name of a directory under specs/ (letters, digits, '.', '_', '-')"})
+            if "feature" in params and feature is not None and not (isinstance(feature, str) and _FEATURE_ID_RE.match(feature)):
+                return _json({"error": f"'{feature}' is not a feature id — the name of one directory under specs/, not a path"})
             try:
                 return fn(*args, **kwargs)
             except Exception as e:   # the tool boundary: every failure is reported in the tool's own shape
@@ -229,8 +229,6 @@ def advance_phase(feature: str, from_phase: int, artifacts_created: list[str] = 
         return _json({"error": f"artifacts_created not on disk: {missing} — write the file before syncing"})
     to_phase = from_phase + 1
     ok, reason = _validate_phase(state, to_phase)
-    if ok and to_phase == 6 and (lint_errors := _regulated_lint_errors(feature, state)):
-        ok, reason = False, "Prerequisite not met: " + lint_errors[0]
     if not ok:
         return _json({"error": reason})
     # Re-derive: the written artifacts may already move the feature forward.
@@ -266,6 +264,9 @@ def reopen_feature(feature: str) -> str:
     state = _derive(feature)
     if state is None:
         return _not_found(feature)
+    if state["status"] == "close-blocked":
+        return _json({"error": f"Feature '{feature}' is not closed: its close document exists but the close gate is shut. This is not a reopen — fix what is listed and run the close again.",
+                      "close_blocked": state["close_blocked"]})
     if state["status"] not in ("closed", "reopened"):
         return _json({"error": f"Feature '{feature}' is not closed (status: {state['status']})"})
     return _json({"success": True, "feature": feature, "status": state["status"],
@@ -290,12 +291,12 @@ def close_feature(feature: str) -> str:
     if not any((fd / c).exists() for c in CLOSE_DOCS):
         return _json({"error": f"Feature '{feature}' has no close.md / implementation-summary.md — write it first (phase {state['current_phase']})"})
     gate, unverified = _gate_problems(fd)
-    problems = _close_doc_problems(fd) + gate + _regulated_lint_errors(feature, state)
+    problems = _close_doc_problems(fd) + gate + _regulated_lint_problems(state)
     facts = state["facts"] or _facts(fd, [], [])
     if problems:
         return _json({"error": "Cannot close: " + "; ".join(problems), "facts": facts})
     return _json({"success": True, "feature": feature, "status": "closed",
-                  "facts": facts, "facts_md": _facts_md(facts),
+                  "facts": facts, "facts_md": _facts_md(facts) + f"\n- Gate: passed {_now()} at {_git('rev-parse', '--short', 'HEAD')[1].strip() or 'no commit'}",
                   "claimed_unverified": unverified,
                   "note": "list claimed_unverified bugs in the close document" if unverified else "all bugs verified or superseded"})
 
@@ -368,7 +369,9 @@ def next_id(feature: str, kind: str) -> str:
     elif kind == "ADR":
         adr_dir = _adr_dir()
         if adr_dir is None:
-            return _json({"error": f"no ADR directory — set adr_dir in specs/git-conventions.md or create one of {list(ADR_DIR_CANDIDATES)}"})
+            declined = (_conventions().get("adr_dir") or "").lower() == "none"
+            return _json({"error": "adr_dir: none — the project keeps no ADR directory (the owner declined one); record the decision in the close document instead" if declined
+                          else f"no ADR directory — set adr_dir in specs/git-conventions.md or create one of {list(ADR_DIR_CANDIDATES)}"})
         nums = [int(m.group(1)) for p in adr_dir.glob("*.md") for m in [re.match(r"(\d{3,4})-", p.name)] if m]
         n = (max(nums) + 1) if nums else 1
         return _json({"success": True, "kind": kind, "next_id": f"{n:04d}", "adr_dir": str(adr_dir), "existing": len(nums)})
@@ -420,15 +423,13 @@ def _result_files(spec):
     return files
 
 
-def _regulated_lint_errors(feature, state):
-    """Rigor regulated closes on a clean lint: its error findings as one gate problem ([] otherwise)."""
-    if state["rigor"]["level"] != "regulated":
-        return []
-    errs = [f for f in run_lint(feature, state) if f["severity"] == "error"]
-    if not errs:
-        return []
-    shown = "; ".join(f"{f['file']}: {f['msg'][:140]}" for f in errs[:3])
-    return [f"lint_artifacts reports {len(errs)} error(s) — rigor regulated closes on a clean lint: {shown}" + (" …" if len(errs) > 3 else "")]
+def _record_red(fr, red_now, head):
+    """Merge a failing run's outcomes into the freeze record: a recorded failure stands — a later
+    run in which the test passes does not erase it; a test that failed now replaces "never failed"."""
+    red = fr.setdefault("red", {}) if red_now else {}
+    for ac, o in red_now.items():
+        if o["failed"] or not (red.get(ac) or {}).get("failed"):
+            red[ac] = {**o, "at": _now(), "commit": head.strip() or None}
 
 
 @tool(name="acceptance_freeze")
@@ -454,7 +455,29 @@ def acceptance_freeze(feature: str, refreeze: bool = False, reason: str = "", re
         return _not_found(feature)
     fd = _feature_dir(feature)
     mode = _keys()["test_freeze"]
+    _, head = _git("rev-parse", "--short", "HEAD")
+    red_now = {}
+    if red_results.strip():   # read before anything else: the failing run counts at every test_freeze value
+        files = _result_files(red_results)
+        if not files:
+            return _json({"error": f"red_results names no existing file: {red_results}"})
+        red_now = _red_outcomes(fd, _parse_results(files))
+        if not red_now:
+            return _json({"error": "red_results holds no test whose name carries an AC id of this feature ('AC-003 …', 'test_ac003_…') in the files its [TEST] [AC-###] tasks name",
+                          "result_files": [str(f) for f in files]})
+        if not any(o["failed"] for o in red_now.values()):
+            return _json({"error": "not a failing run: no acceptance test of this feature fails in red_results. Pass the run taken WITHOUT the implementation — before it is written, or with it "
+                                   "reverted (git stash push --include-untracked -- <implementation paths>; run; git stash pop). A normal passing run goes to acceptance_status, not here.",
+                          "red": red_now})
     if mode == "off":
+        if red_now:
+            fr = _freeze(fd) or {"files": {}, "history": []}
+            _record_red(fr, red_now, head)
+            out = fd / FREEZE_FILE
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(json.dumps(fr, indent=2) + "\n")
+            return _json({"success": True, "mode": "off", "frozen": 0, "file": str(out), "red": red_now, "never_failed": _never_failed(fd),
+                          "note": "test_freeze: off — no guard on the test files; the failing run is recorded"})
         return _json({"success": True, "mode": "off", "frozen": 0, "note": "test_freeze: off — no guard on the acceptance tests (references/rigor.md)"})
     tagged = _ac_test_tasks(fd)
     if not tagged:
@@ -477,20 +500,7 @@ def acceptance_freeze(feature: str, refreeze: bool = False, reason: str = "", re
             fr["files"][p] = _digest(p)
         else:
             fr["files"].pop(p, None)
-    _, head = _git("rev-parse", "--short", "HEAD")
-    red_now = {}
-    if red_results.strip():
-        files = _result_files(red_results)
-        if not files:
-            return _json({"error": f"red_results names no existing file: {red_results}"})
-        red_now = _red_outcomes(fd, _parse_results(files))
-        if not red_now:
-            return _json({"error": "red_results holds no test whose name carries an AC id of this feature ('AC-003 …', 'test_ac003_…') in the files its [TEST] [AC-###] tasks name",
-                          "result_files": [str(f) for f in files]})
-        red = fr.setdefault("red", {})
-        for ac, o in red_now.items():
-            if not (red.get(ac) or {}).get("failed"):   # a recorded failure stands; a later run does not erase it
-                red[ac] = {**o, "at": _now(), "commit": head.strip() or None}
+    _record_red(fr, red_now, head)
     fr["history"].append({"at": _now(), "commit": head.strip() or None, "added": added,
                           "refrozen": changed if refreeze else [], "reason": reason.strip() or None})
     out = fd / FREEZE_FILE

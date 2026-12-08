@@ -18,8 +18,10 @@ def _parse_bugs(text):
         body = text[m.end():end]
         # the Summary table may follow the last bug — cut at the separator
         body = body.split("\n---", 1)[0]
-        sm = re.search(r"\*\*Status\*\*:\s*([A-Za-z-]*)", body)
-        raw = (sm.group(1).strip().lower() if sm else "")
+        sm = re.search(r"\*\*Status(?::\*\*|\*\*:)[ \t]*([^\n|]*)", body)
+        # decoration (backticks, bold, an emoji) is not part of the word; "in progress" is in-progress
+        words = re.findall(r"[a-z]+", sm.group(1).lower().replace("in progress", "in-progress").replace("in-progress", "inprogress")) if sm else []
+        raw = "in-progress" if words[:1] == ["inprogress"] else (words[0] if words else "")
         status = LEGACY_BUG_STATUSES.get(raw, raw)
         vm = re.search(r"\*\*Verified-by\*\*:\s*([^\n]*)", body)
         verified_by = vm.group(1).strip() if vm else ""

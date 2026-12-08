@@ -14,7 +14,8 @@ Phase N (Setup → Foundational → stories → Polish; S: the one flat list is 
               test_author fresh | other-agent (rigor.md): the [AC-###] and [SEC] tests are
               written by that agent from spec.md and contracts/ only — hand it those files and
               the test conventions, nothing of the implementation; **Tests-by**: <agent> in the
-              tasks.md header.
+              tasks.md header — "<agent> (fresh context: yes)" when it is a sub-agent of the
+              implementing agent (lint compares the name with the implementers).
               then mcp_spec_kit_acceptance_freeze(feature, red_results=<JUnit / TRX of the
               failing run, when the runner writes one>)   # the guard test_freeze selects
               (acceptance.md §4); the server reads the results: a test that PASSED in the
@@ -22,9 +23,13 @@ Phase N (Setup → Foundational → stories → Polish; S: the one flat list is 
 THE FAILING RUN, EITHER WAY  what is proven is that the test can fail, not the order of typing.
               Written first: the run above. Written after (test-after, a refactor, a bugfix on
               legacy code, a [SEC] test under test-after): revert the implementation, run,
-              restore — `git stash push -- <implementation paths>` → run the phase's tests →
+              restore — `git stash push --include-untracked -- <implementation paths>` (already
+              committed: `git checkout <phase base> -- <paths>`, afterwards `git checkout HEAD -- <paths>`)
+              → run the phase's tests →
               save the output as evidence/<phase>-red.txt (and pass the result file as
               red_results) → `git stash pop`. Lint reads the file: it must show a failing test.
+              test_freeze: off records nothing in the freeze file, but red_results is still read
+              and a test that never failed still blocks the close.
 ═══ SEAMS ═══ for each [SEAM] task: read-only probe of the real system/data FIRST
               → evidence/<TASK>-probe-<seam>.txt (command + result); the fixture has the SAME
               shape (columns, rows per key, types) and NAMES its probe file — "_probe":
@@ -61,7 +66,7 @@ THE FAILING RUN, EITHER WAY  what is proven is that the test can fail, not the o
 - A frozen `[AC-###]` test that "needs" editing to go green means the code or the spec is wrong:
   STOP and ASK; a refreeze needs the user's ruling (`acceptance_freeze refreeze=true reason=…`).
 - TDD bypassed (`tasks.md` header): implement and verify manually per task; the acceptance tests
-  are written after the code and frozen at the first acceptance round.
+  are written after the code and frozen by accept mode before its first round (`acceptance.md` §4).
 - Legacy code without tests, or a pure refactor: characterisation test first — it passes on the
   old code (`evidence/<TASK>-characterisation.txt`), stays green through the change, and proves
   it can fail by the failing run with the change reverted to a deliberately broken value. Untestable (visual, race, external) → note beside the task; the close flags it.

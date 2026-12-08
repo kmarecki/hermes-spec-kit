@@ -8,11 +8,43 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed — the close gate, test integrity and a leaner dialogue (read `migration.md` before upgrading a project with features in flight)
+- **One close gate** behind `advance_phase(5→6)`, `close_feature`, `get_next_actions` and the derived status:
+  every task done, every bug `claimed | verified | superseded`, the acceptance tests frozen (unless
+  `test_freeze: off`), no test that passed in the failing run, one recorded acceptance round **at every level**
+  (the lightest level no longer closes on the user's word alone), the final review, `ci_before_pr`, and under
+  `regulated` a clean lint. `acceptance_run: after-review`: a `deferred` criterion or an unconfirmed `manual`
+  one keeps the round from passing. `regulated` needs `change-record.md` at every size.
+- **Status `close-blocked`**: a close document whose gate is shut does not close the feature. `close_feature`
+  hands out `- Gate: passed <time> at <commit>` with `facts_md`; a close that carries it stays closed when
+  settings change later. Closes made before the `## Facts` block are untouched.
+- **`regulated` cannot be weakened quietly**: a spec's lower `**Rigor**:` needs a `ruling` row naming Rigor;
+  `final_review`, `test_freeze`, `ci_before_pr` written weaker than the regulated value, a missing
+  `**Security**:` line and requirements without acceptance criteria are lint errors. Header lines are read
+  fail-closed (`**Size:** L`, unfilled template lines, an empty `**Approved-by**:`).
+- **Tests are checked, not trusted**: `diff_scan` reports `skipped-test`, `tests-removed`, `test-file-deleted`;
+  lint reads the `*-red*` file (no failing test in it is an error) and asks for the `*-green*` file;
+  `acceptance_freeze(red_results=…)` records the failing run per AC from JUnit / TRX — taken before the
+  implementation or with it reverted, so test-after work, refactors and bugfixes can prove a test can fail;
+  a test that passed there blocks the close.
+- **`test_author: self | fresh | other-agent`** (optional; the constitution asks once): acceptance and security
+  tests written by an agent that sees the spec, not the implementation; `**Tests-by**:` in tasks.md.
+- **Fewer turns**: the constitution shows its principles in one table and walks through the options
+  (standard / regulated: every open row; mvp: the four key ones) without a separate rationale question;
+  specify asks size and security in one prompt before writing the spec; the test skill infers its mode and
+  logs bugs in one pass; the close has one approval list; a Not Done gap blocks the close instead of
+  creating a bug that then blocks it; `adr_dir: none` records that no ADR directory is wanted.
+- **PR timing** (`references/commits.md`): a draft PR opens at the end of implement when `review_run: pr` or
+  the approval is a PR approval; otherwise after the close.
+- **Server**: the logic lives in the `speckit/` package (`server.py` holds the tools); `test_units.py` added;
+  the diff scan no longer misses non-ASCII paths or a `diff.noprefix` configuration; a tool crash returns
+  an error with a hint.
+
 ### Changed — profiles `mvp` / `standard` / `regulated`; leanness from defaults, chaining and gates that fire on a trigger
 Design and evidence: `research/lean-profiles-design-2026-12.md`. No skill, artifact or MCP tool was removed.
 - **Names**: `rigor: mvp | standard | regulated`; `lean` and `strict` are read as aliases (also in `**Rigor**:`).
   `regulated` always carries `compliance: baseline`. Size budget of the skill set raised to 350 KB.
-- **Keys, each optional — absent keeps the previous behaviour** (`references/rigor.md`, templates carry them
+- **Keys, each optional — absent keeps the previous behaviour, except the close gate above** (`references/rigor.md`, templates carry them
   commented): `acceptance_run` (one acceptance round after the final review), `review_max_rounds` (the cap
   escalates to a person: `owner_decision`, `**Cap-decision**:`), `final_review` (+ the model in the round header),
   `premerge_findings: tasks` (findings as `BF-###` tasks with fix commit and Verified by), `test_freeze`

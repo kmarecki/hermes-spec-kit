@@ -143,8 +143,9 @@ FOR each principle:
 
 ### Step 3: Principles — one table, one confirmation
 
-All principles are shown at once, each row with its recommended option. Nothing is asked row by
-row, and no "any rationale?" follow-up: twelve principles are one exchange, not twenty-four.
+All principles are shown at once as the overview, each row with its recommended option. Every
+principle remains the owner's choice; what is gone is the separate "any rationale?" question
+after each one. How much is then walked through one by one: DEFAULT BY RIGOR below.
 
 ```
 PRESENT ONE table:
@@ -157,17 +158,19 @@ PRESENT ONE table:
 
   ⭐ = detected from the project files (brownfield) or recommended for the purpose (greenfield,
       the Step 2c reason in the Why column).
-  FIXED rows: a principle for which the rigor's column in the Principle defaults table of
-      spec-kit/references/rigor.md names one option (e.g. regulated: Testing A) is
-      written "fixed by rigor <level>" and is not asked; changing it means
-      changing the rigor.
-  RIGOR MVP: Testing, Architecture, Git workflow and Config / secrets are the rows to look at;
-      the other 8 are rows marked "default (mvp)".
+  FIXED rows — rigor regulated only: Testing, Linting, Git workflow and Code review, the four
+      the regulated column of the Principle defaults table (spec-kit/references/rigor.md) names
+      outright. They are shown with their rule and "fixed by rigor regulated"; loosening one
+      means lowering the rigor. Every other principle — also under regulated, where the default
+      is the stricter of the matrix and A — is a choice. mvp and standard fix nothing.
+  RIGOR MVP: the other 8 beside Testing, Architecture, Git workflow and Config / secrets are
+      rows marked "default (mvp)" unless the user opens them.
 
 DEFAULT BY RIGOR  standard and regulated: after the table, go straight into the WALK THROUGH of
   every row that is not fixed — the table is the overview, and the user may cut it short at any
-  point with "confirm the rest". mvp: the table and the one prompt below; the walk-through on request.
-ASK ONCE (mvp; standard / regulated when the user cuts the walk-through short), offering all three answers: "Confirm · name the rows to change — e.g. '2 → A, 7 → C
+  point with "confirm the rest". mvp: the WALK THROUGH of Testing, Architecture, Git workflow
+  and Config / secrets, then the prompt below for the other 8.
+ASK ONCE (for the rows not walked through), offering all three answers: "Confirm · name the rows to change — e.g. '2 → A, 7 → C
   because …' · or say 'walk through' (all, or the rows you name) to see each principle's three
   options with pros and cons before deciding."
   WALK THROUGH — the detailed setup, always available, never skipped when asked for: per
@@ -225,6 +228,7 @@ ELSE (single project):
 ```
 
 ### Step 6: Version management
+A new constitution is **Version 1.0.0**; an amendment bumps it:
 - **MAJOR** (1.x.x → 2.0.0): Backward-incompatible governance changes
 - **MINOR** (x.1.x → x.2.0): New principles
 - **PATCH** (x.x.1 → x.x.2): Clarifications

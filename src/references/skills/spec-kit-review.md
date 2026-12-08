@@ -4,7 +4,8 @@
 
 ## Mode detection
 ```
-close doc exists                                  → closed-review (report only, no round)
+close doc exists, server status closed           → closed-review (report only, no round)
+close doc exists, status close-blocked            → final (the close did not pass; a round is allowed)
 tasks.md exists AND no implementation code        → pre-implement
 every task [X] AND code AND no close doc          → bugs.md open/in-progress? REFUSE ("bugfix first") : final
 both match → ASK which; undetermined → ASK
@@ -70,6 +71,9 @@ RUN  git diff --stat BASE...HEAD; git diff BASE...HEAD -- . ':(exclude)specs'
 MECHANICAL  mcp_spec_kit_diff_scan(feature, base=BASE) → evidence/final-diff-scan.txt
             (no MCP: git merge-tree, grep the added lines for secrets / conflict markers /
             focused tests / TODO, list forbidden and > 1 MB files, unplanned files)
+            skipped-test · tests-removed · test-file-deleted: a test switched off or taken
+            away (rigor regulated: error) — restore it, or quote the owner's ruling from
+            decisions.md beside the finding in §5 (the scan cannot read rulings; the quote answers it)
             missed-trigger (trigger_paths): the diff touches an area the spec did not declare
             → raise the Security level / add the [SEAM] probe / a walked AC / the rollback
             line, or the owner's ruling; rigor regulated: blocking
@@ -118,7 +122,7 @@ CI RUN      review_run (merge-checklist; default local) — branch pushed (not �
     "would this test still pass if the code were wrong?"; argue the opposite verdict.
     Whether it runs and who runs it: rigor.md (Devil's advocate row); a different agent reads the
     code and the spec, not this round. compliance: baseline — Security medium+ → abuse cases per
-    Security row; high → compliance.md §6. Each objection answered (accepted → bug / rebutted
+    Security row; high → compliance.md §6. Each objection answered (accepted → a finding, filed as `premerge_findings` says / rebutted
     with evidence / deferred); unanswered blocks READY at P3.
 §5  checklist: every G-item and P-item with ✅ / ❌ and its evidence file.
 VERDICT  CRITICAL / HIGH or blocking ❌           → NOT READY

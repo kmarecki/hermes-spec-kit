@@ -19,7 +19,7 @@ def _code_changed_since(commit):
 
 # Documentation by what the file is, not where it lies: requirements.txt, CMakeLists.txt and
 # code under a docs/ directory are code.
-_DOC_PATH_RE = re.compile(r"(?i)\.(md|mdx|rst|adoc)$|(^|/)(docs?|documentation)/.*\.(png|jpe?g|gif|svg|webp)$|(^|/)(LICENSE|NOTICE|CHANGELOG|AUTHORS)(\.txt)?$")
+_DOC_PATH_RE = re.compile(r"(?i)\.(md|mdx|rst|adoc)$|(^|/)(docs?|documentation)/.*\.(png|jpe?g|gif|svg|webp|pdf|drawio|mmd|puml|txt)$|(^|/)(LICENSE|NOTICE|CHANGELOG|AUTHORS)[\w.-]*$")
 
 
 def _glob_re(pattern):

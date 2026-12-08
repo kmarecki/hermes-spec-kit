@@ -4,6 +4,16 @@
 
 ## Gate
 ```
+FIRST  mcp_spec_kit_advance_phase(feature, from_phase=5) — the server's close gate, the one list:
+  tasks not done · a bug not claimed / verified / superseded · acceptance tests never frozen ·
+  a test that passed in the failing run · the acceptance round missing, not PASS, stale or (after-
+  review) leaving a criterion deferred / a manual one unconfirmed · the final review missing, not
+  READY, stale, unapproved or past its cap · ci_before_pr · rigor regulated: any lint error.
+  An error → BLOCK: write NOTHING, report the listed problems, route by the workflow table.
+close-blocked (server status)  a close document exists but the gate is shut — the close did not
+  pass. It is NOT a reopen: fix what state.close_blocked lists, then run Finish again; the
+  existing close.md is completed, not appended to.
+No MCP — check by hand:
 review-final.md latest round: missing → BLOCK "run the final review"
   NOT READY → BLOCK "bugfix, then re-review" · AWAITING-OWNER → BLOCK "get the owner's answer, Round N+1"
   code changed after Reviewed-commit (git log <sha>..HEAD -- . ':(exclude)specs') → BLOCK "re-review"
@@ -119,7 +129,8 @@ one that survives the squash-merge.
 The health figure says how many tasks, bugs and ACs are done; it was 100 % before most late bugs.
 `mcp_spec_kit_close_feature` returns `facts` and `facts_md`: the CI runs the latest review and
 acceptance rounds cite, reviewer and model per review round, who verified each bug, findings the
-owner deferred, assumptions nobody confirmed. Paste `facts_md` into `close.md` unedited, once —
+owner deferred, assumptions nobody confirmed. Paste `facts_md` into `close.md` unedited, once — including its last line `- Gate: passed …`,
+which is what keeps the feature closed when the project's settings get stricter later —
 "none" lines stay; the change record's rows point at that section instead of repeating it. An unconfirmed assumption is put to the owner now
 (one list) or stays listed — never silently dropped. A deferred finding has one home each for
 its two facts: the review round's row says what it is, the epic's `## Follow-ups` row (the tracker
@@ -132,13 +143,12 @@ moves every history.md entry, verified / superseded bugs and the earlier review 
 in the patched documents. The archives go into the close commit.
 
 ## Reopen
-Close doc exists → APPEND `## Reopened — <date>` (previous health → new health, changed
+Close doc exists and the feature was closed (server status `closed` / `reopened`, not `close-blocked`) → APPEND `## Reopened — <date>` (previous health → new health, changed
 artifacts, new gaps, decisions); the original close is never edited. A requirement that went
 from ✅ to worse → ASK before recording it; it is always a new dated entry.
 
 ## Finish
 Reached only without a ❌ Not Done gap (*Not Done*). `mcp_spec_kit_update_artifact(close.md)` ·
-`mcp_spec_kit_close_feature` (errors: open bugs, verified without oracle, review missing / NOT READY /
-stale / past the review cap without a named decision, no Architecture Decisions, `ci_before_pr: required` without a `ci:<run>`) · `mcp_spec_kit_lint_artifacts` · ONE commit,
+`mcp_spec_kit_close_feature` (errors: everything in *Gate*, plus no Architecture Decisions section and a missing change record where `rigor.md` asks for one; a refusal leaves the feature `close-blocked` — fix and call again) · `mcp_spec_kit_lint_artifacts` · ONE commit,
 the close message of `spec-kit/references/commits.md`, after the history entry when on (preflight commit procedure). Report:
 health, tasks, bugs, patches, ADRs, AGENTS.md, change record. Then THE PR — opened now, or the draft marked ready (`commits.md`).

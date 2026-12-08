@@ -8,7 +8,7 @@ Create / Refresh of a single module are in the one-screen SKILL.md.
 
 ## Preconditions
 
-`design_dir` and `adr_dir` from `specs/git-conventions.md` (absent → ASK once, defaults
+`design_dir` and `adr_dir` from `specs/git-conventions.md` (`adr_dir: none` → the owner declined ADRs: skip the ADR steps, do not ask; absent → ASK once, defaults
 `docs/design`, `docs/adr`). Read `specs/constitution.md`, AGENTS.md / CLAUDE.md, the ADR index,
 every file already in `design_dir`. Mode: source code present → brownfield, else greenfield.
 

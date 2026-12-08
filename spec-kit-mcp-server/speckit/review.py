@@ -106,7 +106,7 @@ def _acceptance_round(fd):
             "commit": commit, "stale": stale, "stale_lanes": stale_lanes}
 
 
-_ACC_ROW_RE = re.compile(r"^\|\s*(AC-\d{3})\s*\|(.*)$", re.M)
+_ACC_ROW_RE = re.compile(r"^\|\s*[`*]*(AC-\d{3})[`*]*\s*\|(.*)$", re.M)
 
 
 def _unsettled_acs(fd):
@@ -114,11 +114,12 @@ def _unsettled_acs(fd):
     without the user's quoted confirmation."""
     out = []
     for m in _ACC_ROW_RE.finditer(_last_round_text(fd, ACCEPTANCE)):
-        cells = [c.strip().lower() for c in m.group(2).split("|")]
-        if any("deferred" in c for c in cells[:3]):
+        cells = [c.strip().lower() for c in m.group(2).split("|")] + ["", "", ""]   # FRs | Level | Outcome | …
+        level, outcome = cells[1], cells[2]
+        if "deferred" in outcome and "pass" not in outcome:
             out.append(f"{m.group(1)} deferred")
-        elif any(c == "manual" or "manual" in c.split() for c in cells[:3]) and not re.search(r"[\"“«]", m.group(2)):
-            out.append(f"{m.group(1)} manual without the user's quoted confirmation")
+        elif "manual" in level.split() and not re.search(r"[\"“”„«»'‘’‚]\s*\S", m.group(2)):
+            out.append(f"{m.group(1)} manual without the user's quoted confirmation in its row (user: \"…\")")
     return out
 
 
@@ -234,7 +235,7 @@ def _final_review_problem(fr, fresh=True):
     if fresh and fr["stale"]:
         return f"{FINAL_REVIEW}: code changed after the reviewed commit {fr['reviewed_commit']} — re-run the final review (the delta){_lanes_hint(fr.get('stale_lanes') or [])}"
     if fr.get("approval_missing"):
-        return f"{FINAL_REVIEW}: {fr['approval_missing']} needs '**Approved-by**: <human> — \"<quoted words>\"' (or '— pr:<id>', the PR approval) in the latest round (references/rigor.md, compliance.md §5)"
+        return f"{FINAL_REVIEW}: {fr['approval_missing']} needs '**Approved-by**: <human> — \"<quoted words>\"' (or '<human> — pr:<id>', the PR approval) in the latest round (references/rigor.md, compliance.md §5)"
     if fr.get("cap_blocks"):
         return (f"{FINAL_REVIEW}: round past review_max_rounds: {fr['cap']} without '**Cap-decision**: <human> — \"<quoted words>\"' — "
                 "rigor regulated needs the named human who allowed it (references/rigor.md)")
@@ -244,6 +245,16 @@ def _final_review_problem(fr, fresh=True):
 _CI_PLACEHOLDER_RE = re.compile(r"(?i)^ci:(pending|none|n/?a|tbd|todo|id|run)$")
 
 BUG_CLOSED_STATUSES = ("claimed", "verified", "superseded")
+
+
+_GATE_STAMP_RE = re.compile(r"^[-*]?\s*\**Gate\**:\s*passed\b", re.M | re.I)
+
+
+def _gate_stamped(fd):
+    """True when the close document carries the line close_feature hands out on success
+    ("- Gate: passed <time> at <commit>"). A close that passed stays closed: later changes of the
+    project's rigor or keys apply to features specified after them (references/rigor.md)."""
+    return any(_GATE_STAMP_RE.search((fd / c).read_text(errors="replace")) for c in CLOSE_DOCS if (fd / c).exists())
 
 
 def _closed_before_gate(fd):
@@ -256,7 +267,7 @@ def _closed_before_gate(fd):
 def _unfrozen_tests(fd):
     """True when acceptance tests exist, their tasks are done and nothing froze them
     (`test_freeze` hash or diff): without the freeze a test can be weakened unseen."""
-    if _keys()["test_freeze"] == "off" or _freeze(fd) is not None:
+    if _keys()["test_freeze"] == "off" or (_freeze(fd) or {}).get("files"):
         return False
     text = (fd / "tasks.md").read_text(errors="replace") if (fd / "tasks.md").exists() else ""
     for line in text.splitlines():
@@ -277,12 +288,15 @@ def _gate_problems(fd, fresh=True):
     if (fd / "tasks.md").exists():
         left = [t["id"] for t in _parse_tasks((fd / "tasks.md").read_text(errors="replace")) if not t["done"]]
         if left:
-            problems.append(f"tasks not done: {left} — finish them, or delete the line with a ruling in decisions.md")
+            problems.append(f"tasks not done: {left} — finish them; a task that is dropped is marked [X] with 'dropped — D-###' naming its ruling in decisions.md (ids are never deleted)")
     if (fd / "bugs.md").exists():
         for b in _parse_bugs((fd / "bugs.md").read_text(errors="replace")):
             if b["status"] not in BUG_CLOSED_STATUSES:
                 # fail closed: a status the parser does not know ("in progress", "`open`") is not a closed one
-                problems.append(f"open bugs: {b['id']} is '{b['raw_status'] or 'without a status'}' — run bugfix first (closed statuses: claimed | verified | superseded)")
+                if b["status"] in ("open", "in-progress"):
+                    problems.append(f"open bugs: {b['id']} is {b['status']} — run bugfix first")
+                else:
+                    problems.append(f"{b['id']}: Status '{b['raw_status'] or '(none)'}' is not a status the gate knows — write **Status**: claimed | verified | superseded (or open | in-progress)")
             elif b["status"] == "claimed":
                 unverified.append(b["id"])
             elif b["status"] == "verified" and not VERIFIED_BY_RE.match(b["verified_by"]):
@@ -290,15 +304,15 @@ def _gate_problems(fd, fresh=True):
     if _unfrozen_tests(fd):
         problems.append(f"acceptance tests were never frozen (test_freeze: {_keys()['test_freeze']}) — call acceptance_freeze; pass red_results=<the failing run's result files> when you have them")
     if (never := _never_failed(fd)):
-        problems.append(f"{never}: the tests passed in the failing run (without the implementation) — a test that cannot fail proves nothing; fix the test and record the run again (acceptance_freeze red_results=…)")
+        problems.append(f"{never}: the tests passed in the failing run (without the implementation) — a test that cannot fail proves nothing; fix the test, or re-run with the implementation reverted, and record it again (acceptance_freeze red_results=…; a run in which the test fails clears this)")
     rounds = [_acceptance_problem(fd, fresh), _final_review_problem(_final_review(fd), fresh)]
     if _keys()["acceptance_run"] == "after-review":
         rounds.reverse()   # the review comes first, the one acceptance round after it
     problems += [p for p in rounds if p]
     if _keys()["ci_before_pr"] == "required" and not rounds[0] and not rounds[1]:
-        cited = [r for r in _CI_REF_RE.findall(_last_round_text(fd, FINAL_REVIEW)) if not _CI_PLACEHOLDER_RE.match(r)]
+        cited = [r for r in _CI_REF_RE.findall(_last_round_text(fd, FINAL_REVIEW) + "\n" + _last_round_text(fd, ACCEPTANCE)) if not _CI_PLACEHOLDER_RE.match(r)]
         if not cited:
-            problems.append("ci_before_pr: required — the latest final-review round cites no ci:<run> for the reviewed commit; the pipeline passes on the branch before the PR is opened")
+            problems.append("ci_before_pr: required — neither the latest final-review round nor the latest acceptance round cites a ci:<run> for the reviewed commit; the pipeline passes on the branch before the PR is opened")
     return problems, unverified
 
 

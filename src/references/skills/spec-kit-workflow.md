@@ -32,7 +32,7 @@ summarize tasks + fresh READY final review · refresh spec.
 ## Bugfix
 ```
 bugfix [feature]:
-  close doc exists → "use reopen [feature]"
+  close doc exists and status closed → "use reopen [feature]" (close-blocked is not closed: carry on)
   an open bug with Requires Clarification = yes → spec-kit-clarify first
   AUTO-CHAIN spec-kit-plan → spec-kit-tasks → spec-kit-implement (no user choice; review on
     request) — plan is the step that writes each bug's Plan Ref; a missing one is not a precondition

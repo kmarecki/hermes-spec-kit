@@ -70,7 +70,17 @@ def _rule_bugs(c):
 
 _ZERO_FAIL_RE = re.compile(r"(?i)\b0\s+(?:failed|failing|failures?|errors?)\b|\b(?:failed|failures?|errors?)\s*[:=]\s*0\b")
 
-_FAIL_SIGNAL_RE = re.compile(r"(?i)\bfail(?:ed|ing|ures?|s)?\b|\bnot ok\b|\bAssertion|\berror\b|\bpanic\b|[✗✘×]")
+# a count or a status word a test runner prints for a failure — not the word "error" in a test's name
+_FAIL_SIGNAL_RE = re.compile(r"(?i:[1-9]\d*\s+(?:failed|failing|failures?|errors?)\b|\b(?:failures?|errors?|failed)\s*[:=]\s*[1-9]|\bfailed\b|\bnot ok\b)"
+                             r"|\bFAIL(?:ED|URES?)?\b|\berror (?:TS|CS|E)\d+|\w+(?:Error|Exception)\b|\bpanicked\b|[✗✘×]")
+
+_RED_NAME_RE = re.compile(r"(?:^|[-_.])red(?:[-_.]|$)", re.I)
+
+
+def _is_red_file(name):
+    """An evidence file of a failing run: `red` as a word of its own in the name
+    (`phase-1-red.txt`, `BF-002-red-2.txt`) — not `T001-probe-redis.txt`."""
+    return bool(_RED_NAME_RE.search(name.rsplit(".", 1)[0]))
 
 
 def _rule_test_author(c):
@@ -89,8 +99,8 @@ def _rule_test_author(c):
     if not by:
         findings.append({"file": "tasks.md", "severity": sev, "msg": f"test_author: {want} — add '**Tests-by**: <agent>' to the tasks.md header: who wrote the [AC-###] and [SEC] tests from the spec, before the implementation was written (references/rigor.md)"})
         return findings
-    author = by.group(1).strip().lower()
-    name = re.split(r"[\s·(—,]", author, maxsplit=1)[0]
+    author = by.group(1).strip().lower().strip("`*_ ")
+    name = re.split(r"[\s·(—,`*]", author, maxsplit=1)[0]
     mine = name in c.state["implemented_by"]
     if want == "other-agent" and mine:
         findings.append({"file": "tasks.md", "severity": sev, "msg": f"test_author: other-agent but **Tests-by**: {name} also implemented the feature — the tests are another agent's, written from the spec alone"})
@@ -110,8 +120,8 @@ def _rule_tasks(c):
         rigor = _rigor(fd)[0]
         process = _process(fd)
         test_after = bool(_TEST_AFTER_RE.search(tasks_text))
-        red_proven = any("-red" in e for e in evidence) or any((o or {}).get("failed") for o in ((_freeze(fd) or {}).get("red") or {}).values())
-        green_reported = False
+        red_proven = any(_is_red_file(e) for e in evidence) or any((o or {}).get("failed") for o in ((_freeze(fd) or {}).get("red") or {}).values())
+        green_reported, legacy = False, _closed_before_gate(fd)   # a reopened older feature is not held to rules newer than its close
         for line in tasks_text.splitlines():
             m = _TASK_RE.match(line)
             if not m or (_task_mark(m) or " ") not in "xX":
@@ -139,9 +149,9 @@ def _rule_tasks(c):
                 findings.append({"file": "tasks.md", "severity": "warning", "msg": f"{tid} [TEST] marked done but no failing run is recorded — a *-red* file in evidence/, or acceptance_freeze red_results=<result files> (run the tests before the implementation, or with it reverted) ({'[SEC] at every level, test-after too — compliance.md §6' if sec else f'process P{process}, rigor.md'})"})
             if "[TEST]" in line and process >= 2 and not any("-green" in e for e in evidence) and not green_reported:
                 green_reported = True
-                findings.append({"file": "tasks.md", "severity": "error" if rigor == "regulated" else "warning", "msg": f"{tid} [TEST] marked done but evidence/ has no *-green* file — save the phase's passing run (references/evidence.md)"})
+                findings.append({"file": "tasks.md", "severity": "error" if rigor == "regulated" and not legacy else "warning", "msg": f"{tid} [TEST] marked done but evidence/ has no *-green* file — save the phase's passing run (references/evidence.md)"})
         for name in evidence:
-            if "-red" in name and name.endswith((".txt", ".log")):
+            if _is_red_file(name) and name.endswith((".txt", ".log")):
                 body = _ZERO_FAIL_RE.sub("", (fd / "evidence" / name).read_text(errors="replace"))
                 if not _FAIL_SIGNAL_RE.search(body):
                     findings.append({"file": f"evidence/{name}", "severity": "error", "msg": "the RED file shows no failing test — it must be the output of the tests failing because the behaviour is missing (run them before the implementation, or with it reverted)"})
@@ -200,7 +210,7 @@ def _rule_acceptance_criteria(c):
     findings = []
     fd = c.fd
     acs = _parse_acs(fd)
-    if not acs and c.regulated and (fd / "spec.md").exists() and re.search(r"\*\*FR-\d{3}\*\*", (fd / "spec.md").read_text(errors="replace")):
+    if not acs and c.regulated and not _closed_before_gate(fd) and (fd / "spec.md").exists() and re.search(r"\*\*FR-\d{3}\*\*", (fd / "spec.md").read_text(errors="replace")):
         findings.append({"file": "spec.md", "severity": "error", "msg": "requirements without any acceptance criterion — rigor regulated needs '**AC-###** (FR-###) … — Verify: <level>' lines: they are the trace from requirement to test (references/acceptance.md)"})
     if acs:
         nums = [a["num"] for a in acs]
@@ -490,7 +500,7 @@ def _rule_security(c):
     fd = c.fd
     security = _security_of(fd)
     if security == "missing" and (fd / "spec.md").exists():
-        findings.append({"file": "spec.md", "severity": "error" if c.regulated else "warning", "msg": "compliance: baseline but no '**Security**: none | low | medium | high' header line with a filled-in level (references/compliance.md §1)"})
+        findings.append({"file": "spec.md", "severity": "error" if c.regulated and not _closed_before_gate(fd) else "warning", "msg": "compliance: baseline but no '**Security**: none | low | medium | high' header line with a filled-in level (references/compliance.md §1)"})
     if security == "high" and (fd / "plan.md").exists() and "## Threat Model" not in (fd / "plan.md").read_text(errors="replace"):
         findings.append({"file": "plan.md", "severity": "warning", "msg": "**Security**: high but plan.md has no '## Threat Model' section (references/compliance.md §3)"})
     if security in ("low", "medium", "high") and (fd / "tasks.md").exists() and "[SEC]" not in (fd / "tasks.md").read_text(errors="replace"):

@@ -76,8 +76,9 @@ a line does not trip it and a statement leaving its block does (key absent: the 
 `diff` — nothing is refused; `acceptance_status` and lint list the AC tests changed since RED and
 the final review reads their diff and says whether a change weakens a criterion · `off` — no guard.
 
-TDD bypassed: the acceptance tests are written after the code; freeze at the first
-acceptance round; the final review notes the weaker guarantee.
+Tests written after the code (test-after: freeze after GREEN; TDD bypassed: accept mode freezes
+them before its first round): the final review notes the weaker guarantee unless the failing
+run was taken by revert (implement procedure, "The failing run").
 
 ## 5. The acceptance run (replaces implement's full-regression step)
 
@@ -166,5 +167,6 @@ Inside the loop every question that cannot wait is an **assumption** in decision
   verified there (a targeted run, or the user's quoted confirmation) or the verdict cannot be READY.
 - `acceptance_run: after-review` — the review has already run, so nothing after the round would
   settle them: the round does not PASS while a criterion is `deferred` or a `manual` criterion
-  has no quoted confirmation from the user. Start the stack and run the deferred e2e, ask the
+  has no quoted confirmation from the user **in its own row** of the round's table
+  (`user: "…"`; the gate reads the row). Start the stack and run the deferred e2e, ask the
   user for the manual ones (one list), in that round.
