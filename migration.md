@@ -334,7 +334,7 @@ A feature still **in flight** meets a stricter close gate, with or without a key
 
 New lint findings on a feature in flight:
 
-- a `*-red*` evidence file that shows no failing test — error at every rigor;
+- a `*-red*` evidence file that shows no failing test — warning; `regulated`: error. A file that points at the run's own file, or says the test is a characterisation that is green by design, is accepted. Closed features are not re-judged;
 - a done `[TEST]` task without a `*-green*` file — warning; `regulated`: error;
 - `regulated`: no `**Security**:` line, requirements without any `**AC-###**`, a review round
   that is not another agent's or names no model, `final_review` / `test_freeze` /

@@ -23,7 +23,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
   `**Security**:` line and requirements without acceptance criteria are lint errors. Header lines are read
   fail-closed (`**Size:** L`, unfilled template lines, an empty `**Approved-by**:`).
 - **Tests are checked, not trusted**: `diff_scan` reports `skipped-test`, `tests-removed`, `test-file-deleted`;
-  lint reads the `*-red*` file (no failing test in it is an error) and asks for the `*-green*` file;
+  lint reads the `*-red*` file (no failing test in it is reported — an error under `regulated`) and asks for the `*-green*` file;
   `acceptance_freeze(red_results=…)` records the failing run per AC from JUnit / TRX — taken before the
   implementation or with it reverted, so test-after work, refactors and bugfixes can prove a test can fail;
   a test that passed there blocks the close.

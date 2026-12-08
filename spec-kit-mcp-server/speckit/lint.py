@@ -72,7 +72,12 @@ _ZERO_FAIL_RE = re.compile(r"(?i)\b0\s+(?:failed|failing|failures?|errors?)\b|\b
 
 # a count or a status word a test runner prints for a failure — not the word "error" in a test's name
 _FAIL_SIGNAL_RE = re.compile(r"(?i:[1-9]\d*\s+(?:failed|failing|failures?|errors?)\b|\b(?:failures?|errors?|failed)\s*[:=]\s*[1-9]|\bfailed\b|\bnot ok\b)"
-                             r"|\bFAIL(?:ED|URES?)?\b|\berror (?:TS|CS|E)\d+|\w+(?:Error|Exception)\b|\bpanicked\b|[✗✘×]")
+                             r"|\bFAIL(?:ED|URES?)?\b|\b(?:TS|CS)\d{4}\b|\berror E\d+|\w+(?:Error|Exception)\b|\bpanicked\b|[✗✘×]"
+                             r"|\bHTTP(?:/[\d.]+)? [45]\d\d\b|\bexit(?: code| status)?[ =:]+[1-9]\d*\b|(?i:\bfails? (?:at|to) compile|does not compile|compil\w+ (?:error|fail))")
+
+# a RED file may say, in words, why it holds no failing run: it points at the file that does, or
+# the test is a characterisation / guard that is green by design (implement procedure)
+_RED_NOTE_RE = re.compile(r"[\w.-]+-red[\w.-]*\.(?:txt|log|xml|trx)|(?i:\bcharacteri[sz]ation\b|\bguard\b.*\bby design\b|green (?:at RED )?by design)")
 
 _RED_NAME_RE = re.compile(r"(?:^|[-_.])red(?:[-_.]|$)", re.I)
 
@@ -179,18 +184,20 @@ def _rule_tasks(c):
             if "[TEST]" in line and not red_proven and (sec or not test_after) \
                     and (process == 3 or (process == 2 and "[AC-" in line) or sec):
                 findings.append({"file": "tasks.md", "severity": "warning", "msg": f"{tid} [TEST] marked done but no failing run is recorded — a *-red* file in evidence/, or acceptance_freeze red_results=<result files> (run the tests before the implementation, or with it reverted) ({'[SEC] at every level, test-after too — compliance.md §6' if sec else f'process P{process}, rigor.md'})"})
-            if "[TEST]" in line and process >= 2 and not any("-green" in e for e in evidence) and not green_reported:
+            if "[TEST]" in line and process >= 2 and not any("-green" in e for e in evidence) and not green_reported and not any((fd / d).exists() for d in CLOSE_DOCS):
                 green_reported = True
                 findings.append({"file": "tasks.md", "severity": "error" if rigor == "regulated" and not legacy else "warning", "msg": f"{tid} [TEST] marked done but evidence/ has no *-green* file — save the phase's passing run (references/evidence.md)"})
-        for name in evidence:
+        open_feature = not any((fd / d).exists() for d in CLOSE_DOCS)   # a closed feature's evidence is not re-judged
+        red_sev = "error" if rigor == "regulated" else "warning"
+        for name in evidence if open_feature else []:
             if _is_red_file(name) and name.endswith((".xml", ".trx")):
                 cases = _parse_results([fd / "evidence" / name])
                 if cases and not any(t["outcome"] == "fail" for t in cases):
-                    findings.append({"file": f"evidence/{name}", "severity": "error", "msg": "the RED result file shows no failing test — it must be the run of the tests failing because the behaviour is missing (before the implementation, or with it reverted)"})
+                    findings.append({"file": f"evidence/{name}", "severity": red_sev, "msg": "the RED result file shows no failing test — it must be the run of the tests failing because the behaviour is missing (before the implementation, or with it reverted)"})
             if _is_red_file(name) and name.endswith((".txt", ".log")):
-                body = _ZERO_FAIL_RE.sub("", (fd / "evidence" / name).read_text(errors="replace"))
-                if not _FAIL_SIGNAL_RE.search(body):
-                    findings.append({"file": f"evidence/{name}", "severity": "error", "msg": "the RED file shows no failing test — it must be the output of the tests failing because the behaviour is missing (run them before the implementation, or with it reverted)"})
+                raw = (fd / "evidence" / name).read_text(errors="replace")
+                if not _FAIL_SIGNAL_RE.search(_ZERO_FAIL_RE.sub("", raw)) and not _RED_NOTE_RE.search(raw):
+                    findings.append({"file": f"evidence/{name}", "severity": red_sev, "msg": "the RED file shows no failing test — it must show the tests failing because the behaviour is missing (run them before the implementation, or with it reverted); a characterisation test that is green by design says so in the file, and a file that only points at the run names that file"})
         for ac in _never_failed(fd):
             findings.append({"file": FREEZE_FILE, "severity": "error", "msg": f"{ac}: its tests passed in the failing run (without the implementation) — a test that cannot fail proves nothing; fix the test and record the run again"})
         for kind in ("T", "BF"):

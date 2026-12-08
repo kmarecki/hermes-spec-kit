@@ -25,8 +25,10 @@ on line 1, before those two.
 **Three rules keep evidence small — the record is what was run and what it showed, not the log:**
 1. **A result file is the proof.** Where the runner writes JUnit XML or TRX, save that as the
    evidence (`<phase>-red.xml`, `<phase>-green.xml`, or pass the failing run to
-   `acceptance_freeze(red_results=…)`); no text log beside it. Lint reads a RED result file: no
-   failing test in it is an error.
+   `acceptance_freeze(red_results=…)`); no text log beside it. Lint reads a RED file, text or result: no
+   failing test in it is reported (rigor regulated: an error). A RED file may instead say in words why
+   it holds no failing run — it names the `*-red*` file that does, or the test is a
+   characterisation that is green by design.
 2. **Sizes S and M: one RED and one GREEN for the whole feature** (`feature-red.*`,
    `feature-green.*`), not one pair per phase; size L keeps the pair per phase.
 3. **A text evidence file is a summary**: the command, its exit code, the totals, the names of
@@ -37,7 +39,7 @@ on line 1, before those two.
 | File | When |
 |------|------|
 | `<TASK>-probe-<seam>.txt` — read-only probe before a `[SEAM]` fixture; the fixture names this file (lint) and holds no personal, production or licensed data | every `[SEAM]` task |
-| `<phase>-red.txt` — the phase's `[TEST]` tasks failing for the right reason: run before the implementation, or with it reverted (implement procedure, "The failing run"); lint reads it — no failing test in it is an error | P3: every phase · P2: a phase with an `[AC-###]` test or a `[SEAM]` · P1 / test-after: none, except a `[TEST] [SEC]` task — always, by revert under test-after (`rigor.md`) |
+| `<phase>-red.txt` — the phase's `[TEST]` tasks failing for the right reason: run before the implementation, or with it reverted (implement procedure, "The failing run"); lint reads it — no failing test in it is reported (regulated: error) | P3: every phase · P2: a phase with an `[AC-###]` test or a `[SEAM]` · P1 / test-after: none, except a `[TEST] [SEC]` task — always, by revert under test-after (`rigor.md`) |
 | `<phase>-green.txt` — the phase's tests passing | every implement phase |
 | `<TASK>-characterisation.txt` — legacy code pinned before change | when it applies |
 | `acceptance-r<N>.txt` (+ `-AC-###.txt` per command/probe AC) | every acceptance round |

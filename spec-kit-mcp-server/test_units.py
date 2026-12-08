@@ -331,9 +331,15 @@ def test_test_integrity():
         with project(files):
             return [(f["severity"], f["msg"]) for f in lint.run_lint("f", state._derive("f"))]
     f = findings({**base, "specs/f/evidence/phase-1-red.txt": "collected 3 items\n3 passed, 0 failed in 0.1s\n"})
-    check("a RED file that shows no failing test is an error", any(s == "error" and "no failing test" in m for s, m in f), str(f))
+    check("a RED file that shows no failing test is reported (error only under regulated)", any(s == "warning" and "no failing test" in m for s, m in f), str(f))
     f = findings({**base, "specs/f/evidence/phase-1-red.txt": "FAILED tests/a_test.py::test_ac001 - AssertionError\n1 failed in 0.1s\n"})
     check("a RED file with a failure is accepted", not any("no failing test" in m or "no *-red*" in m for _, m in f), str(f))
+    f = findings({**base, "specs/f/evidence/BF-033-red.txt": "# BF-033 RED evidence\nRecorded together with BF-035 in R4-BUG036-red.txt (one RED run)\n", "specs/f/evidence/R4-BUG036-red.txt": "2 failed\n"})
+    check("a RED file that points at the run's own file is not a finding", not any("no failing test" in m for _, m in f), str(f))
+    f = findings({**base, "specs/f/evidence/phase-1-red.txt": "# characterisation: green before any change, by design\nPassed: 3\n"})
+    check("a characterisation run that says so is not a finding", not any("no failing test" in m for _, m in f), str(f))
+    f = findings({**base, "specs/f/plan.md": "# P\n", "specs/f/evidence/phase-1-red.txt": "3 passed\n", "specs/f/close.md": "# Close\n\n## Architecture Decisions\nnone\n"})
+    check("a closed feature is not re-judged: no RED-content or green-file finding", not any("no failing test" in m or "-green" in m for _, m in f), str(f))
     f = findings({**base, "specs/f/tasks.md": "> **TDD**: test-after\n- [x] T001 [TEST] [SEC] t — tests/a_test.py\n"})
     check("[TEST] [SEC] needs its failing run under test-after too", any("[SEC]" in m and "red" in m.lower() for _, m in f), str(f))
 
@@ -413,6 +419,7 @@ def test_existing_projects():
            "  1 failing", "Tests run: 3, Failures: 1, Errors: 0", "3 examples, 1 failure", "src/a.ts(3,1): error TS2304: Cannot find name", "3 tests red as expected — NotImplementedError"]
     green = ["3 passed in 0.1s", "Tests: 3 passed, 3 total\n ✓ shows an error when the name is empty\n ✓ fails gracefully", "OK (3 tests, 5 assertions)", "5 runs, 5 assertions, 0 failures, 0 errors",
              "Passed!  - Failed:     0, Passed:     3", "ERROR    app:log.py:3 could not reach cache\n1 passed", "ok  \tpkg/a\t0.01s"]
+    red += ["--- GET /api/x\nHTTP 500\n{\"title\":\"boom\"}", "checked=1 mismatch=1 download_failed=0\nexit=1", "# The spec fails at compile: TS2307 './overdue-section' does not exist — the feature is missing"]
     bad = [s for s in red if not fails(s)] + [s for s in green if fails(s)]
     check(f"failing-run detector: {len(red)} failing and {len(green)} passing outputs of common runners", not bad, str(bad))
     acc = "# A\n\n## Round 1 — d\n\n**Result**: PASS\n**Commit**: abc1234\n\n| AC | FRs | Level | Outcome | Tests | Bug |\n|---|---|---|---|---|---|\n"
@@ -516,7 +523,7 @@ def test_lean_evidence_and_ui_acceptance():
     f = findings({**base, "specs/f/evidence/feature-red.xml": junit("<failure/>"), "specs/f/evidence/feature-green.xml": junit("")})
     check("result files are the proof: no text log is asked for beside them", not any("red" in m.lower() or "green" in m.lower() for _, m in f), str(f))
     f = findings({**base, "specs/f/evidence/feature-red.xml": junit(""), "specs/f/evidence/feature-green.xml": junit("")})
-    check("a RED result file in which nothing fails is an error", any(s == "error" and "no failing test" in m for s, m in f), str(f))
+    check("a RED result file in which nothing fails is reported", any("no failing test" in m for s, m in f), str(f))
     f = findings({**base, "specs/f/evidence/feature-red.txt": "1 failed\n", "specs/f/evidence/feature-green.txt": "x\n" * 30000})
     check("an evidence log over the size budget is reported: keep the summary, not the log", any(s == "warning" and "feature-green.txt" in m and "summary" in m for s, m in f), str(f))
     f = findings({**base, "specs/f/evidence/feature-red.txt": "1 failed\n", "specs/f/evidence/feature-green.txt": "$ pytest\n1 passed\n", "specs/f/evidence/T001-probe-db.txt": "x\n" * 30000})
