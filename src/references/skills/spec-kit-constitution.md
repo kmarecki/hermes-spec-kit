@@ -298,6 +298,10 @@ CHECKS  PROPOSE the `checks:` block from what Step 1 detected and what the princ
   · block or warn · optional paths. Defaults: fast and local (format, types) → phase; whole-repo
   (lint, architecture tests) → tail or review; mvp → warn, regulated → block. The owner edits the
   table once (WAIT); nothing detected and nothing wanted → the block is not written.
+UI ACCEPTANCE  an e2e harness answered in Step 6.5 and the product has a UI → ASK once
+  (recommendation: yes): "Should UI acceptance criteria be accepted by the e2e platform
+  (e.g. Playwright) instead of your manual check? Manual stays only for what no tool can judge."
+  yes → ui_acceptance: e2e; no, or e2e_env: none → the key is not written.
 DEMO WALK  an e2e harness answered in Step 6.5 (e2e_env local | preview) → ASK once: "At the demo checkpoint, should the e2e run stand in for your own walk of
   the running slice?" yes → demo_walk: e2e; no, or e2e_env: none → the key is not written (human walk).
 MVP   rigor mvp → OFFER a light epic (spec-kit-epic, epics_dir: specs/epics): the MVP is one

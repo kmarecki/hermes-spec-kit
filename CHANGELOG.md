@@ -34,6 +34,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
   `RESULT: PASS | FAIL` on its first line; a failed or never-run `block` check keeps the close gate shut,
   a `warn` check is a lint warning, a path-scoped one is asked for by `diff_scan` when the diff touches it.
   The constitution proposes the block from the detected toolchain and the chosen principles.
+- **`ui_acceptance: e2e`**: UI criteria are accepted by the project's e2e platform (Playwright, Cypress) —
+  `Verify: e2e` without a per-criterion reason or the limit of two; `manual` stays for what no tool can
+  judge. Playwright example in the merge-checklist template.
+- **Smaller evidence** (`references/evidence.md`): a JUnit / TRX result file is the proof — no text log beside
+  it, and lint reads a RED result file; sizes S and M keep one RED and one GREEN for the whole feature;
+  a text evidence file is a summary (lint warns above 20 KB; probes exempt).
 - **The change record is drafted by the server** (`change_record_md` from `advance_phase(5→6)` and
   `close_feature`): fields the files answer are filled, the rest are `[FILL: …]` blanks.
 - **Fewer turns**: the constitution shows its principles in one table and walks through the options

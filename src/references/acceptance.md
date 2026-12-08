@@ -29,6 +29,13 @@ bugfix chain and runs them again — until every automated criterion passes or t
 - `e2e` and `manual` need a reason in parentheses: `Verify: e2e (needs the Keycloak redirect)`.
   Rule of thumb: ≤ 2 e2e ACs per feature; prefer an integration test of the API plus a component
   test of the UI over one e2e test of both.
+- **`ui_acceptance: e2e`** (merge-checklist; the project's e2e platform — Playwright, Cypress, a
+  device farm — accepts what a person would otherwise walk): a criterion about what the user sees
+  or does in the running product is `Verify: e2e`, with no reason and no limit of two; `manual`
+  is left for what no tool can judge and says what that is in its parentheses — visual fidelity
+  only when no screenshot baseline exists (Playwright `toHaveScreenshot` against a baseline the
+  user approved once is `e2e`). Traces, videos and screenshots stay in the runner's report
+  (`evidence_images`); the round cites the result file.
 
 ## 2. Plan: the acceptance test strategy
 
@@ -88,6 +95,7 @@ Commands come from `specs/merge-checklist.md`:
 acceptance_fast:          dotnet test --logger "trx;LogFileName=acc.trx" && npm test -- --reporter=junit --outputFile=test-results/acc.xml
 acceptance_fast_results:  **/TestResults/acc.trx, test-results/acc.xml
 acceptance_e2e:           npx cypress run --spec {specs} --reporter junit --reporter-options mochaFile=test-results/e2e-[hash].xml
+                          # Playwright: PLAYWRIGHT_JUNIT_OUTPUT_NAME=test-results/e2e.xml npx playwright test {specs} --reporter=junit
 acceptance_e2e_results:   test-results/e2e-*.xml
 acceptance_e2e_ready:     curl -sf http://localhost:4200 >/dev/null     # exit 0 = the stack is up
 acceptance_max_rounds:    5

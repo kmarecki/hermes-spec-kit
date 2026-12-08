@@ -122,6 +122,7 @@ The state carries them as `keys` (with `set` and `invalid`), the phase card list
 | `premerge_findings` | lint of the review's finding rows against `BF-###` tasks |
 | `test_freeze` | `acceptance_freeze`, `acceptance_status.frozen_changed / changed_since_red`, lint, the close gate (tests never frozen) |
 | `test_author` | optional; `self` when absent. `fresh` / `other-agent`: the `[AC-###]` and `[SEC]` tests are written by an agent that sees the spec and the contracts, not the implementation — lint asks for `**Tests-by**: <agent>` in the tasks.md header and compares the name with the implementers (warning; error under rigor regulated) |
+| `ui_acceptance` | optional; `manual` when absent. `e2e`: UI acceptance criteria are run by the project's e2e platform (`acceptance_e2e`, e.g. Playwright) instead of walked by a person — no per-criterion reason, no limit of two; `manual` stays for what no tool can judge |
 | `checks` | optional block: the project's own quality commands in any language — `name: phase \| tail \| review → command [→ block \| warn] [→ paths=…]`. The output is saved as `evidence/<phase \| final>-check-<name>.txt` with `RESULT: PASS \| FAIL` first; a failed or never-run `block` check keeps the close gate shut, `warn` is a lint warning |
 | `final_review`, `evidence_images` | lint of the latest round header and of `evidence/` |
 | `demo_checkpoint`, `demo_walk` | lint: a `[DEMO]` task; assumptions still waiting for the demo (human) or the e2e run's evidence file (e2e) |

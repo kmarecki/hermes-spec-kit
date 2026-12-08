@@ -797,6 +797,7 @@ key is optional: an absent key keeps the value in the **Absent** column of the k
 | `premerge_findings` | `tasks`: a final-review finding is a `BF-###` task and a row in the round, not a bug entry |
 | `test_freeze` | `hash` (whitespace ignored) · `diff` (the reviewer reads the change) · `off` |
 | `test_author` | optional at every rigor, asked once: `fresh` / `other-agent` — the acceptance and security tests are written by an agent that sees the spec and the contracts, not the implementation; tasks.md names it in `**Tests-by**:` (absent: `self`) |
+| `ui_acceptance` | optional; `manual` when absent. `e2e`: UI acceptance criteria are run by the project's e2e platform (`acceptance_e2e`, e.g. Playwright) instead of walked by a person — no per-criterion reason, no limit of two; `manual` stays for what no tool can judge |
 | `checks` | optional block: the project's own quality commands in any language — `name: phase \| tail \| review → command [→ block \| warn] [→ paths=…]`. The output is saved as `evidence/<phase \| final>-check-<name>.txt` with `RESULT: PASS \| FAIL` first; a failed or never-run `block` check keeps the close gate shut, `warn` is a lint warning |
 | `demo_walk` | `e2e`: the project's e2e platform (Playwright, Cypress) walks the slice at the `[DEMO]` task instead of a person |
 | `demo_checkpoint` | a `[DEMO]` task ends the first implement phase; assumptions marked `Confirm at: demo` are confirmed there |

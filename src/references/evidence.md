@@ -22,6 +22,18 @@ its own misunderstanding. Every gate needs an **oracle** the agent did not autho
 files a tool reads (`acceptance-r<N>-AC-###.txt`, `<TASK>-demo-e2e.txt`) put `RESULT: PASS | FAIL`
 on line 1, before those two.
 
+**Three rules keep evidence small — the record is what was run and what it showed, not the log:**
+1. **A result file is the proof.** Where the runner writes JUnit XML or TRX, save that as the
+   evidence (`<phase>-red.xml`, `<phase>-green.xml`, or pass the failing run to
+   `acceptance_freeze(red_results=…)`); no text log beside it. Lint reads a RED result file: no
+   failing test in it is an error.
+2. **Sizes S and M: one RED and one GREEN for the whole feature** (`feature-red.*`,
+   `feature-green.*`), not one pair per phase; size L keeps the pair per phase.
+3. **A text evidence file is a summary**: the command, its exit code, the totals, the names of
+   failing tests — a screenful. The full output stays in CI or the runner's report; lint warns
+   above 20 KB (probes are data and exempt). The same for traces, videos and screenshots of an
+   e2e run (`evidence_images`).
+
 | File | When |
 |------|------|
 | `<TASK>-probe-<seam>.txt` — read-only probe before a `[SEAM]` fixture; the fixture names this file (lint) and holds no personal, production or licensed data | every `[SEAM]` task |

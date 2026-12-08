@@ -503,10 +503,42 @@ def test_change_record_draft():
         check("the timeline comes from history.md", "| 2026-12-08T10:00:00+00:00 | Phase 4 | claude |" in md, md[-300:])
 
 
+def test_lean_evidence_and_ui_acceptance():
+    print("\n═══ lean evidence; UI criteria by e2e ═══")
+    from speckit import state
+    junit = lambda o: f'<testsuites><testsuite name="a_test"><testcase classname="a_test" name="test_ac001">{o}</testcase></testsuite></testsuites>'
+    spec = "# S\n**Size**: M\n- **AC-001** (FR-001) x — Verify: unit\n"
+    base = {"specs/git-conventions.md": "rigor: standard\n", "specs/merge-checklist.md": "test_freeze: off\n", "specs/f/spec.md": spec,
+            "specs/f/tasks.md": "- [x] T001 [TEST] [AC-001] t — tests/a_test.py\n", "tests/a_test.py": "def test_ac001(): assert 1\n"}
+    def findings(files):
+        with project(files):
+            return [(f["severity"], f["msg"]) for f in lint.run_lint("f", state._derive("f"))]
+    f = findings({**base, "specs/f/evidence/feature-red.xml": junit("<failure/>"), "specs/f/evidence/feature-green.xml": junit("")})
+    check("result files are the proof: no text log is asked for beside them", not any("red" in m.lower() or "green" in m.lower() for _, m in f), str(f))
+    f = findings({**base, "specs/f/evidence/feature-red.xml": junit(""), "specs/f/evidence/feature-green.xml": junit("")})
+    check("a RED result file in which nothing fails is an error", any(s == "error" and "no failing test" in m for s, m in f), str(f))
+    f = findings({**base, "specs/f/evidence/feature-red.txt": "1 failed\n", "specs/f/evidence/feature-green.txt": "x\n" * 30000})
+    check("an evidence log over the size budget is reported: keep the summary, not the log", any(s == "warning" and "feature-green.txt" in m and "summary" in m for s, m in f), str(f))
+    f = findings({**base, "specs/f/evidence/feature-red.txt": "1 failed\n", "specs/f/evidence/feature-green.txt": "$ pytest\n1 passed\n", "specs/f/evidence/T001-probe-db.txt": "x\n" * 30000})
+    check("…a small summary is not, and a probe (data, not a log) is exempt", not any("summary" in m for _, m in f), str(f))
+
+    ui = "# S\n**Size**: M\n- **AC-001** (FR-001) the list shows — Verify: manual (visual)\n- **AC-002** (FR-001) saves — Verify: e2e\n- **AC-003** (FR-001) a — Verify: e2e\n- **AC-004** (FR-001) b — Verify: e2e\n"
+    mc = "ui_acceptance: e2e\nacceptance_e2e: npx playwright test {specs} --reporter=junit\ne2e_env: local\n"
+    f = findings({"specs/git-conventions.md": "rigor: standard\n", "specs/merge-checklist.md": mc, "specs/f/spec.md": ui})
+    check("ui_acceptance: e2e — an e2e criterion needs no written reason", not any("AC-002" in m and "reason" in m for _, m in f), str(f))
+    check("…and a manual one is asked what no tool can judge", any("AC-001" in m and "ui_acceptance" in m for _, m in f) is False, str(f))
+    f = findings({"specs/git-conventions.md": "rigor: standard\n", "specs/merge-checklist.md": mc, "specs/f/spec.md": ui.replace("Verify: manual (visual)", "Verify: manual")})
+    check("a manual criterion without a reason is still an error", any(s == "error" and "AC-001" in m for s, m in f), str(f))
+    f = findings({"specs/git-conventions.md": "rigor: standard\n", "specs/merge-checklist.md": "ui_acceptance: e2e\ne2e_env: none\n", "specs/f/spec.md": ui})
+    check("ui_acceptance: e2e without an e2e harness is reported", any("ui_acceptance" in m and "acceptance_e2e" in m for _, m in f), str(f))
+    f = findings({"specs/git-conventions.md": "rigor: standard\n", "specs/f/spec.md": ui})
+    check("without the key an e2e criterion still needs its reason", any(s == "error" and "AC-002" in m and "reason" in m for s, m in f), str(f))
+
+
 def main():
     print("═" * 55 + "\n  spec-kit — unit tests of the speckit package\n" + "═" * 55)
     for t in (test_package_shape, test_globs, test_settings_parser, test_freeze_digest, test_artifact_parsers, test_review_rounds, test_epic_files,
-              test_fail_closed_parsing, test_rigor_cannot_be_lowered_silently, test_close_gate, test_scan_and_staleness, test_regulated_lint, test_tool_guard, test_test_integrity, test_existing_projects, test_project_checks, test_change_record_draft):
+              test_fail_closed_parsing, test_rigor_cannot_be_lowered_silently, test_close_gate, test_scan_and_staleness, test_regulated_lint, test_tool_guard, test_test_integrity, test_existing_projects, test_project_checks, test_change_record_draft, test_lean_evidence_and_ui_acceptance):
         try:
             t()
         except Exception as e:                                   # a crash is a failure, with its trace

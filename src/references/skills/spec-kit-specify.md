@@ -29,6 +29,11 @@ WRITE **Size**: <answer> — <reason> (and **Security**:)   RECORD the ruling in
   not asked / unattended → the recommendation, recorded as an assumption
 ```
 
+## Verify level of a UI criterion
+`ui_acceptance: e2e` (merge-checklist) → a criterion about what the user sees or does in the running
+product is `Verify: e2e`; `manual` only for what no tool can judge, said in its parentheses
+(`spec-kit/references/acceptance.md` §1). Key absent → the level table there, as before.
+
 ## Waits — as few as the size allows
 - Size S: after the size prompt (when there was one) the short spec is shown ONCE with its
   assumptions and any blocking question in the same message; the user's one answer confirms the

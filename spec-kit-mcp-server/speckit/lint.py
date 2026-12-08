@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .artifacts import (
     _FIXTURE_RE, _PROBE_NAME_RE, _ac_test_tasks, _assumptions, _decisions, _epic_of,
-    _implemented_by, _modules_of, _parse_acs, _parse_bugs, _parse_tasks, _task_mark,
+    _implemented_by, _modules_of, _parse_acs, _parse_bugs, _parse_results, _parse_tasks, _task_mark,
 )
 from .core import (
     ACCEPTANCE, AC_LEVELS, AC_REASON_LEVELS, AC_TEST_LEVELS, ARCHIVE_WARN_BYTES, BUG_STATUSES,
@@ -81,6 +81,31 @@ def _is_red_file(name):
     """An evidence file of a failing run: `red` as a word of its own in the name
     (`phase-1-red.txt`, `BF-002-red-2.txt`) — not `T001-probe-redis.txt`."""
     return bool(_RED_NAME_RE.search(name.rsplit(".", 1)[0]))
+
+
+EVIDENCE_LOG_BUDGET = 20_000   # bytes; a summary (command, exit code, totals, failing names) is far below it
+
+
+def _rule_evidence_size(c):
+    """Evidence holds the summary of a run, not its log (references/evidence.md)."""
+    fd = c.fd
+    if not (fd / "evidence").is_dir() or any((fd / d).exists() for d in CLOSE_DOCS):
+        return []
+    big = [(p.name, p.stat().st_size) for p in sorted((fd / "evidence").glob("*")) if p.is_file() and p.suffix in (".txt", ".log")
+           and "-probe-" not in p.name and p.stat().st_size > EVIDENCE_LOG_BUDGET]
+    return [{"file": f"evidence/{name}", "severity": "warning", "msg": f"evidence/{name} is {size // 1024} KB — keep the summary, not the log: the command, its exit code, the totals and the names of failing tests; the full output stays in CI or the runner's report (references/evidence.md)"}
+            for name, size in big]
+
+
+def _rule_ui_acceptance(c):
+    """`ui_acceptance: e2e` needs an e2e harness to run on."""
+    keys = c.state["keys"]
+    if keys["ui_acceptance"] != "e2e":
+        return []
+    values, _ = _checklist()
+    if keys["e2e_env"] == "none" or not values.get("acceptance_e2e"):
+        return [{"file": "specs/merge-checklist.md", "severity": "warning", "msg": "ui_acceptance: e2e but the project has no e2e harness to run on — write acceptance_e2e (e.g. `npx playwright test {specs} --reporter=junit`), acceptance_e2e_results and e2e_env local | preview, or set ui_acceptance: manual"}]
+    return []
 
 
 def _rule_project_checks(c):
@@ -158,6 +183,10 @@ def _rule_tasks(c):
                 green_reported = True
                 findings.append({"file": "tasks.md", "severity": "error" if rigor == "regulated" and not legacy else "warning", "msg": f"{tid} [TEST] marked done but evidence/ has no *-green* file — save the phase's passing run (references/evidence.md)"})
         for name in evidence:
+            if _is_red_file(name) and name.endswith((".xml", ".trx")):
+                cases = _parse_results([fd / "evidence" / name])
+                if cases and not any(t["outcome"] == "fail" for t in cases):
+                    findings.append({"file": f"evidence/{name}", "severity": "error", "msg": "the RED result file shows no failing test — it must be the run of the tests failing because the behaviour is missing (before the implementation, or with it reverted)"})
             if _is_red_file(name) and name.endswith((".txt", ".log")):
                 body = _ZERO_FAIL_RE.sub("", (fd / "evidence" / name).read_text(errors="replace"))
                 if not _FAIL_SIGNAL_RE.search(body):
@@ -226,6 +255,8 @@ def _rule_acceptance_criteria(c):
         for a in acs:
             if a["level"] not in AC_LEVELS:
                 findings.append({"file": "spec.md", "severity": "error", "msg": f"{a['id']}: 'Verify: <{'|'.join(AC_LEVELS)}>' missing or unknown ({a['level']})"})
+            elif a["level"] == "e2e" and c.state["keys"]["ui_acceptance"] == "e2e":
+                pass   # e2e is the project's way to accept UI criteria: no per-criterion justification
             elif a["level"] in AC_REASON_LEVELS and not a["reason"]:
                 findings.append({"file": "spec.md", "severity": "error", "msg": f"{a['id']}: Verify: {a['level']} needs a reason — 'Verify: {a['level']} (why no lower level can prove it)'"})
         spec_text = (fd / "spec.md").read_text(errors="replace")
@@ -564,6 +595,8 @@ def _rule_history(c):
 
 
 RULES = [
+    _rule_evidence_size,
+    _rule_ui_acceptance,
     _rule_project_checks,
     _rule_test_author,
     _rule_regulated_keys,

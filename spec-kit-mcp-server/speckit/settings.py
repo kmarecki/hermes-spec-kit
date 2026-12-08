@@ -121,6 +121,7 @@ KEY_SPECS = {
     "premerge_findings":  ("merge-checklist", ("bugs", "tasks"), "bugs"),
     "test_freeze":        ("merge-checklist", ("hash", "diff", "off"), "hash"),
     "test_author":        ("merge-checklist", ("self", "fresh", "other-agent"), "self"),
+    "ui_acceptance":      ("merge-checklist", ("manual", "e2e"), "manual"),
     "demo_checkpoint":    ("merge-checklist", ("off", "ui", "always"), "off"),
     "demo_walk":          ("merge-checklist", ("human", "e2e"), "human"),
     "evidence_images":    ("merge-checklist", ("commit", "external"), "commit"),

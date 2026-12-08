@@ -52,7 +52,9 @@ THE FAILING RUN, EITHER WAY  what is proven is that the test can fail, not the o
               "Confirm at: demo" are re-marked final-review and manual ACs still wait for the
               user's words. The user may always ask for the human walk instead.
 ═══ GREEN ═══ for each code task: the simplest code that passes (hardcode now, refactor in
-              Polish). Then run ONLY this phase's tests (tee → evidence/<phase>-green.txt);
+              Polish). Then run ONLY this phase's tests (→ evidence/<phase>-green.*: the result
+              file when the runner writes one, else a summary; sizes S / M: one feature-green
+              and one feature-red for the whole feature — evidence.md, the three rules);
               run the build — TypeScript MUST compile (Vitest/Jest swallow type errors).
 ═══ CHECKS ══ the project's `phase` checks (merge-checklist `checks:`; the phase card names
               them; with paths= only when this phase touched them): run each command, save
