@@ -50,7 +50,7 @@ from speckit.lint import run_lint
 from speckit.project import project_report
 from speckit.review import _acceptance_problem, _change_record_md, _change_record_required, _close_doc_problems, _facts, _facts_md, _final_review_problem, _gate_problems
 from speckit.scan import run_scan
-from speckit.settings import _adr_dir, _conventions, _keys
+from speckit.settings import _adr_dir, _conventions, _keys, _process
 from speckit.state import _derive, _phase_card, _regulated_lint_problems, _validate_phase, _write_context
 
 
@@ -234,7 +234,7 @@ def advance_phase(feature: str, from_phase: int, artifacts_created: list[str] = 
     # Re-derive: the written artifacts may already move the feature forward.
     after = _derive(feature)
     draft = {}
-    if to_phase == 6 and _change_record_required(fd) and not (fd / "change-record.md").exists():
+    if to_phase == 6 and not (fd / "change-record.md").exists() and (_change_record_required(fd) or _process(fd) >= 2):   # where the gate or lint asks for one
         draft = {"change_record_md": _change_record_md(fd), "change_record_note": "write it to change-record.md and fill the [FILL: …] fields — the rest is read from the feature's files"}
     return _json({"success": True, "from_phase": from_phase, "to_phase": to_phase, **draft,
                   "phase_name": PHASES[to_phase]["name"], "artifacts_verified": artifacts_created,

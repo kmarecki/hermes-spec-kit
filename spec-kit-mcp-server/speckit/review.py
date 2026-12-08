@@ -247,14 +247,20 @@ _CI_PLACEHOLDER_RE = re.compile(r"(?i)^ci:(pending|none|n/?a|tbd|todo|id|run)$")
 BUG_CLOSED_STATUSES = ("claimed", "verified", "superseded")
 
 
-_GATE_STAMP_RE = re.compile(r"^[-*]?\s*\**Gate\**:\s*passed\b", re.M | re.I)
+_GATE_STAMP_RE = re.compile(r"^- Gate: passed \d{4}-\d\d-\d\dT[\d:.+Z-]+ at (?:[0-9a-f]{7,40}|no commit)[ \t]*$", re.M)
 
 
 def _gate_stamped(fd):
     """True when the close document carries the line close_feature hands out on success
     ("- Gate: passed <time> at <commit>"). A close that passed stays closed: later changes of the
     project's rigor or keys apply to features specified after them (references/rigor.md)."""
-    return any(_GATE_STAMP_RE.search((fd / c).read_text(errors="replace")) for c in CLOSE_DOCS if (fd / c).exists())
+    # the exact line, outside a code fence. It is typed into close.md by the agent, so it is as
+    # trustworthy as the rest of the close document, not more: close_feature re-runs the gate.
+    stamped = any(_GATE_STAMP_RE.search(re.sub(r"^```.*?^```", "", (fd / c).read_text(errors="replace"), flags=re.M | re.S))
+                  for c in CLOSE_DOCS if (fd / c).exists())
+    # a stamp answers "did settings change since?", not "was it reopened?": a later review round
+    # that does not pass means the feature is being worked on again
+    return stamped and _final_review(fd).get("verdict") in PASSING_VERDICTS
 
 
 def _closed_before_gate(fd):
@@ -283,6 +289,8 @@ def _check_runs(fd, name):
     first line 'RESULT: PASS' or 'RESULT: FAIL' followed by the command's output."""
     out = []
     for f in sorted((fd / "evidence").glob(f"*-check-{name}.txt")) if (fd / "evidence").is_dir() else []:
+        if f.stem.split("-check-", 1)[1] != name:
+            continue   # final-check-be-check-lint.txt belongs to the check "be-check-lint", not to "lint"
         first = (f.read_text(errors="replace").splitlines() or [""])[0].strip().upper()
         out.append((f.name, "PASS" if first == "RESULT: PASS" else "FAIL" if first == "RESULT: FAIL" else "?"))
     return out
@@ -296,11 +304,12 @@ def _check_findings(fd, scoped_to=None):
     out = []
     for name, c in _keys()["checks"].items():
         runs = _check_runs(fd, name)
-        where = "final" if set(c["when"]) & {"tail", "review"} else "<phase>"
-        how = f"run `{c['command']}` and save the output as evidence/{where}-check-{name}.txt, first line 'RESULT: PASS' or 'RESULT: FAIL'"
-        bad = [f"{f} says {r if r != '?' else 'neither RESULT: PASS nor RESULT: FAIL on its first line'}" for f, r in runs if r != "PASS"]
+        target = f"evidence/final-check-{name}.txt" if set(c["when"]) & {"tail", "review"} else f"evidence/<the phase's name>-check-{name}.txt (e.g. phase-2-check-{name}.txt)"
+        how = f"run `{c['command']}` and save a summary of its output (command, exit code, what failed) as {target}, first line 'RESULT: PASS' or 'RESULT: FAIL'"
+        bad = [(f, r) for f, r in runs if r != "PASS"]
         if bad:
-            out.append((name, c["level"], f"check '{name}' did not pass — {'; '.join(bad)}: fix what it reports, then {how}"))
+            said = "; ".join(f"{f} says {r if r != '?' else 'neither RESULT: PASS nor RESULT: FAIL on its first line'}" for f, r in bad)
+            out.append((name, c["level"], f"check '{name}' did not pass — {said}: fix what it reports, run `{c['command']}` again and OVERWRITE {', '.join('evidence/' + f for f, _ in bad)} (first line 'RESULT: PASS' or 'RESULT: FAIL'); a failed file blocks until it is replaced"))
         elif not runs and (not c["paths"] if scoped_to is None else name in scoped_to):
             out.append((name, c["level"], f"check '{name}' ({', '.join(c['when'])}) was never run — {how}"))
     return out
@@ -313,8 +322,9 @@ def _change_record_md(fd):
     from .core import _HISTORY_ENTRY_RE, _git   # local: only this draft needs them
     conv = _conventions()
     spec = (fd / "spec.md").read_text(errors="replace") if (fd / "spec.md").exists() else ""
-    title = re.search(r"^#\s*(?:Feature Specification:\s*)?(.+)$", spec, re.M)
-    branch = _git("rev-parse", "--abbrev-ref", "HEAD")[1].strip() or "[FILL: branch]"
+    title = re.search(r"^# +(?:Feature Specification:\s*)?(.+)$", re.sub(r"^```.*?^```", "", spec, flags=re.M | re.S), re.M)
+    branch = _git("rev-parse", "--abbrev-ref", "HEAD")[1].strip()
+    branch = branch if branch and branch != "HEAD" else "[FILL: branch]"
     ar, fr = _acceptance_round(fd), _final_review(fd)
     last_review = _last_round_text(fd, FINAL_REVIEW)
     approver = re.search(r"^\*\*Approved-by(?::\*\*|\*\*:)[ \t]*(.+)$", last_review, re.M)
@@ -323,10 +333,14 @@ def _change_record_md(fd):
     probes = [e for e in ev if "-probe-" in e]
     manual = [a["id"] for a in _parse_acs(fd) if a["level"] == "manual"]
     dec = (fd / "decisions.md").read_text(errors="replace") if (fd / "decisions.md").exists() else ""
-    rulings = [m.group(1) for row in dec.splitlines() if re.search(r"\|\s*[`*]*ruling[`*]*\s*\|", row, re.I) and (m := re.match(r"\|\s*`?(D-\d+)", row.strip()))]
+    rulings = []
+    for row in dec.splitlines():
+        cells = [c.strip().strip("`*").lower() for c in row.strip().strip("|").split("|")]
+        if len(cells) >= 3 and cells[2] == "ruling" and re.fullmatch(r"d-\d+", cells[0]) and "[" not in row:   # the Kind cell, not a word in the question
+            rulings.append(cells[0].upper())
     round_no = (_ROUND_RE.findall(_last_round_text(fd, ACCEPTANCE)) or [ar.get("rounds")])[0]   # the number the round carries, not how many rounds the file holds
-    verification = (f"acceptance round {round_no} {ar['result']} @ {ar['commit']}" if ar.get("present") else "[FILL: no acceptance.md — how it was verified]") \
-        + f" · final review {fr.get('verdict')} @ {fr.get('reviewed_commit')}" * bool(fr.get("present")) + f" · probes: {len(probes)}" \
+    verification = (f"acceptance round {round_no} {ar['result']} @ {ar['commit']}" if ar.get("present") and ar.get("result") and ar.get("commit") else "[FILL: no acceptance.md — how it was verified]") \
+        + f" · final review {fr.get('verdict')} @ {fr.get('reviewed_commit')}" * bool(fr.get("verdict") and fr.get("reviewed_commit")) + f" · probes: {len(probes)}" \
         + (f" · manual checks ({', '.join(manual)}): the user's quoted words are in the round's rows" if manual else "")
     rows = [
         ("Feature / ticket", f"specs/{fd.name}/ · [FILL: tracker id / none]"),
@@ -352,9 +366,8 @@ def _change_record_md(fd):
             entries = list(_HISTORY_ENTRY_RE.finditer(text))
             for i, m in enumerate(entries):
                 parts = [x.strip() for x in m.group(2).split("|")] + ["", "", ""]
-                body = text[m.end():entries[i + 1].start() if i + 1 < len(entries) else len(text)]
-                commit = re.search(r"\b[0-9a-f]{7,40}\b", body)
-                timeline.append(f"| {m.group(1)} | {parts[0]} | {parts[2] or parts[1]} | {commit.group(0) if commit else '—'} | |")
+                # the sha is not in a history entry (it is written before the commit): left to the author
+                timeline.append(f"| {m.group(1)} | {parts[0]} | {parts[2] or '[FILL: who]'} | [FILL: sha] | [FILL: evidence / —] |")
     out = [f"# Change Record: {title.group(1).strip() if title else fd.name}", "",
            "> Drafted by the server from the feature's files; the `[FILL: …]` fields are the author's. Pending fields are written as `pending`, never left blank.", "",
            "| Field | Value |", "|-------|-------|"] + [f"| **{k}** | {v} |" for k, v in rows]
@@ -386,8 +399,11 @@ def _gate_problems(fd, fresh=True):
                 unverified.append(b["id"])
             elif b["status"] == "verified" and not VERIFIED_BY_RE.match(b["verified_by"]):
                 problems.append(f"{b['id']} is verified without a Verified-by oracle")
-    problems += [msg for _, level, msg in _check_findings(fd) if level == "block"]
-    if _unfrozen_tests(fd):
+    # project checks, the freeze and ci_before_pr follow today's settings: they are asked of a
+    # feature that is closing (fresh), never of one that closed before the setting existed
+    if fresh:
+        problems += [msg for _, level, msg in _check_findings(fd) if level == "block"]
+    if fresh and _unfrozen_tests(fd):
         problems.append(f"acceptance tests were never frozen (test_freeze: {_keys()['test_freeze']}) — call acceptance_freeze; pass red_results=<the failing run's result files> when you have them")
     if (never := _never_failed(fd)):
         problems.append(f"{never}: the tests passed in the failing run (without the implementation) — a test that cannot fail proves nothing; fix the test, or re-run with the implementation reverted, and record it again (acceptance_freeze red_results=…; a run in which the test fails clears this)")
@@ -395,7 +411,7 @@ def _gate_problems(fd, fresh=True):
     if _keys()["acceptance_run"] == "after-review":
         rounds.reverse()   # the review comes first, the one acceptance round after it
     problems += [p for p in rounds if p]
-    if _keys()["ci_before_pr"] == "required" and not rounds[0] and not rounds[1]:
+    if fresh and _keys()["ci_before_pr"] == "required" and not rounds[0] and not rounds[1]:
         cited = [r for r in _CI_REF_RE.findall(_last_round_text(fd, FINAL_REVIEW) + "\n" + _last_round_text(fd, ACCEPTANCE)) if not _CI_PLACEHOLDER_RE.match(r)]
         if not cited:
             problems.append("ci_before_pr: required — neither the latest final-review round nor the latest acceptance round cites a ci:<run> for the reviewed commit; the pipeline passes on the branch before the PR is opened")

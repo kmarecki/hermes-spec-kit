@@ -18,8 +18,9 @@ Phase N (Setup → Foundational → stories → Polish; S: the one flat list is 
               implementing agent (lint compares the name with the implementers).
               then mcp_spec_kit_acceptance_freeze(feature, red_results=<JUnit / TRX of the
               failing run, when the runner writes one>)   # the guard test_freeze selects
-              (acceptance.md §4); the server reads the results: a test that PASSED in the
-              failing run cannot fail — it blocks the close until it is fixed.
+              (acceptance.md §4); the server reads the results: a run in which nothing fails
+              is refused (it is not a failing run); in a run where others fail, a test that
+              PASSED cannot fail — it blocks the close until it is fixed.
 THE FAILING RUN, EITHER WAY  what is proven is that the test can fail, not the order of typing.
               Written first: the run above. Written after (test-after, a refactor, a bugfix on
               legacy code, a [SEC] test under test-after): revert the implementation, run,
@@ -28,8 +29,8 @@ THE FAILING RUN, EITHER WAY  what is proven is that the test can fail, not the o
               → run the phase's tests →
               save the output as evidence/<phase>-red.txt (and pass the result file as
               red_results) → `git stash pop`. Lint reads the file: it must show a failing test.
-              test_freeze: off records nothing in the freeze file, but red_results is still read
-              and a test that never failed still blocks the close.
+              test_freeze: off freezes no test file, but red_results is still read and recorded
+              (acceptance-freeze.json then holds only the failing run).
 ═══ SEAMS ═══ for each [SEAM] task: read-only probe of the real system/data FIRST
               → evidence/<TASK>-probe-<seam>.txt (command + result); the fixture has the SAME
               shape (columns, rows per key, types) and NAMES its probe file — "_probe":

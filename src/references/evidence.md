@@ -19,7 +19,7 @@ its own misunderstanding. Every gate needs an **oracle** the agent did not autho
 ## Files — which ones a feature needs is the process level's call (`rigor.md`)
 
 `specs/[feature]/evidence/`, one file per item: line 1 the command, line 2 the UTC time. Result
-files a tool reads (`acceptance-r<N>-AC-###.txt`, `<TASK>-demo-e2e.txt`) put `RESULT: PASS | FAIL`
+files a tool reads (`acceptance-r<N>-AC-###.txt`, `<TASK>-demo-e2e.txt`, `*-check-<name>.txt`) put `RESULT: PASS | FAIL`
 on line 1, before those two.
 
 **Three rules keep evidence small — the record is what was run and what it showed, not the log:**
@@ -44,7 +44,7 @@ on line 1, before those two.
 | `<TASK>-characterisation.txt` — legacy code pinned before change | when it applies |
 | `acceptance-r<N>.txt` (+ `-AC-###.txt` per command/probe AC) | every acceptance round |
 | `<phase>-check-<name>.txt` · `final-check-<name>.txt` — a project check's output, first line `RESULT: PASS` or `RESULT: FAIL` | every check of the merge checklist's `checks:` block, at its moment (`rigor.md`) |
-| `acceptance-freeze.json` — digests of the AC tests after RED, and the failing run's result per AC | every feature with ACs, unless `test_freeze: off` |
+| `acceptance-freeze.json` — digests of the AC tests after RED, and the failing run's result per AC | every feature with ACs; `test_freeze: off`: only when a failing run was recorded |
 | `tail-<lane>.txt` — the changed lanes' local checks + format check after sync / regen | end of implement (`rigor.md` keys) |
 | `final-<check>.txt` — diff scan, build, test, lint, format; `final-security_<check>.txt` (`compliance: baseline`); `final-AC-###.txt` (a deferred e2e AC run at the review) | every final review |
 | `BF-###-green.txt` (+ `BF-###-probe-<seam>.txt`) — the fix's reproducing test passing | every bugfix task |

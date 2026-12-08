@@ -217,6 +217,8 @@ _MC_SUB_RE = re.compile(r"^[ \t]+([A-Za-z][\w-]*):[ \t]*(.+)$")
 
 _ARROW_RE = re.compile(r"\s*(?:→|->|=>)\s*")
 
+_CHECK_OPTION_RE = re.compile(r"\s+(?:→|->|=>)\s*(block|warn|paths=[^→>]+?)\s*$", re.I)
+
 
 def _value(raw):
     """A written value without its trailing comment; None for empty or a template placeholder."""
@@ -243,11 +245,12 @@ def _checklist():
             elif val is not None:
                 values.setdefault(key, val)
             continue
-        if not current:
-            continue
+        if not current or not line.strip():
+            continue   # a blank line between entries does not end a block
         m = _MC_SUB_RE.match(line)
         if m:
-            blocks[current].setdefault(m.group(1), re.sub(r"\s+#.*$", "", m.group(2)).strip())
+            # a comment starts after two spaces: a command may hold " #" itself (grep "TODO #")
+            blocks[current].setdefault(m.group(1), re.sub(r"\s{2,}#.*$", "", m.group(2)).strip())
         elif line[:1] in (" ", "\t") and line.strip():
             blocks[current].setdefault("?unreadable", []).append(line.strip())   # reported by _keys(); the block stays open
         else:
@@ -313,17 +316,22 @@ def _keys():
     checks = {}
     for name, text in blocks.get("checks", {}).items():
         # name: <moment>[, <moment>] → <command> [→ block | warn] [→ paths=<glob>, <glob>]
-        parts = [p.strip() for p in _ARROW_RE.split(text)]
-        when = [w.strip().lower() for w in parts[0].split(",") if w.strip()]
-        command = parts[1].strip("`") if len(parts) > 1 else ""
+        # only the FIRST arrow separates the moments from the command, and only a trailing
+        # "→ block | warn" / "→ paths=…" is an option: a command may contain arrows of its own
+        head = _ARROW_RE.split(text, maxsplit=1)
+        when = [w.strip().lower() for w in head[0].split(",") if w.strip()]
+        command = head[1].strip() if len(head) > 1 else ""
         level, paths, bad = "block", [], [w for w in when if w not in CHECK_MOMENTS]
-        for extra in parts[2:]:
-            if extra.lower() in CHECK_LEVELS:
-                level = extra.lower()
-            elif extra.lower().startswith("paths="):
-                paths = _globs(extra[6:])
+        while (m := _CHECK_OPTION_RE.search(command)):
+            opt, command = m.group(1), command[:m.start()].strip()
+            if opt.lower() in CHECK_LEVELS:
+                level = opt.lower()
             else:
-                bad.append(extra)
+                paths = _globs(opt[6:])
+        if len(command) > 1 and command[0] == command[-1] == "`" and "`" not in command[1:-1]:
+            command = command[1:-1].strip()   # backticks around the whole command are markdown, inside it they are shell
+        if command.startswith("["):
+            bad.append("the command is still the template's [e.g. …] placeholder")
         if not when or bad or not command:
             invalid.append(f"checks: {name} is not '<{' | '.join(CHECK_MOMENTS)}>[, …] → <command> [→ block | warn] [→ paths=<globs>]'" + (f" (unreadable: {', '.join(bad)})" if bad else ""))
         else:

@@ -542,10 +542,63 @@ def test_lean_evidence_and_ui_acceptance():
     check("without the key an e2e criterion still needs its reason", any(s == "error" and "AC-002" in m and "reason" in m for s, m in f), str(f))
 
 
+def test_final_review_round():
+    print("\n═══ final pre-merge review: the stamp, checks on closed features, approval words, check parsing ═══")
+    from speckit import core, state
+    spec = "# S\n**Size**: M\n"
+    rnd = lambda n, v: f"\n## Round {n} — d — review:codex · model: m\n\n**Verdict**: {v}\n**Reviewed-commit**: abc1234\n"
+    stamp = "- Gate: passed 2026-12-08T10:00:00+00:00 at abc1234"
+    close = lambda facts: f"# Close\n\n## Facts\n{facts}\n\n## Architecture Decisions\nnone\n"
+    base = {"specs/git-conventions.md": "rigor: standard\n", "specs/merge-checklist.md": "test_freeze: off\n", "specs/f/spec.md": spec, "specs/f/plan.md": "# P\n",
+            "specs/f/tasks.md": "- [x] T001 a — src/a.py\n", "specs/f/review-final.md": "# R\n" + rnd(1, "READY")}
+    with project({**base, "specs/f/close.md": close(stamp), "specs/f/bugs.md": "### BUG-001: x\n**Status**: claimed\n", "specs/f/review-final.md": "# R\n" + rnd(1, "READY") + rnd(2, "NOT READY")}):
+        s = state._derive("f")
+        check("a stamped close that was reopened and re-reviewed NOT READY is not closed", s["status"] == "close-blocked" and any("NOT READY" in p for p in s["close_blocked"]), str((s["status"], s["close_blocked"])))
+    for forged in ("- Gate: passed", "**Gate**: passed by me", "Gate:\npassed", "- Gate: passed? no", "```\n- Gate: passed <time> at <commit>\n```"):
+        with project({**base, "specs/f/tasks.md": "- [x] T001 a\n- [ ] T002 b\n", "specs/f/close.md": close(forged)}):
+            check(f"only the full line close_feature hands out is a stamp: {forged.splitlines()[0][:28]!r}", state._derive("f")["status"] == "close-blocked")
+    with project({**base, "specs/f/close.md": close("- none")}):
+        check("a close from before the stamp is closed while its gate holds", state._derive("f")["status"] == "closed")
+        Path("specs/merge-checklist.md").write_text("test_freeze: off\nchecks:\n  types: phase → mypy src\n")
+        s = state._derive("f")
+        check("…and adding checks: later does not un-close it", s["status"] == "closed", str(s["close_blocked"]))
+        check("…nor does lint ask a closed feature for the check", not any("types" in f["msg"] for f in lint.run_lint("f", s)))
+    ok = lambda s: bool(core._APPROVED_BY_RE.search(s))
+    refused = ["pending review by Anna", "none yet", "tbd (ask Jan)", "N/A for size M", "todo: find approver", "none", "—"]
+    check("placeholder words are not an approval, whatever follows them", not any(ok(f"**Approved-by**: {v}") for v in refused), str([v for v in refused if ok(f"**Approved-by**: {v}")]))
+    check("a person named like one is", ok('**Approved-by**: None Smith — "ok"') and ok("**Approved-by**: — pr:123") and ok('**Approved-by**: K. Owner — "ok"'))
+    mc = ('checks:\n  todo:   phase → grep -rn "TODO #" src; test $? -eq 1\n\n  changed: phase → eslint `git diff --name-only`  # only changed files\n'
+          "  json:   review → psql -c \"select data->>'a'\" → warn\n  arrow:  tail -> node -e \"x => x\" -> block -> paths=src/**\n  types:  phase → [e.g. mypy src | tsc --noEmit]\n  quoted: tail → `ruff check .`\n")
+    with project({"specs/merge-checklist.md": mc}):
+        k = settings._keys()
+        c = k["checks"]
+        check("a command keeps its '#', its backticks and its arrows", c.get("todo", {}).get("command") == 'grep -rn "TODO #" src; test $? -eq 1' and c.get("changed", {}).get("command") == "eslint `git diff --name-only`"
+              and c.get("json", {}).get("command") == "psql -c \"select data->>'a'\"" and c["json"]["level"] == "warn", str(c))
+        check("'->' separators and trailing options are read; a wrapped command loses only its wrapping backticks", c.get("arrow") == {"when": ["tail"], "command": 'node -e "x => x"', "level": "block", "paths": ["src/**"]} and c.get("quoted", {}).get("command") == "ruff check .", str(c))
+        check("a blank line does not end the block; the template's bracketed example is not a command", "changed" in c and "types" not in c and any("types" in i for i in k["invalid"]), str(k["invalid"]))
+    chk = {**base, "specs/merge-checklist.md": "test_freeze: off\nchecks:\n  types: phase → mypy src\n  lint: tail → ruff check .\n  be-check-lint: tail → x\n", "specs/f/tasks.md": "- [x] T001 a\n- [ ] T002 b\n"}
+    with project(chk):
+        msgs = [f["msg"] for f in lint.run_lint("f", state._derive("f"))]
+        check("mid-implement lint asks for phase checks only; tail and review checks wait for the last task", any("'types'" in m for m in msgs) and not any("'lint'" in m for m in msgs), str(msgs))
+        Path("specs/f/evidence").mkdir(); Path("specs/f/evidence/final-check-be-check-lint.txt").write_text("RESULT: PASS\n")
+        check("one check's evidence is not read as another's", review._check_runs(Path("specs/f"), "lint") == [] and len(review._check_runs(Path("specs/f"), "be-check-lint")) == 1)
+    with project({**base, "specs/f/tasks.md": "- [x] T001 [TEST] t — tests/a_test.py\n", "specs/f/spec.md": "# S\n**Size**: L\n",
+                  "specs/f/evidence/feature-red.txt": "pytest -q | tee specs/f/evidence/feature-red.txt\n5 passed\n", "specs/f/evidence/feature-green.txt": "ok\n"}):
+        msgs = [f["msg"] for f in lint.run_lint("f", state._derive("f"))]
+        check("a RED file naming itself on its command line is not a pointer", any("no failing test" in m for m in msgs), str(msgs))
+    with project({"specs/git-conventions.md": "rigor: regulated\n", "specs/f/spec.md": "```\n# not the title\n```\n## Sub heading\n**Size**: S\n", "specs/f/acceptance.md": "# A\n",
+                  "specs/f/review-final.md": "# R\n\n## Round 1 — d\n", "specs/f/decisions.md": "| D-001 | d | assumption | P1 | which ruling applies | a | b | agent | |\n",
+                  "specs/f/history.md": "# H\n\n## 2026-12-08T10:00:00+00:00 | Phase 4 | spec-kit-implement | claude\n\n- Evidence: regression-20261201.txt; build 1234567 ok\n"}):
+        md = review._change_record_md(Path("specs/f"))
+        check("the draft invents nothing: no sha guessed from the text, no 'None', no ruling that is not one, no title from a fence", "20261201 |" not in md.split("Timeline")[1] and "1234567 |" not in md and "None" not in md and "D-001" not in md and "not the title" not in md, md)
+    with project({"specs/git-conventions.md": "rigor: standard\n", "specs/merge-checklist.md": "ui_acceptance: e2e\ne2e_env: none\n", "specs/f/spec.md": "# S\n**Size**: M\n- **AC-001** (FR-001) x — Verify: unit\n"}):
+        check("ui_acceptance without a harness is only reported where a criterion needs the UI", not any("ui_acceptance" in f["msg"] for f in lint.run_lint("f", state._derive("f"))))
+
+
 def main():
     print("═" * 55 + "\n  spec-kit — unit tests of the speckit package\n" + "═" * 55)
     for t in (test_package_shape, test_globs, test_settings_parser, test_freeze_digest, test_artifact_parsers, test_review_rounds, test_epic_files,
-              test_fail_closed_parsing, test_rigor_cannot_be_lowered_silently, test_close_gate, test_scan_and_staleness, test_regulated_lint, test_tool_guard, test_test_integrity, test_existing_projects, test_project_checks, test_change_record_draft, test_lean_evidence_and_ui_acceptance):
+              test_fail_closed_parsing, test_rigor_cannot_be_lowered_silently, test_close_gate, test_scan_and_staleness, test_regulated_lint, test_tool_guard, test_test_integrity, test_existing_projects, test_project_checks, test_change_record_draft, test_lean_evidence_and_ui_acceptance, test_final_review_round):
         try:
             t()
         except Exception as e:                                   # a crash is a failure, with its trace

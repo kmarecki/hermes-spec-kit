@@ -117,8 +117,9 @@ RECORD both outcomes in the close document (Artifact State)
 ```
 
 ## Change record
-With MCP: the Gate's `mcp_spec_kit_advance_phase(from_phase=5)` (and `close_feature`) returns
-`change_record_md` — the record drafted from the feature's files. Write it to
+With MCP: the Gate's `mcp_spec_kit_advance_phase(from_phase=5)` returns `change_record_md`
+whenever the feature needs a record and has none (`close_feature` returns it with a refusal) —
+the record drafted from the feature's files. Write it to
 `specs/[feature]/change-record.md` and fill only the `[FILL: …]` fields; do not rewrite what the
 server filled. No MCP: `spec-kit/templates/change-record-template.md`, every field
 filled from what exists (spec Security & Privacy, size ruling, history.md, acceptance round,
@@ -133,7 +134,8 @@ The health figure says how many tasks, bugs and ACs are done; it was 100 % befor
 `mcp_spec_kit_close_feature` returns `facts` and `facts_md`: the CI runs the latest review and
 acceptance rounds cite, reviewer and model per review round, who verified each bug, findings the
 owner deferred, assumptions nobody confirmed. Paste `facts_md` into `close.md` unedited, once — including its last line `- Gate: passed …`,
-which is what keeps the feature closed when the project's settings get stricter later —
+which is what keeps the feature closed when the project's settings get stricter later (copy it
+exactly; it is your record that the gate passed, and `close_feature` re-checks whenever it is called) —
 "none" lines stay; the change record's rows point at that section instead of repeating it. An unconfirmed assumption is put to the owner now
 (one list) or stays listed — never silently dropped. A deferred finding has one home each for
 its two facts: the review round's row says what it is, the epic's `## Follow-ups` row (the tracker

@@ -77,7 +77,9 @@ _FAIL_SIGNAL_RE = re.compile(r"(?i:[1-9]\d*\s+(?:failed|failing|failures?|errors
 
 # a RED file may say, in words, why it holds no failing run: it points at the file that does, or
 # the test is a characterisation / guard that is green by design (implement procedure)
-_RED_NOTE_RE = re.compile(r"[\w.-]+-red[\w.-]*\.(?:txt|log|xml|trx)|(?i:\bcharacteri[sz]ation\b|\bguard\b.*\bby design\b|green (?:at RED )?by design)")
+_RED_NOTE_RE = re.compile(r"(?i:\bcharacteri[sz]ation\b|\bguard\b.*\bby design\b|green (?:at RED )?by design)")
+
+_RED_POINTER_RE = re.compile(r"[\w.-]+-red[\w.-]*\.(?:txt|log|xml|trx)")
 
 _RED_NAME_RE = re.compile(r"(?:^|[-_.])red(?:[-_.]|$)", re.I)
 
@@ -108,16 +110,21 @@ def _rule_ui_acceptance(c):
     if keys["ui_acceptance"] != "e2e":
         return []
     values, _ = _checklist()
-    if keys["e2e_env"] == "none" or not values.get("acceptance_e2e"):
+    needs_ui = any(a["level"] in ("e2e", "manual") for a in _parse_acs(c.fd))   # only a feature with a criterion about the running product
+    if needs_ui and (keys["e2e_env"] == "none" or not values.get("acceptance_e2e")):
         return [{"file": "specs/merge-checklist.md", "severity": "warning", "msg": "ui_acceptance: e2e but the project has no e2e harness to run on — write acceptance_e2e (e.g. `npx playwright test {specs} --reporter=junit`), acceptance_e2e_results and e2e_env local | preview, or set ui_acceptance: manual"}]
     return []
 
 
 def _rule_project_checks(c):
     """`checks:` — a project check that failed or never ran, once the feature has finished work."""
-    if _closed_before_gate(c.fd) or not c.state["tasks"]["done"]:
-        return []
-    return [{"file": "evidence/", "severity": "error" if level == "block" else "warning", "msg": msg} for _, level, msg in _check_findings(c.fd)]
+    tasks = c.state["tasks"]
+    if any((c.fd / d).exists() for d in CLOSE_DOCS) or not tasks["done"]:
+        return []   # a closed feature is not asked for checks added after it; nothing is due before the first task
+    checks = c.state["keys"]["checks"]
+    # phase checks are due from the first finished task; tail and review checks when the last one is done
+    due = lambda name: "phase" in checks[name]["when"] or tasks["done"] == tasks["total"]
+    return [{"file": "evidence/", "severity": "error" if level == "block" else "warning", "msg": msg} for name, level, msg in _check_findings(c.fd) if due(name) or "did not pass" in msg]
 
 
 def _rule_test_author(c):
@@ -196,7 +203,8 @@ def _rule_tasks(c):
                     findings.append({"file": f"evidence/{name}", "severity": red_sev, "msg": "the RED result file shows no failing test — it must be the run of the tests failing because the behaviour is missing (before the implementation, or with it reverted)"})
             if _is_red_file(name) and name.endswith((".txt", ".log")):
                 raw = (fd / "evidence" / name).read_text(errors="replace")
-                if not _FAIL_SIGNAL_RE.search(_ZERO_FAIL_RE.sub("", raw)) and not _RED_NOTE_RE.search(raw):
+                points_elsewhere = any(n != name and n in evidence for n in _RED_POINTER_RE.findall(raw))   # another existing RED file, not its own tee target
+                if not _FAIL_SIGNAL_RE.search(_ZERO_FAIL_RE.sub("", raw)) and not points_elsewhere and not _RED_NOTE_RE.search(raw):
                     findings.append({"file": f"evidence/{name}", "severity": red_sev, "msg": "the RED file shows no failing test — it must show the tests failing because the behaviour is missing (run them before the implementation, or with it reverted); a characterisation test that is green by design says so in the file, and a file that only points at the run names that file"})
         for ac in _never_failed(fd):
             findings.append({"file": FREEZE_FILE, "severity": "error", "msg": f"{ac}: its tests passed in the failing run (without the implementation) — a test that cannot fail proves nothing; fix the test and record the run again"})
