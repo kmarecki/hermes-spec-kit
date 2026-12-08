@@ -1,7 +1,7 @@
 # Close: [FEATURE NAME]
 
 **Feature**: specs/[###-feature-name]/ · **Date**: [DATE] · **Mode**: close | summarize
-**Spec Health**: N% (P1 / P2: the server's `health`; P3: the gap table's)
+**Spec Health**: [optional — N% from the gap table at P3; delete at P1 / P2: a count of finished items says little, `## Facts` is the record]
 **Change record**: `change-record.md` (the auditor's page — ticket, risk, approvals, rollback, timeline)
 
 ## Facts

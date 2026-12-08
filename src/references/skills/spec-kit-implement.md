@@ -39,6 +39,12 @@ THE FAILING RUN, EITHER WAY  what is proven is that the test can fail, not the o
               how a fix passes green and fails in production. Fixtures hold no personal,
               production or licensed data: reduce the probe's rows to invented values of the
               same shape. Required, or at rigor mvp recommended: rigor.md.
+              HTTP / JSON seam: THE PROBE CAPTURE IS THE FIXTURE — save the response (status,
+              headers that matter, body), replace real values with invented ones of the same
+              type and length, and commit that file as the replayable fixture (static JSON, a
+              WireMock / MSW mapping, a recorded cassette). Do not retype a response by hand.
+              SQL, binary or streaming seams, where a capture cannot be replayed: a fixture of
+              the same shape that names its probe, as above.
 ═══ DEMO ═══  a [DEMO] task (demo_checkpoint) closes the first phase: run the app, walk the slice
               (run_local) with the user, read out the decisions.md assumptions marked "Confirm
               at: demo" and take their answers in ONE exchange → patch each to "confirmed <date>

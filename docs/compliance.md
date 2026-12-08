@@ -58,7 +58,7 @@ not a link that expires:
 | A.8.31, A.8.33 Environments and test information | a `[SEAM]` fixture names the probe it was built from and holds no production, personal or licensed data | lint error (fixture without its probe); final review §3 |
 | A.8.25–A.8.28 | spec Security & Privacy, plan, threat model, final review — and the diff checked against the declared security level (`trigger_paths`) | `diff_scan` `missed-trigger`, blocking |
 | A.5.8 Information security in project management | the epic's Security & Privacy table may not be empty; every feature row carries its expected security level | `project_status` hints |
-| Clause 9.1 | the health figure stays; the close's `## Facts` block adds what it does not measure (CI id, reviewer and model per round, who verified each bug, deferred findings, unconfirmed assumptions) | `close_feature` returns it; lint |
+| Clause 9.1 | the health figure is optional; the `## Facts` block — under regulated in `change-record.md`, the one page an auditor opens — records what it does not measure (CI id, reviewer and model per round, who verified each bug, deferred findings, unconfirmed assumptions) | `close_feature` returns it; lint |
 
 ## Control mapping (for the SoA and the auditor)
 

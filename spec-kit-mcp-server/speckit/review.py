@@ -322,8 +322,10 @@ def _check_findings(fd, scoped_to=None):
     return out
 
 
-def _change_record_md(fd):
-    """change-record.md drafted from the files: every field the artifacts already answer is filled,
+def _change_record_md(fd, facts_md=None):
+    """change-record.md drafted from the files. Rigor regulated with `facts_md` given: the record
+    carries the `## Facts` block itself, so the auditor reads one page and close.md points here.
+    Otherwise the facts stay in close.md and the record points at them. Drafted from the files: every field the artifacts already answer is filled,
     every field that needs judgement is a marked blank ([FILL: …]) — never invented. The close
     pastes it and fills the blanks (templates/change-record-template.md is the shape)."""
     from .core import _HISTORY_ENTRY_RE, _git   # local: only this draft needs them
@@ -349,6 +351,8 @@ def _change_record_md(fd):
     verification = (f"acceptance round {round_no} {ar['result']} @ {ar['commit']}" if ar.get("present") and ar.get("result") and ar.get("commit") else "[FILL: no acceptance.md — how it was verified]") \
         + f" · final review {fr.get('verdict')} @ {fr.get('reviewed_commit')}" * bool(fr.get("verdict") and fr.get("reviewed_commit")) + f" · probes: {len(probes)}" \
         + (f" · manual checks ({', '.join(manual)}): the user's quoted words are in the round's rows" if manual else "")
+    inline = bool(facts_md) and _rigor(fd)[0] == "regulated"
+    where = "§ Facts below" if inline else "`close.md` § Facts"
     rows = [
         ("Feature / ticket", f"specs/{fd.name}/ · [FILL: tracker id / none]"),
         ("Branch → base", f"{branch} → {conv.get('branch_source') or 'main'} · PR [FILL: link / pending]"),
@@ -358,13 +362,13 @@ def _change_record_md(fd):
         ("Security & Privacy impact", "[FILL: from spec.md § Security & Privacy — or \"none — because …\"]"),
         ("Security scans / approval", (", ".join(f"`evidence/{s}`" for s in scans) or "no `final-security_*` evidence") + " · approver: " + (approver.group(1).strip() if approver and _APPROVED_BY_RE.search(last_review) else "none recorded in the latest review round")),
         ("Data / schema / config changes", "[FILL: migrations, settings, infra; reversible? / none]"),
-        ("Implemented by", "`close.md` § Facts (agents) · humans: [FILL: names / none]"),
-        ("Reviewed by", "agent rounds, models and CI runs: `close.md` § Facts · human PR reviewer: [FILL: name / pending]"),
+        ("Implemented by", f"{where} (agents) · humans: [FILL: names / none]"),
+        ("Reviewed by", f"agent rounds, models and CI runs: {where} · human PR reviewer: [FILL: name / pending]"),
         ("Verification", verification),
-        ("Decisions", f"rulings {', '.join(rulings) or 'none'} · ADRs: [FILL: NNNN / none] · unconfirmed assumptions: `close.md` § Facts"),
+        ("Decisions", f"rulings {', '.join(rulings) or 'none'} · ADRs: [FILL: NNNN / none] · unconfirmed assumptions: {where}"),
         ("Deployment approval", "[FILL: who / pipeline run / pending]"),
         ("Rollback", "[FILL: revert PR / redeploy previous artefact / data rollback steps; \"forward-only because …\"]"),
-        ("Known follow-ups", "deferred findings: `close.md` § Facts · deferred ACs, open bugs: [FILL: ids / none]"),
+        ("Known follow-ups", f"deferred findings: {where} · deferred ACs, open bugs: [FILL: ids / none]"),
     ]
     timeline = []
     for h in (fd / "history-archive.md", fd / "history.md"):
@@ -378,6 +382,8 @@ def _change_record_md(fd):
     out = [f"# Change Record: {title.group(1).strip() if title else fd.name}", "",
            "> Drafted by the server from the feature's files; the `[FILL: …]` fields are the author's. Pending fields are written as `pending`, never left blank.", "",
            "| Field | Value |", "|-------|-------|"] + [f"| **{k}** | {v} |" for k, v in rows]
+    if inline:
+        out += ["", facts_md.strip(), "", "> The facts are kept here only; the Facts section of close.md points at this one and carries the gate's line."]
     out += ["", "## Timeline", "", "| Date | Phase | By | Commit | Evidence |", "|------|-------|----|--------|----------|"]
     out += timeline or ["| [FILL: history is off — paste the output of `spec-kit/scripts/spec-kit-history.sh " + fd.name + "` run on the branch before the squash] | | | | |"]
     return "\n".join(out) + "\n"

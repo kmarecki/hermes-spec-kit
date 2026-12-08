@@ -99,7 +99,7 @@ RIGOR_LEVELS = ("mvp", "standard", "regulated")
 RIGOR_ALIASES = {"lean": "mvp", "strict": "regulated"}   # the names before the profiles; still read
 
 # references/rigor.md: size × rigor → process level (P1 light · P2 normal · P3 full)
-PROCESS_LEVEL = {"S": {"mvp": 1, "standard": 1, "regulated": 2}, "M": {"mvp": 1, "standard": 2, "regulated": 3}, "L": {"mvp": 2, "standard": 3, "regulated": 3}}
+PROCESS_LEVEL = {"S": {"mvp": 1, "standard": 1, "regulated": 2}, "M": {"mvp": 1, "standard": 2, "regulated": 2}, "L": {"mvp": 2, "standard": 3, "regulated": 3}}
 
 REVIEW_LINE_CAP = {1: 30, 2: 80, 3: 150}
 

@@ -130,7 +130,10 @@ run on the branch now, before the squash. The record is the one page an auditor 
 one that survives the squash-merge.
 
 ## Facts block
-The health figure says how many tasks, bugs and ACs are done; it was 100 % before most late bugs.
+The health figure says how many tasks, bugs and ACs are done; it was 100 % before most late bugs,
+so it is optional in close.md — the facts are the record. Rigor regulated: the facts live in
+`change-record.md` § Facts (the server's draft carries them; one page for the auditor) and
+`close_feature` then returns for close.md only a pointer and the gate's line — paste that.
 `mcp_spec_kit_close_feature` returns `facts` and `facts_md`: the CI runs the latest review and
 acceptance rounds cite, reviewer and model per review round, who verified each bug, findings the
 owner deferred, assumptions nobody confirmed. Paste `facts_md` into `close.md` unedited, once — including its last line `- Gate: passed …`,

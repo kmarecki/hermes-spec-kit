@@ -623,10 +623,44 @@ def test_recheck_round():
     with project({"specs/f/spec.md": "# S\n", "specs/f/decisions.md": "| D-004 | 2026-12-01 | ruling | Phase 2 | use list[int] or tuple? | list | tuple | user: \"list\" | — |\n"}):
         check("a ruling whose text holds a bracket is still a ruling", "D-004" in review._change_record_md(Path("specs/f")))
 
+def test_five_gaps():
+    print("\n═══ five gaps: freeze under regulated, result files, regulated M, one page for the auditor ═══")
+    from speckit import core, state
+    spec = "# S\n**Size**: M\n**Security**: low — x\n- **AC-001** (FR-001) x — Verify: unit\n"
+    reg = {"specs/git-conventions.md": "rigor: regulated\n", "specs/f/spec.md": spec}
+    def errors(files):
+        with project(files):
+            return [f["msg"] for f in lint.run_lint("f", state._derive("f")) if f["severity"] == "error"]
+    check("regulated: test_freeze: diff is allowed", not any("test_freeze" in m for m in errors({**reg, "specs/merge-checklist.md": "test_freeze: diff\n"})))
+    check("regulated: test_freeze: off is still refused", any("test_freeze: off" in m for m in errors({**reg, "specs/merge-checklist.md": "test_freeze: off\n"})))
+    with project(reg):
+        fd = Path("specs/f")
+        check("regulated × M is the normal level", settings._process(fd) == 2 and core.PROCESS_LEVEL["L"]["regulated"] == 3 and core.PROCESS_LEVEL["S"]["regulated"] == 2)
+        check("…with the lite pre-implement review at Security low", settings._pre_review(fd)[0] == "lite")
+        Path("specs/f/spec.md").write_text(spec.replace("low", "medium"))
+        check("…and the full one when the security level is medium or high", settings._pre_review(fd)[0] == "full", str(settings._pre_review(fd)))
+    with project({"specs/git-conventions.md": "rigor: standard\n", "specs/f/spec.md": spec.replace("low", "medium")}):
+        check("standard × M with Security medium keeps the lite review", settings._pre_review(Path("specs/f"))[0] == "lite")
+    base = {"specs/git-conventions.md": "rigor: standard\n", "specs/merge-checklist.md": "test_freeze: off\n", "specs/f/spec.md": spec, "specs/f/tasks.md": "- [x] T001 [TEST] [AC-001] t — tests/a_test.py\n"}
+    with project({**base, "specs/f/evidence/feature-green.trx": "x" * 150_000, "specs/f/evidence/feature-red.txt": "1 failed\n"}):
+        msgs = [f["msg"] for f in lint.run_lint("f", state._derive("f"))]
+        check("a large result file in evidence/ is reported: the run is read, not committed", any("feature-green.trx" in m and "not committed" in m for m in msgs), str(msgs))
+    with project({**base, "specs/f/evidence/feature-red.txt": "1 failed\n", "specs/f/evidence/final-ci.txt": "job unit: passed @ abc1234\n"}):
+        msgs = [f["msg"] for f in lint.run_lint("f", state._derive("f"))]
+        check("the committed CI summary stands for the passing run", not any("-green" in m for m in msgs), str(msgs))
+    facts = "## Facts\n- CI runs: ci:816\n- Implemented by: claude"
+    with project({**reg, "specs/f/review-final.md": "# R\n"}):
+        md = review._change_record_md(Path("specs/f"), facts)
+        check("regulated: the change-record draft carries the facts — one page for the auditor", "## Facts" in md and "ci:816" in md and "`close.md` § Facts" not in md, md)
+    with project({"specs/git-conventions.md": "rigor: standard\n", "specs/f/spec.md": spec}):
+        md = review._change_record_md(Path("specs/f"), facts)
+        check("other rigors: the facts stay in close.md and the record points at them", "## Facts" not in md and "`close.md` § Facts" in md)
+
+
 def main():
     print("═" * 55 + "\n  spec-kit — unit tests of the speckit package\n" + "═" * 55)
     for t in (test_package_shape, test_globs, test_settings_parser, test_freeze_digest, test_artifact_parsers, test_review_rounds, test_epic_files,
-              test_fail_closed_parsing, test_rigor_cannot_be_lowered_silently, test_close_gate, test_scan_and_staleness, test_regulated_lint, test_tool_guard, test_test_integrity, test_existing_projects, test_project_checks, test_change_record_draft, test_lean_evidence_and_ui_acceptance, test_final_review_round, test_recheck_round):
+              test_fail_closed_parsing, test_rigor_cannot_be_lowered_silently, test_close_gate, test_scan_and_staleness, test_regulated_lint, test_tool_guard, test_test_integrity, test_existing_projects, test_project_checks, test_change_record_draft, test_lean_evidence_and_ui_acceptance, test_final_review_round, test_recheck_round, test_five_gaps):
         try:
             t()
         except Exception as e:                                   # a crash is a failure, with its trace

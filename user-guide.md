@@ -780,9 +780,11 @@ compliance, the security level):
   implementation commit, a short final review (one round, then a person decides), no history.md.
   The MVP may be one light epic whose first row is the walking slice.
 - **standard** — feature branch, per-phase commits, a fresh-context final review (two rounds).
-- **regulated** — RED/GREEN on every phase, the final review by another agent with its model
-  named, a named human for size L and Security high, the CI summary committed, change record at
-  every size, history.md always.
+- **regulated** — the final review by another agent with its model named, a named human for
+  size L and Security high, the CI summary committed, a change record at every size (it carries
+  the facts block — one page for the auditor), a clean lint to close. Sizes S and M run at the
+  normal level (P2); size L at the full one (P3: history.md, RED / GREEN per phase, the full gap
+  table). A Security level of medium or high brings the full pre-implement review at any size.
 
 **Profile keys.** The constitution writes a set of keys for the chosen rigor into
 `specs/merge-checklist.md` and `specs/git-conventions.md`, after showing them as one table. Every

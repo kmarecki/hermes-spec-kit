@@ -378,4 +378,6 @@ def _pre_review(fd):
     p, sec = _process(fd), _security_of(fd)
     if p == 1:
         return ("lite", f"Security {sec}") if sec in ("medium", "high") else ("skip", "P1")
+    if p == 2 and sec in ("medium", "high") and _rigor(fd)[0] == "regulated":
+        return "full", f"Security {sec}"   # regulated × M runs at P2; the risk, not the size, brings the full review
     return ("lite", "P2") if p == 2 else ("full", "P3")

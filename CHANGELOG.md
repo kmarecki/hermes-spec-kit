@@ -19,7 +19,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
   hands out `- Gate: passed <time> at <commit>` with `facts_md`; a close that carries it stays closed when
   settings change later. Closes made before the `## Facts` block are untouched.
 - **`regulated` cannot be weakened quietly**: a spec's lower `**Rigor**:` needs a `ruling` row naming Rigor;
-  `final_review`, `test_freeze`, `ci_before_pr` written weaker than the regulated value, a missing
+  `final_review` or `ci_before_pr` written weaker than the regulated value, `test_freeze: off` (`diff` is allowed), a missing
   `**Security**:` line and requirements without acceptance criteria are lint errors. Header lines are read
   fail-closed (`**Size:** L`, unfilled template lines, an empty `**Approved-by**:`).
 - **Tests are checked, not trusted**: `diff_scan` reports `skipped-test`, `tests-removed`, `test-file-deleted`;
@@ -34,6 +34,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
   `RESULT: PASS | FAIL` on its first line; a failed or never-run `block` check keeps the close gate shut,
   a `warn` check is a lint warning, a path-scoped one is asked for by `diff_scan` when the diff touches it.
   The constitution proposes the block from the detected toolchain and the chosen principles.
+- **Five gaps found against a real project**: `regulated` allows `test_freeze: diff` (only `off` is refused);
+  a run's result file is read by the server, not committed — lint warns on a result file over 100 KB in
+  `evidence/`, and the committed `final-ci.txt` stands for the passing run; for an HTTP / JSON seam the
+  sanitised probe capture is the fixture; **`regulated` × size M is P2** (P3 is for size L; Security
+  medium / high brings the full pre-implement review); under `regulated` the facts block lives in
+  `change-record.md`, and the close's health figure is optional.
 - **`ui_acceptance: e2e`**: UI criteria are accepted by the project's e2e platform (Playwright, Cypress) —
   `Verify: e2e` without a per-criterion reason or the limit of two; `manual` stays for what no tool can
   judge. Playwright example in the merge-checklist template.

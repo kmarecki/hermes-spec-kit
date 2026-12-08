@@ -22,6 +22,10 @@
 | **Rollback** | [revert PR / redeploy previous artefact / data rollback steps; "forward-only because …"] |
 | **Known follow-ups** | deferred findings: `close.md` § Facts, tracked in the epic's `## Follow-ups` or [tracker ids] · deferred ACs, open bugs: [ids / none] |
 
+## Facts
+
+[rigor regulated only — the facts block (`facts_md`: CI runs, who implemented, reviewer and model per round, who verified each bug, deferred findings, unconfirmed assumptions) lives HERE, so this is the one page an auditor reads; `close.md` § Facts then holds a pointer and the gate's line. Other rigors: delete this section — the facts stay in `close.md`.]
+
 ## Timeline
 
 History on: one row per `history.md` entry. History off: `spec-kit/scripts/spec-kit-history.sh [feature]` on the branch before the squash (date · author · subject) — this page is what survives:

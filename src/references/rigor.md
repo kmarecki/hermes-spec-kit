@@ -6,7 +6,7 @@ fires: a `[SEAM]` task → a probe; with `compliance: baseline` the `**Security*
 `standard`. A spec may raise it (`**Rigor**: regulated`); lowering it needs a `ruling` row in
 `decisions.md` that names Rigor and quotes the owner — without one the server keeps the project's
 level and lint errors. Under `regulated` a key written weaker than the regulated value
-(`final_review`, `test_freeze`, `ci_before_pr` with a pipeline) is a lint error, an absent
+(`final_review`, `ci_before_pr` with a pipeline, `test_freeze: off` — `diff` and `hash` are both allowed) is a lint error, an absent
 `final_review` still means another agent, every size needs `change-record.md`, and a lint error blocks the close (`close_feature` refuses). `lean` and `strict` in older files read as `mvp` and `regulated`. `regulated`
 always carries `compliance: baseline`.
 
@@ -39,10 +39,14 @@ A rigor change applies to features specified after it; a spec may pin its own.
 | Size | mvp | standard | regulated |
 |---|---|---|---|
 | S | P1 | P1 | P2 |
-| M | P1 | P2 | P3 |
+| M | P1 | P2 | P2 |
 | L | P2 | P3 | P3 |
 
-Phase card `process: P2`; compliance adds security evidence on top. How spec, plan and tasks are
+Phase card `process: P2`; compliance adds security evidence on top. Regulated × M is P2: what
+an auditor samples under `regulated` does not depend on the level (change record at every size,
+another agent's review, the acceptance round, a clean lint), and the risk brings its own gates —
+at `**Security**: medium | high` the pre-implement review is the full one, with the devil's
+advocate by a different agent (`compliance.md` §6 adds the rest). P3 is for size L. How spec, plan and tasks are
 committed follows the size alone (sizing.md).
 
 | Practice | P1 | P2 | P3 |
@@ -52,7 +56,7 @@ committed follows the size alone (sizing.md).
 | RED / GREEN evidence (what a file holds and when a result file replaces it: `evidence.md`) | none — one GREEN (or `ci:`) | one RED for a phase with an `[AC-###]` test or a `[SEAM]`; **sizes S and M: one RED and one GREEN for the whole feature** | RED + GREEN per phase (sizes S and M: for the whole feature) |
 | Probe per `[SEAM]` | mvp: recommended · else required; a seam fixture names its probe file | required (rigor mvp: recommended) | required |
 | Commits | implementation in ONE commit; lint once before it | per phase; lint + history guard at phase end | per phase; lint before every commit |
-| Pre-implement review (the one statement of this rule; the phase card prints the result) | skip — Security medium / high: lite | lite | full |
+| Pre-implement review (the one statement of this rule; the phase card prints the result) | skip — Security medium / high: lite | lite — rigor regulated with Security medium / high: full | full |
 | Devil's advocate | pre-implement: optional · final: **required**, inline by the reviewer | pre-implement: **required** · final: optional | both **required**, by a **different agent** (the other agent, else a separate sub-agent) · a feature review's objections are never capped at any level (an epic review's cap is the epic skill's own) |
 | Acceptance — every feature with ACs, every level: a recorded round (`acceptance.md`, Result + Commit); a manual criterion carries the user's quoted words inside it | ONE round, no loop | by `acceptance_run` | by `acceptance_run`, + `ci:<id>` |
 | Final review | ≤ 30 lines: checklist + diff scan, one line per section, the floor's oracle quoted | exceptions only, ≤ 80 lines; round N+1 records the delta | ≤ 150 lines; regulated L: named human `**Approved-by**:` |

@@ -90,6 +90,8 @@ def _is_red_file(name):
     return bool(_RED_NAME_RE.search(name.rsplit(".", 1)[0]))
 
 
+RESULT_FILE_BUDGET = 100_000   # bytes; a feature's own filtered run is far below it, a full-suite TRX far above
+
 EVIDENCE_LOG_BUDGET = 20_000   # bytes; a summary (command, exit code, totals, failing names) is far below it
 
 
@@ -100,7 +102,9 @@ def _rule_evidence_size(c):
         return []
     big = [(p.name, p.stat().st_size) for p in sorted((fd / "evidence").glob("*")) if p.is_file() and p.suffix in (".txt", ".log")
            and "-probe-" not in p.name and p.stat().st_size > EVIDENCE_LOG_BUDGET]
-    return [{"file": f"evidence/{name}", "severity": "warning", "msg": f"evidence/{name} is {size // 1024} KB — keep the summary, not the log: the command, its exit code, the totals and the names of failing tests; the full output stays in CI or the runner's report (references/evidence.md)"}
+    results = [(p.name, p.stat().st_size) for p in sorted((fd / "evidence").glob("*")) if p.is_file() and p.suffix.lower() in (".xml", ".trx") and p.stat().st_size > RESULT_FILE_BUDGET]
+    return [{"file": f"evidence/{name}", "severity": "warning", "msg": f"evidence/{name} is a {size // 1024} KB result file — a run's result file is read, not committed: pass its path to acceptance_freeze(red_results=…) / acceptance_status(results=…), which record the outcome per criterion, and keep a summary (or only this feature's filtered run) in evidence/ (references/evidence.md)"}
+            for name, size in results] + [{"file": f"evidence/{name}", "severity": "warning", "msg": f"evidence/{name} is {size // 1024} KB — keep the summary, not the log: the command, its exit code, the totals and the names of failing tests; the full output stays in CI or the runner's report (references/evidence.md)"}
             for name, size in big]
 
 
@@ -191,7 +195,7 @@ def _rule_tasks(c):
             if "[TEST]" in line and not red_proven and (sec or not test_after) \
                     and (process == 3 or (process == 2 and "[AC-" in line) or sec):
                 findings.append({"file": "tasks.md", "severity": "warning", "msg": f"{tid} [TEST] marked done but no failing run is recorded — a *-red* file in evidence/, or acceptance_freeze red_results=<result files> (run the tests before the implementation, or with it reverted) ({'[SEC] at every level, test-after too — compliance.md §6' if sec else f'process P{process}, rigor.md'})"})
-            if "[TEST]" in line and process >= 2 and not any("-green" in e for e in evidence) and not green_reported and not any((fd / d).exists() for d in CLOSE_DOCS):
+            if "[TEST]" in line and process >= 2 and not any("-green" in e or e == "final-ci.txt" for e in evidence) and not green_reported and not any((fd / d).exists() for d in CLOSE_DOCS):
                 green_reported = True
                 findings.append({"file": "tasks.md", "severity": "error" if rigor == "regulated" and not legacy else "warning", "msg": f"{tid} [TEST] marked done but evidence/ has no *-green* file — save the phase's passing run (references/evidence.md)"})
         open_feature = not any((fd / d).exists() for d in CLOSE_DOCS)   # a closed feature's evidence is not re-judged
@@ -564,6 +568,11 @@ def _rule_security(c):
 # weakest → strongest; under rigor regulated a written value below the regulated one is refused
 _KEY_STRENGTH = {"final_review": ("self-check", "fresh", "other-agent"), "test_freeze": ("off", "diff", "hash"), "ci_before_pr": ("optional", "required")}
 
+# the least a regulated project may write, where that is below the value the constitution writes:
+# `diff` leaves a changed acceptance test to the reviewer (another agent under regulated, with the
+# diff scan's skipped / removed / deleted-test findings) — a record either way; only `off` leaves none
+_REGULATED_FLOOR = {"test_freeze": "diff"}
+
 
 def _rule_regulated_keys(c):
     """Rigor regulated (the project's): a profile key written weaker than the regulated value."""
@@ -572,13 +581,13 @@ def _rule_regulated_keys(c):
         return findings
     keys = c.state["keys"]
     for key, order in _KEY_STRENGTH.items():
-        want = PROFILE_TEMPLATE["regulated"][key]
+        want = _REGULATED_FLOOR.get(key, PROFILE_TEMPLATE["regulated"][key])
         if key not in keys["set"] or order.index(keys[key]) >= order.index(want):
             continue
         if key == "ci_before_pr" and _review_run() == "local":
             continue   # a project without a pipeline has no run to require
         findings.append({"file": f"specs/{KEY_SPECS[key][0]}.md", "severity": "error",
-                         "msg": f"{key}: {keys[key]} is weaker than rigor regulated allows ({want}) — write {key}: {want}, or lower the project's rigor with the owner's ruling (references/rigor.md)"})
+                         "msg": f"{key}: {keys[key]} is weaker than rigor regulated allows ({' | '.join(order[order.index(want):])}) — write {key}: {want}, or lower the project's rigor with the owner's ruling (references/rigor.md)"})
     return findings
 
 

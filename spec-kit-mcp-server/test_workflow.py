@@ -604,7 +604,7 @@ async def test_rigor(s, root):
     check("rigor strict + size S = P2 → history off", not d["state"]["history"]["on"] and d["state"]["process"] == "P2", json.dumps(d["state"]["history"]))
     write(root, "r2", "spec.md", "# Spec\n\n**Size**: M — x\n- **AC-001** (FR-001) Given a, When b, Then c — Verify: unit\n")
     d = await call(s, "get_feature_state", {"feature": "r2"})
-    check("rigor strict + size M = P3 → history on", d["state"]["history"]["on"] and d["state"]["process"] == "P3" and "process: P3" in d["phase_card"], d["phase_card"][:200])
+    check("rigor strict + size M = P2 → history off (P3 is for size L; the security level brings its own gates)", not d["state"]["history"]["on"] and d["state"]["process"] == "P2" and "process: P2" in d["phase_card"], d["phase_card"][:200])
     d = await call(s, "lint_artifacts", {"feature": "r2"}); msgs = " | ".join(f["msg"] for f in d["findings"])
     check("trunk on a strict project → warning", "trunk" in msgs, msgs)
     write(root, "r2", "plan.md", "# Plan\n"); write(root, "r2", "tasks.md", "# Tasks\n- [x] T001 [TEST] [AC-001] t — tests/b.py\n")
@@ -814,7 +814,7 @@ async def test_profile_names(s, root):
     print("\n═══ profiles: mvp / standard / regulated (lean, strict = aliases) ═══")
     conv = Path(root) / "specs/git-conventions.md"
     write(root, "n1", "spec.md", "# Spec\n\n**Size**: M — x\n")
-    for key, want, proc in (("mvp", "mvp", "P1"), ("lean", "mvp", "P1"), ("standard", "standard", "P2"), ("regulated", "regulated", "P3"), ("strict", "regulated", "P3")):
+    for key, want, proc in (("mvp", "mvp", "P1"), ("lean", "mvp", "P1"), ("standard", "standard", "P2"), ("regulated", "regulated", "P2"), ("strict", "regulated", "P2")):
         conv.write_text(f"rigor: {key}\n")
         d = await call(s, "get_feature_state", {"feature": "n1"})
         check(f"rigor: {key} → {want}, M = {proc}", d["state"]["rigor"]["level"] == want and d["state"]["process"] == proc and f"rigor: {want} (project)" in d["phase_card"], json.dumps(d["state"]["rigor"]))
@@ -1515,7 +1515,7 @@ async def test_single_source(s, root):
     d = await call(s, "close_feature", {"feature": "o1"})
     check("facts_md carries no second copy of the health figure (close.md's header has it)", d.get("success") and "Health" not in d["facts_md"] and isinstance(d["facts"]["health"], int), json.dumps(d)[:400])
     tm = Path(__file__).resolve().parent.parent / "src/templates"
-    check("templates: the Facts block lives in close.md; the change record points at it", "## Facts" in (tm / "close-template.md").read_text() and "## Facts" not in (tm / "change-record-template.md").read_text() and "close.md" in (tm / "change-record-template.md").read_text())
+    check("templates: the Facts block lives in close.md — under rigor regulated in the change record, which says so", "## Facts" in (tm / "close-template.md").read_text() and "rigor regulated only" in (tm / "change-record-template.md").read_text().split("## Facts", 1)[1][:60] and "close.md" in (tm / "change-record-template.md").read_text())
     check("templates: the constitution does not restate rigor or branch settings", "Rigor: [mvp" not in (tm / "constitution-template.md").read_text() and "merge style**" not in (tm / "constitution-template.md").read_text())
 
 
