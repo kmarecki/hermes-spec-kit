@@ -9,8 +9,8 @@ Extract actors, actions, data, constraints. Short name = 2–4 word action-noun 
 
 ## Writing the spec
 - User scenarios P1/P2/P3, each with an *independent test* line and its ACs.
-- FR-### testable and technology-agnostic: "System MUST …", "Users MUST be able to …". A simple
-  feature is one paragraph + 2–3 FRs — do not force the template.
+- FR-### testable and technology-agnostic: "System MUST …", "Users MUST be able to …". How short an
+  S spec is: `spec-kit/references/sizing.md` — do not force the template.
 - Success criteria measurable (time, count, rate), entities domain-only.
 - **Security & Privacy table** — answer every row; the honest "None — because [reason]" is
   the expected answer for most UI work; a non-empty row becomes a plan item and a final-review

@@ -5,7 +5,7 @@ from pathlib import Path
 
 from .artifacts import _epic_of, _modules_of
 from .core import CLOSE_DOCS, LEGACY_STATE_FILE, SPECS_DIR
-from .epics import _EPIC_STATUS_RE, _epic_followups
+from .epics import _EPIC_STATUS_RE, _epic_followups, _epic_progress
 from .settings import _adr_dir, _compliance, _constitution_state, _conventions, _delivery, _profile, _project_rigor
 
 
@@ -49,7 +49,7 @@ def project_report():
             sm = _EPIC_STATUS_RE.search(etext)
             status = sm.group(1).lower() if sm else None
             open_fu = [r["id"] for r in _epic_followups(d / "features.md") if r["open"]]
-            epics.append({"epic": d.name, "status": status, "follow_ups_open": open_fu})
+            epics.append({"epic": d.name, "status": status, "features": _epic_progress(d / "features.md"), "follow_ups_open": open_fu})
             if status == "closed" and open_fu:
                 hints.append(f"epic {d.name} is closed with unresolved follow-up(s) {', '.join(open_fu)} — E6 cannot close with one open: give each a target row or 'dropped' with the owner's words")
             if _compliance() == "baseline":

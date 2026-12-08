@@ -81,8 +81,8 @@ FOR each module in plan.md **Modules**:  DOC = DESIGN_DIR/<module>.md
          to the change log; bump Last patched
 EPIC = spec.md **Epic**:  FILE = EPICS_DIR/<epic>/features.md
   missing → NOTE "spec names epic <epic> but <FILE> does not exist — run 'spec-kit epic <epic>'"
-  else → set this feature's row: Status closed · PR · Health N% · ADRs; add the row if absent;
-         epics_index on (default) → update the epic's row in EPICS_DIR/README.md (features closed / planned);
+  else → set this feature's row: Status closed; add the row if absent (PR, health and ADRs stay
+         in this feature's close — the epic's progress is derived from the feature folders);
          facts.follow_ups → one "FU-### | <feature> | <Q id> | " row each under "## Follow-ups"
          (create the section from the template when missing); lint warns when one is missing
          every row closed or dropped → suggest "close epic <epic>"

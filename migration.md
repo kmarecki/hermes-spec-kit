@@ -340,6 +340,11 @@ gains the missing sections. Then confirm the proposed keys (one table):
 | `specs/git-conventions.md` | `rigor: mvp \| standard \| regulated` · `sync_before_review` · `ci_before_pr` |
 | `specs/merge-checklist.md` | `acceptance_run` · `review_max_rounds` · `final_review` · `premerge_findings` · `test_freeze` · `demo_checkpoint` · `evidence_images` · `regen` · `lanes` · `trigger_paths` |
 
+Older artifacts keep working: a `bugs.md` that still has its `## Summary` table is linted for it
+until the table is gone (new files have none); epic index and feature tables with the former
+Status / PR / Health / ADRs columns are simply no longer updated — progress is read from
+`project_status`.
+
 Features already in flight: a key applies from the next phase gate. Switching
 `acceptance_run` to `after-review` mid-feature only changes the order of the remaining steps;
 existing acceptance and review rounds stay valid. An existing `acceptance-freeze.json` keeps its

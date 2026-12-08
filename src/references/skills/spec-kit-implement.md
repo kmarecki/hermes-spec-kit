@@ -66,8 +66,7 @@ by the delta round (fix commit, Verified by). The findings of one round are fixe
 3. CLAIM — bugs.md Status: claimed + Evidence: … (never verified)
 4. HISTORY entry when on (phase "BF-###") → guard → COMMIT (commits.md)
 ```
-New bug found mid-fix → log it (`mcp_spec_kit_next_id(kind="BUG")`, inserted before the
-Summary separator), do not fix inline; say "BUG-NNN logged — address via 'bugfix' after this
+New bug found mid-fix → log it (`mcp_spec_kit_next_id(kind="BUG")`, the entry form of `spec-kit-test`), do not fix inline; say "BUG-NNN logged — address via 'bugfix' after this
 round". Trivial test-only fixes (missing assertion, wrong fixture) may be fixed inline.
 **Quickfix** (`quickfix [feature]`, explicit opt-in): plan section + task + fix in ONE commit;
 the documents still exist; tests still written.

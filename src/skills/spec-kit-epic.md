@@ -35,16 +35,16 @@ Ordered rows, one per single-spec feature: intent, size guess, depends-on, modul
 ## E3.5 Review → `review.md` round (`spec-kit/templates/epic-review-template.md`) — required before the first feature
 Coverage and scope (EAC ↔ features, non-goals, size realism) · fit (constitution, ADRs, design docs' current state true, rules checkable) · sequencing and risk. **Devil's advocate** (5+ features, rigor regulated, or — `compliance: baseline` — any row with Security high: a separate sub-agent / another agent, different model when available; else a separate pass): strongest case against the epic + the ~80 % alternative, pre-mortem at six months, system-level abuse cases, the riskiest assumption; ≤ 5 objections, each answered. Verdict **GO / GO-WITH-CHANGES / NO-GO**; changes patched into epic / plan / features with approval; NO-GO → new round; `review_max_rounds` and `final_review` (merge-checklist) apply here too, and two NO-GO rounds → **STOP**: the owner rescopes or splits the epic. Prefer the other agent or a fresh-context sub-agent. Commit `spec(epic): [epic] review (verdict: X)`.
 
-Every stage and every feature close that flips a row also updates the index row (status, features closed / planned, closed date).
+The index row is written once; status lives in `epic.md`, progress is derived (`mcp_spec_kit_project_status` → `epics`).
 
 ## E4 Build — `status [epic]` at any time
-Features run `spec-kit-specify` → … → `spec-kit-summarize` with `**Epic**: [epic]`; specify fills the row's spec dir and size, the close flips status / PR / health / ADRs. Status: refresh rows against `mcp_spec_kit_list_features()`; report stale rows, features naming the epic without a row, blocked order. A feature that cannot stay inside the plan → an `ED-###` amendment here, not a silent change. Features read the `ED-###` decisions and cross-feature rules as rulings — they are not asked again. Each close adds its deferred findings to `features.md` → `## Follow-ups` (id, from feature, finding, target row or dropped).
+Features run `spec-kit-specify` → … → `spec-kit-summarize` with `**Epic**: [epic]`; specify fills the row's spec dir, the close sets its status. Status: `mcp_spec_kit_project_status` → `epics` (derived progress, open follow-ups); report rows whose Status cell disagrees, features naming the epic without a row, blocked order. A feature that cannot stay inside the plan → an `ED-###` amendment here, not a silent change. Features read the `ED-###` decisions and cross-feature rules as rulings — they are not asked again. Each close adds its deferred findings to `features.md` → `## Follow-ups` (id, from feature, finding, target row or dropped).
 
 ## E6 Close — every row closed or dropped (reason), every `## Follow-ups` row given a target row or dropped (the owner's words)
 Verify each **EAC** with evidence (feature ACs, a probe now, the owner's quoted words); fill *EAC coverage · Verified by*; close review round in `review.md` (verdict CLOSED / NOT-DONE, devil's advocate: "what does the goal look like unmet?"); harvest `ED-###` through the ADR bar (`spec-kit-summarize` rules); confirm the design docs were patched; Status → closed. **WAIT** for the owner; quote them. Commit `spec(epic): [epic] close`.
 
 ## Done when
-- [ ] Stage file written, patched not rewritten; the owner's rulings quoted; every feature naming the epic has a row; the index row (when on) matches.
+- [ ] Stage file written, patched not rewritten; the owner's rulings quoted; every feature naming the epic has a row; the epic has its index row (when on).
 
 ## Next
 E1 → E2 → E3 → E3.5 → `spec-kit-specify` for row #1; each `spec-kit-summarize` updates its row; last row → E6.

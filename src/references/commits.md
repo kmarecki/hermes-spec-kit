@@ -20,6 +20,20 @@ feature (`history-tracking.md`). Project overrides: `specs/git-conventions.md`.
 | summarize / close | close doc, change record, patched spec/plan, ADRs, AGENTS.md | `spec(phase-6): [feature] close (health: N%)` |
 | refresh | patched artifacts | `spec(refresh): [feature] reconcile artifacts` |
 
+## What a message contains
+
+The table fixes only the **subject's prefix** — `type(scope): [feature]` — so people and tools can
+find a feature's commits. Everything after it is written by the agent that did the work, from what
+it knows at that moment; nothing generates it, and the server never returns a message.
+
+- **Subject**: the prefix, then what this commit actually did in the feature's own words
+  ("Phase 2 - tenant filter on the overdue query", not "Phase 2 - implementation").
+- **Body** — required on every `feat:` / `fix:` commit and whenever a spec commit changes intent:
+  what changed and why; the decision taken and the alternative rejected, when there was one; what
+  was verified and how (the evidence files, `ci:<id>`); what is knowingly left for later. A reader
+  with only `git log` should understand the change without opening the spec.
+- Never a body that restates the subject, and never a generic one that would fit any commit.
+
 ## Rules
 
 - **History first (when on).** The entry is appended (`mcp_spec_kit_append_history` or

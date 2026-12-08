@@ -1346,7 +1346,7 @@ async def test_epic_alignment(s, root):
     d = await call(s, "lint_artifacts", {"feature": "h1"})
     check("  the row exists → quiet", not any("Follow-ups" in f["msg"] for f in d["findings"]), json.dumps(d["findings"]))
     d = await call(s, "project_status")
-    check("project_status: per-epic open follow-ups; a building epic gets no hint", d["epics"] == [{"epic": "010-mvp", "status": "building", "follow_ups_open": ["FU-001"]}] and not any("follow-up" in h for h in d["hints"]), json.dumps(d))
+    check("project_status: per-epic open follow-ups; a building epic gets no hint", [(e["epic"], e["status"], e["follow_ups_open"]) for e in d["epics"]] == [("010-mvp", "building", ["FU-001"])] and not any("follow-up" in h for h in d["hints"]), json.dumps(d))
     (ep / "epic.md").write_text("# Epic: MVP\n\n**Id**: 010-mvp · **Status**: closed\n**Goal**: x\n")
     d = await call(s, "project_status")
     check("E5: a closed epic with an unresolved follow-up → hint (E6 cannot close)", any("010-mvp" in h and "FU-001" in h for h in d["hints"]), json.dumps(d["hints"]))
@@ -1562,6 +1562,28 @@ async def test_delivery(s, root):
     check("unknown e2e_env / deploy values → lint warnings", "e2e_env: cloud" in msgs and "deploy: sometimes" in msgs, msgs)
 
 
+async def test_derived_views(s, root):
+    print("\n═══ derived, not hand-kept: epic progress; a bugs.md without a Summary table ═══")
+    (Path(root) / "specs/git-conventions.md").write_text("epics_dir: specs/epics\nepics_index: off\n")
+    ep = Path(root) / "specs/epics/020-x"; ep.mkdir(parents=True)
+    (ep / "epic.md").write_text("# Epic\n\n**Status**: building\n")
+    (ep / "features.md").write_text("# Features\n\n| # | Feature | Spec dir | Size | Depends on | Modules | EACs | Status |\n|---|---|---|---|---|---|---|---|\n| 1 | slice | dv1 | M | — | — | EAC-001 | planned |\n| 2 | next | dv2 | M | #1 | — | EAC-001 | planned |\n| 3 | later | — | S | #2 | — | EAC-002 | planned |\n| 4 | cut | — | S | — | — | EAC-002 | dropped |\n")
+    write(root, "dv1", "spec.md", "# Spec\n\n**Size**: S — x\n**Epic**: 020-x\n"); write(root, "dv1", "plan.md", "# Plan\n"); write(root, "dv1", "tasks.md", "# Tasks\n- [x] T001 a — src/a.py\n"); write(root, "dv1", "close.md", "# Close\n")
+    write(root, "dv2", "spec.md", "# Spec\n\n**Size**: S — x\n**Epic**: 020-x\n")
+    d = await call(s, "project_status")
+    e = d["epics"][0]
+    check("epic progress is derived from the feature folders, whatever the hand-kept Status cells say", e["features"] == {"rows": 4, "closed": 1, "in_progress": 1, "planned": 1, "dropped": 1}, json.dumps(e))
+    write(root, "bg", "spec.md", "# Spec\n\n**Size**: S — x\n")
+    tmpl = (Path(__file__).resolve().parent.parent / "src/templates/bugs-template.md").read_text()
+    check("the bugs template has no Summary table, counters or file-level status", "## Summary" not in tmpl and "Total Bugs" not in tmpl and "**Status**: Open" not in tmpl)
+    write(root, "bg", "bugs.md", "# Bug Report: x\n\n## Bug Log\n\n### BUG-001: a\n- **Status**: verified\n- **Verified-by**: ci:7\n\n### BUG-002: b\n- **Status**: open\n")
+    d = await call(s, "lint_artifacts", {"feature": "bg"}); st = await call(s, "get_feature_state", {"feature": "bg"})
+    check("a bugs.md without the table lints clean and is counted from its entries", not [f for f in d["findings"] if f["file"] == "bugs.md"] and st["state"]["bugs"]["total"] == 2 and st["state"]["bugs"]["open"] == 1 and st["state"]["bugs"]["verified"] == 1, json.dumps(d["findings"]))
+    write(root, "bg", "bugs.md", "# Bug Report: x\n\n### BUG-001: a\n- **Status**: verified\n\n### BUG-002: b\n- **Status**: claimed\n")
+    d = await call(s, "lint_artifacts", {"feature": "bg"}); msgs = " | ".join(f["msg"] for f in d["findings"])
+    check("the per-bug evidence rules are unchanged: verified needs Verified-by (error), claimed needs Evidence", "BUG-001: verified without Verified-by" in msgs and "BUG-002: claimed without Evidence" in msgs and not d["success"], msgs)
+
+
 async def run_in_tmp(test_fn):
     root = tempfile.mkdtemp(prefix="spec-kit-test-")
     try:
@@ -1586,7 +1608,7 @@ async def main():
               test_tail_acceptance_after_review, test_tail_review_cap, test_tail_lanes, test_tail_findings_and_sync,
               test_framing_review_by_risk_and_chain, test_missed_triggers, test_questions_demo_fixtures,
               test_freeze_modes, test_reviewer_ci_evidence, test_close_facts_and_pr_gate,
-              test_epic_alignment, test_constitution_status, test_review_fixes, test_single_source, test_demo_walk_e2e, test_delivery]:
+              test_epic_alignment, test_constitution_status, test_review_fixes, test_single_source, test_demo_walk_e2e, test_delivery, test_derived_views]:
         try:
             await run_in_tmp(t)
         except Exception as e:

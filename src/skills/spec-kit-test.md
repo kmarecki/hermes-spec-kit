@@ -22,7 +22,7 @@ metadata:
 
 ## Log a bug [Bug entry]
 1. Id `mcp_spec_kit_next_id(kind="BUG")`. Entry in the form of `spec-kit/templates/bugs-template.md`, **Status: open**.
-2. Insert it before the `---` preceding `## Summary`; add the Summary row; fix the counts. Confirm each: "Logged BUG-NNN — correct?"
+2. Append it at the end of `## Bug Log`. Confirm each: "Logged BUG-NNN — correct?"
 3. 0 open → suggest `final review [feature]`; > 0 → `bugfix [feature]`. **Never fix directly.**
 
 ## Accept mode — one round (`spec-kit/references/acceptance.md` §5–6 is the procedure)
@@ -37,4 +37,4 @@ metadata:
 Only with an oracle: the user's quoted words, a green `ci:<id>` on that commit, or `review:<other-agent>`. Else refuse: "claimed, not verified." Set `Status: verified` + `Verified-by:`.
 
 ## Done when
-- [ ] Bugs confirmed with the user (loop-logged bugs carry their round); ids ascending; Summary counts match (`mcp_spec_kit_lint_artifacts` → 0 errors). history.md entry when history is on, then commit (`spec-kit/references/preflight.md` procedure): `spec(phase-5): [feature] bug log`.
+- [ ] Bugs confirmed with the user (loop-logged bugs carry their round); ids ascending (`mcp_spec_kit_lint_artifacts` → 0 errors). history.md entry when history is on, then commit (`spec-kit/references/preflight.md` procedure): `spec(phase-5): [feature] bug log`.

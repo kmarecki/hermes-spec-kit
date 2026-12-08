@@ -22,15 +22,14 @@ metadata:
 - Do not load `spec-kit-workflow` (routing only).
 
 ## Steps
-1. Parse the description into actors, actions, data, constraints; empty → error.
+1. Parse the description into actors, actions, data, constraints; empty → error [Parsing the description].
 2. Name: 2–4 words action-noun + next number → `specs/NNN-short-name/` (MCP: `mcp_spec_kit_init_feature`).
-3. Copy `spec-kit/templates/spec-template.md`. Fill stories (P1/P2/P3), FR-### (testable, technology-agnostic), **Security & Privacy table** (every row answered — "None — because …" is valid), SC-###, entities, edge cases.
-4. **ACs** (`spec-kit/references/acceptance.md`): every scenario and important edge case → `**AC-###** (FR-…) Given/When/Then — Verify: <lowest level that proves it>`; every FR named by ≥ 1 AC; ids `mcp_spec_kit_next_id(kind="AC")`.
-5. ≤ 3 `[NEEDS CLARIFICATION]` markers — more → ask first. Priority: scope > security > UX > technical. **Ask now only what blocks** (the list in preflight 6); everything else → a `decisions.md` assumption with `Confirm at: demo | final-review`.
-6. `epics_dir` kept (`specs/git-conventions.md`) → `**Epic**: <name>` in the header (ASK which, or none); the epic must be reviewed (`[epics_dir]/<name>/review.md` GO) — its `features.md` row gets this spec dir and size now (add the row if missing, with approval). Read the epic's `ED-###` decisions, cross-feature rules and `**Feature defaults**:` as rulings — never ask them again; size and Security start from the defaults.
-7. **Size — ASK** (`spec-kit/references/sizing.md`; rigor mvp → default S, ask only when a signal says M+, `spec-kit/references/rigor.md`): score the signals, offer S/M/L with the recommendation first "(Recommended)" + reason + what each produces. Write `**Size**: X — <reason>`; ruling in `decisions.md` (unattended → assumption). With `compliance: baseline` security / personal data do not raise the size — the `**Security**:` level carries that risk.
-7a. `compliance: baseline` (git-conventions) → **Security level — ASK** beside the size (`spec-kit/references/compliance.md` §1): none / low / medium / high, recommendation first from the signals. Write `**Security**: X — <reason>`; none → the table is that line; medium/high → the extended rows. The level adds security evidence on top of the process level (§6), never changes it.
-8. Size S (single bugfix / small enhancement): the spec is a few lines — 1–3 FRs, 1–2 ACs, one Security & Privacy line. **S and M**: after the user confirms the spec, chain `spec-kit-plan` → `spec-kit-tasks` without a prompt, ONE commit `spec(phase-1-3): [feature] spec, plan, tasks`; a remaining marker stops the chain at `spec-kit-clarify`, which resumes it. L: one commit per phase.
+3. Fill `spec-kit/templates/spec-template.md` [Writing the spec]: stories, FR-### (testable, technology-agnostic), the Security & Privacy table (every row answered — "None — because …" is valid), SC-###, edge cases.
+4. **ACs** per `spec-kit/references/acceptance.md` §1; every FR named by ≥ 1 AC; ids `mcp_spec_kit_next_id(kind="AC")`.
+5. ≤ 3 `[NEEDS CLARIFICATION]` markers — more → ask first. Ask now only what blocks; the rest becomes assumptions [Questions].
+6. `epics_dir` kept (`specs/git-conventions.md`) → `**Epic**: <name>` (ASK which, or none); the epic must be reviewed (`review.md` GO); its `features.md` row gets this spec dir (add the row if missing, with approval). The epic's `ED-###` decisions, cross-feature rules and `**Feature defaults**:` are rulings — never asked again.
+7. **Size — ASK**, recommendation first [The size question]; the tiers and their signals: `spec-kit/references/sizing.md`. `compliance: baseline` → the **security level** beside it (`spec-kit/references/compliance.md` §1).
+8. How the framing is committed follows the size (`sizing.md`): S / M → the user confirms the spec, then `spec-kit-plan` → `spec-kit-tasks` without a prompt and one commit; a remaining marker stops the chain at `spec-kit-clarify`. L → this phase commits.
 
 ## Done when
 - [ ] spec.md written; FR/AC ids ascending; Security & Privacy filled; `**Size**:` (and with `compliance: baseline` `**Security**:`) set from the user's answer.

@@ -36,6 +36,12 @@ Design and evidence: `research/lean-profiles-design-2026-12.md`. No skill, artif
   advocate and that objections are not capped, when `**Approved-by**:` is required, the RED-file rule, the seam
   probe at rigor mvp, commit messages (one table, in `commits.md`), evidence file formats. Copies of size,
   security level, implementers and follow-ups in the review round, close and change record became pointers.
+- **Derived, not hand-kept**: new `bugs.md` files have no Summary table, counters or file-level status — a bug's
+  status lives in its entry and the counts come from the server (an existing table is still linted). The epics
+  index keeps one static row per epic; `project_status.epics` reports status and progress from the feature
+  folders; feature rows no longer copy PR, health and ADRs. The evidence per bug and per epic is unchanged.
+- **Commit messages stay the agent's**: `commits.md` fixes only the subject prefix and says what the subject and
+  body must carry (what and why, decision and alternative, how verified, what is left); nothing generates them.
 - **Server restructured**: `server.py` (2,500 lines) is now the tool definitions only (700 lines) over the
   `speckit/` package — settings, artifact parsers, review gates, state, and `lint.py` / `scan.py` as registries
   of one function per rule or check. Behaviour unchanged (every integration check passes unmodified).

@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 
 from .artifacts import _epic_of
+from .core import CLOSE_DOCS, SPECS_DIR
 from .settings import _conventions
 
 
@@ -51,3 +52,32 @@ def _epic_followups(features_file):
         rows.append({"id": m.group(1), "from": m.group(2).strip(), "finding": m.group(3).strip(), "target": target,
                      "open": target in ("", "—", "-") or target.startswith("[")})
     return rows
+
+
+def _epic_progress(features_file):
+    """How far an epic is, counted from the feature folders rather than from hand-kept cells:
+    {rows, closed, in_progress, planned, dropped}. A row is closed when the folder its Spec dir
+    names has a close document, in progress when that folder has a spec, dropped when its Status
+    cell says so, planned otherwise."""
+    out = {"rows": 0, "closed": 0, "in_progress": 0, "planned": 0, "dropped": 0}
+    text = Path(features_file).read_text(errors="replace") if Path(features_file).exists() else ""
+    header = None
+    for line in text.split("## Follow-ups", 1)[0].splitlines():
+        if not line.lstrip().startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if header is None and "Feature" in cells:
+            header = [c.lower() for c in cells]
+        elif header and cells and cells[0].isdigit():
+            row = dict(zip(header, cells))
+            fd = SPECS_DIR / row.get("spec dir", "").strip("` ")
+            out["rows"] += 1
+            if "dropped" in row.get("status", "").lower():
+                out["dropped"] += 1
+            elif row.get("spec dir", "").strip("` —-") and fd.is_dir() and any((fd / c).exists() for c in CLOSE_DOCS):
+                out["closed"] += 1
+            elif row.get("spec dir", "").strip("` —-") and (fd / "spec.md").exists():
+                out["in_progress"] += 1
+            else:
+                out["planned"] += 1
+    return out

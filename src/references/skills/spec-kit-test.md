@@ -8,8 +8,10 @@ user says `bugfix [feature]` to start the loop.
 
 ## Bug entry
 The fields and their order: `spec-kit/templates/bugs-template.md` (with `compliance: baseline` also
-`Security: yes | no` — `spec-kit/references/compliance.md` §5). Insert BEFORE the `---` that
-precedes `## Summary`; add the Summary row; fix the tallies. Confirm each entry with the user.
+`Security: yes | no` — `spec-kit/references/compliance.md` §5). Append at the end of the log;
+confirm each entry with the user. A bugs.md written before the summary table was dropped still has
+`## Summary` after a `---`: insert before that separator and keep its row and counts true — lint
+checks them while the table exists.
 Status vocabulary and the oracle rule: `spec-kit/references/evidence.md`.
 
 ## Accept mode — what `acceptance.md` §5–6 leaves to this skill
