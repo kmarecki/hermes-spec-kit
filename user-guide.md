@@ -669,8 +669,9 @@ persona — follows the plan exactly, no scope creep.
 
 **Flow:**
 1. Spec, plan and tasks are already committed (S / M: one commit; L: one per phase)
-2. For each phase: write tests (RED) → write code (GREEN) → commit (process level P1: the
-   whole implementation is one commit)
+2. For each phase: write tests (RED) → write code (GREEN) → the project's `phase` checks
+   (`checks:` in the merge checklist — formatter, type checker, whatever the project named) →
+   commit (process level P1: the whole implementation is one commit)
 3. The tail: sync with the base branch (`sync_before_review`), `regen`, the changed lanes' checks
 4. Then the acceptance round or the final review, as `acceptance_run` says; a spec without
    ACs runs the full regression (regressions go to the BF-REGRESSION-001 umbrella task)
@@ -683,6 +684,18 @@ a test that passed in the failing run blocks the close.
 
 **Test-after / TDD bypass**: with Principle 1 = C (or TDD bypassed) the code comes first and
 there is no RED file; the failing run can still be taken by revert.
+
+**Evidence stays small**: sizes S and M keep one failing and one passing run for the whole
+feature (size L: per phase); a text evidence file is a summary — command, exit code, totals,
+failing tests — not the log; result files are read by the server, not committed.
+
+**External seams**: a `[SEAM]` task starts with a read-only probe of the real system. For an
+HTTP / JSON seam the sanitised probe capture is itself the fixture (no personal or production
+data); for seams that cannot be replayed the fixture has the probe's shape and names it.
+
+**Who writes the tests**: with `test_author: fresh | other-agent` the acceptance and security
+tests are written by an agent that sees the spec and the contracts, not the implementation;
+`tasks.md` names it in `**Tests-by**:`.
 
 ### Phase 5: Test
 **Skill**: `spec-kit-test` · **Trigger**: "Test [feature]"
@@ -742,10 +755,12 @@ it asks for is not available the agent stops and asks — a self-review is never
 Every scenario in spec.md is an acceptance criterion with an id and a verify level:
 `**AC-003** (FR-002) Given … When … Then … — Verify: unit`. The level is the lowest that can
 prove it — unit, integration, component, e2e (with a reason), command, probe, manual (with a
-reason). The plan maps each AC to a harness and test file; its tests are ordinary `[TEST]`
+reason). With `ui_acceptance: e2e` a criterion about the running UI is `Verify: e2e` — run by
+the project's e2e platform (Playwright, Cypress), with no reason and no limit of two — and
+`manual` stays for what no tool can judge. The plan maps each AC to a harness and test file; its tests are ordinary `[TEST]`
 tasks tagged `[AC-003]`, written RED in the implement phase that delivers the behaviour and
 then **frozen** (checksummed) so the loop cannot pass by weakening them (`test_freeze`: `hash`,
-`diff` or `off`).
+`diff` or `off`; rigor regulated allows `hash` and `diff`, not `off`).
 
 Every feature with acceptance criteria records one acceptance round in `acceptance.md`, at
 every rigor and size; a manual criterion carries your quoted words.
@@ -755,7 +770,9 @@ after the last implement phase, `accept [feature]` runs automatically: the full 
 integration and component suites (this is also the regression run), this feature's own e2e
 specs only if the stack is up (otherwise deferred to the final review — the full e2e suite
 never runs in the loop), and any command/probe checks. Results (JUnit XML / TRX) map back to
-the ACs by the id in the test name. Failures become bugs, the bugfix chain runs, and the
+the ACs by the id in the test name. The result files are read by the server, not committed:
+the round's table and a short summary are the evidence (lint warns on a result file over
+100 KB or a text log over 20 KB in `evidence/`). Failures become bugs, the bugfix chain runs, and the
 acceptance round repeats — until every automated AC passes, or it stops and asks after 5
 rounds, no progress, a needed spec or frozen-test change, or a run that cannot execute.
 
@@ -767,8 +784,9 @@ deferred or a manual criterion has no quoted confirmation from you in its row.
 ### Rigor (mvp / standard / regulated) — per project
 The constitution's first question (Level 0) asks who the project is for: hobby, learning, indie
 or a product before launch → **mvp**; startup or established product → **standard**; regulated,
-safety-critical or audited changes → **regulated** (forced, and always with
-`compliance: baseline`). It is written as `rigor:` in `specs/git-conventions.md` (absent =
+safety-critical or audited changes → **regulated** (forced; it carries `compliance: baseline`
+unless the project writes `compliance: none` — regulated change control without the security
+profile, which `project_status` and the phase card then state). It is written as `rigor:` in `specs/git-conventions.md` (absent =
 standard); `lean` and `strict` in older files read as `mvp` and `regulated`. A spec may raise it
 with `**Rigor**:`, lowering needs a ruling. An mvp project records what **graduates** it to
 standard; the change applies to features specified after it.
@@ -836,7 +854,8 @@ a size: with `compliance: baseline` the security level carries it, and a small a
 change still gets the lite pre-implement review. See `references/sizing.md`.
 
 ### Security compliance (opt-in, `compliance: baseline`)
-Set `compliance: baseline` in `specs/git-conventions.md`. Specify then asks a **security level**
+Set `compliance: baseline` in `specs/git-conventions.md` (rigor regulated has it on by default;
+`compliance: none` written there switches it off). Specify then asks a **security level**
 beside the size — `none` (docs, tests, styling: no security work at all), `low`, `medium`
 (extended Security & Privacy rows) or `high` (+ a STRIDE threat model in the plan and a named
 human `**Approved-by**:` in the final review, enforced by the close gate). Tasks that implement or
@@ -859,14 +878,21 @@ frozen (unless `test_freeze: off`); no test that passed in the failing run; the 
 round (present, PASS, on the current code); the final review (READY / READY-WITH-FOLLOWUPS,
 fresh, approved where required, inside its cap); `ci_before_pr`; and under rigor regulated a
 clean lint. A close that passes gets a `Gate: passed <time> at <commit>` line in the close
-document's `## Facts` block and stays closed. A close document without it whose gate is shut is
-`close-blocked`: fix what is listed and run the close again — it is not a reopen.
+document's `## Facts` block and stays closed — until the feature is worked on again (a later
+review round that does not pass, a task added and not done, a failing acceptance round). A
+close document without it whose gate is shut is `close-blocked`: fix what is listed and run
+the close again — it is not a reopen.
+
+**The change record** is drafted by the server (`change_record_md`, returned with the gate):
+what the files answer is filled in, what needs judgement is a `[FILL: …]` blank. Rigor
+regulated needs it at every size, and there it also carries the facts block, so an auditor
+reads one page; `close.md` then holds a pointer and the gate's line.
 
 How deep the close goes follows the process level (`references/rigor.md`), not the size:
 - **P3 — full summary**: the full gap table comparing code against spec/plan; the health
   score comes from it.
-- **P1 / P2 — short close**: only the gaps that are not ✅ are named; the health score is the
-  server's.
+- **P1 / P2 — short close**: only the gaps that are not ✅ are named; the health score is
+  optional there — the facts block is the record.
 
 Deviation patches to spec.md / plan.md, ADRs and AGENTS.md patches are drafted first and then
 approved as **one numbered list** — you strike what you reject; the rest is applied.
@@ -970,9 +996,12 @@ spec_health = (resolved + acknowledged) / (resolved + acknowledged + not_done) *
 - **not_done**: Requirements missing without documented reason — this blocks the close: a bug
   is logged and the bugfix loop runs first
 
-This is the gap table's score (process level P3). At P1 and P2 the close uses the server's
-figure instead: done tasks, verified or superseded bugs and ACs passing in the latest
-acceptance round, over their totals.
+This is the gap table's score (process level P3). Since a `not_done` gap blocks the close, a
+closed feature's score says little; at P1 and P2 the line is optional in `close.md`. The
+server still reports its own figure (done tasks, verified or superseded bugs and ACs passing
+in the latest acceptance round, over their totals), and the `## Facts` block records what a
+percentage cannot: CI runs, who reviewed with which model, who verified each bug, deferred
+findings, unconfirmed assumptions.
 
 | Score | Meaning | Action |
 |-------|---------|--------|
