@@ -17,7 +17,7 @@ day-to-day usage.
 2.  [Quick Start: Your First Feature](#quick-start-your-first-feature)
 3.  [Three Development Modes](#three-development-modes)
 4.  [Constitution Decision Tree](#constitution-decision-tree)
-    - [Level 1: Purpose (9 options)](#level-1-purpose-9-options)
+    - [Level 1: Purpose (11 options)](#level-1-purpose-11-options)
     - [Level 2: Architecture (44 options)](#level-2-architecture-44-options-across-11-purposes)
     - [Level 3: Technology Choices](#level-3-technology-choices)
     - [Purpose-to-Principle Defaults](#after-level-3-purpose-to-principle-defaults)
@@ -363,22 +363,25 @@ Once purpose, architecture, and tech are known, the agent maps them to
 recommended defaults for all 12 constitution principles. Here are the
 mappings for each purpose (architecture-independent):
 
-| Principle | A (User-Facing) | B (Content) | C (Native) | D (Library) | E (Infra/CLI) | F (Game) | G (Browser Ext) | H (Research) | I (IoT/Embedded) |
-|-----------|-----------------|-------------|------------|-------------|---------------|----------|-----------------|--------------|------------------|
-| Testing | A or B | C | B | A | B | C | C | C | C |
-| Linting | B | B | B | A | A | B | B | C | A |
-| Dependencies | B | B | B | A or B | A | C | A | C | A |
-| Git Workflow | B | A | B | B | A | B | B | A | A |
-| Documentation | B | B | B | A | C | B | A | B | A |
-| Error Handling | A | C | A | B | C | A | A | C | A |
-| Performance | B | C | B | B | A | A | A | C | A |
-| Code Review | A or B | C | A | A | B | B | A | C | A |
-| Database | A | SKIP | SKIP | SKIP | SKIP | SKIP | SKIP | SKIP | SKIP |
-| Config/Secrets | B | C | B | A | A | C | A | C | B |
-| Dev Toolchain | B | B | C | B | C | C | B | A | C |
+| Principle | A App | B Site | C Client | D Library | E Infra | F Game | G Ext. | H Data/ML | I Embedded | J Systems | K Platform |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 Testing | A/B | C | B | A | B | C | C | C (H4/H5: B) | C | A | B |
+| 2 Linting | B | B | B | A | A | B | B | C | A | A | B |
+| 4 Dependencies | B | B | B | A/B | A | C | A | C | A | A | B |
+| 5 Git workflow | B | A | B | B | A | B | B | A | A | B | B |
+| 6 Documentation | B | B | B | A | C | B | A | B | A | A | B |
+| 7 Error handling | A | C | A | B | C | A | A | C | A | A | B |
+| 8 Performance | B | C | B | B | A | A | A | C | A | A | B |
+| 9 Code review | A/B | C | A | A | B | B | A | C | A | A | A |
+| 10 Database | A (if DB) | — | — | — | — | — | — | A (H4) | — | — | — (vendor) |
+| 11 Config/secrets | B | C | B | A | A | C | A | C | B | A | B |
+| 12 Dev toolchain | B | B | C | B | C | C | B | A | C | C | B |
+
+Architecture (Principle 3) is always the Level 2 choice. H4 / H5 are the data-product and ML-service
+architectures.
 
 Key: A = Strict, B = Pragmatic / Curated, C = Permissive / Minimal,
-SKIP = principle not applicable
+— = principle not applicable (no database)
 
 The defaults are not shown on their own: they fill **one overview table** — one row per
 principle with its recommended option. The agent then walks through the principles one by
@@ -516,7 +519,7 @@ Agent:
   - Creates branch from main: feat/001-user-auth-bugfixing
     (or reuses existing branch if already created)
   - Checks if bugs.md exists; if not, creates from template
-  - Adds entry to history.md: "Feature reopened from closed state"
+  - Adds an entry to history.md when history is on for the feature (`rigor.md`): "Feature reopened from closed state"
   - Routes to spec-kit-test so you can log bugs
 ```
 
@@ -889,11 +892,10 @@ scores, flagging any requirement status changes for user resolution.
 |-----------|-------------|------------|
 | Feature work | `feat/NNN-feature-name` | User (before first skill call) |
 | Bugfix | `bug/NNN-bugfix-name` | User (before saying "bugfix") |
-| Explore variant | `explore/NNN-feature-<variant>` | Explore skill (automatically) |
 | Reopen | `feat/NNN-feature-name-bugfixing` | Reopen skill (automatically) |
 
 Actual prefix values come from `specs/git-conventions.md` — the table above
-shows defaults (`feat/`, `bug/`, `explore/`, suffix `-bugfixing`).
+shows defaults (`feat/`, `bug/`, suffix `-bugfixing`).
 
 **Always on a feature branch.** The workflow blocks all git operations on
 `main`/`master`. If you try to start work on main, the agent will refuse
@@ -903,10 +905,6 @@ project that chose trunk (`blocked_branches: none`).
 **Bugfix branches**: Bugfix work happens on whatever branch the feature was
 implemented on — you don't create a separate branch for individual bugfix
 loop iterations.
-
-**Explore branches**: Created automatically by the explore skill when it
-creates worktrees. Branch naming convention follows the project's
-`explore_prefix` from git conventions.
 
 **Reopen branches**: Created automatically by the reopen flow from the
 project's `branch_source` (typically `main`). Branch name follows the
@@ -928,15 +926,11 @@ already exists from a prior reopen, it's checked out and reused.
 | Bugfix sub-round plan (new bugs, separate commit) | `spec(phase-2): [feature] bugfix plan (BUG-NNN, ...)` |
 | Bugfix sub-round tasks (new bugs, separate commit) | `spec(phase-3): [feature] bugfix tasks (BUG-NNN, ...)` |
 | Bugfix sub-round quickfix (batched) | `fix: [feature] BF-### - description (plan+tasks+fix)` |
-| Explore variant promotion | `feat: [feature] merge winning variant [name]` |
-| Explore cherry-pick | `feat: [feature] cherry-pick [features] from [variant]` |
 | Acceptance round | `spec(phase-5): [feature] acceptance round N (RESULT a/b)` |
 | Final review | `spec(review): [feature] final review (verdict: X)` |
 | Close/Summary | `spec(phase-6): [feature] close (health: N%)` |
 | Refresh artifacts | `spec(refresh): [feature] reconcile artifacts` |
-| Reopen begin | `spec(reopen): [feature] reopen from closed state` |
 | Reopen close | `spec(phase-6): [feature] close (reopen, health: N%)` |
-| History entry capture | Automated via `git rev-parse HEAD` |
 
 The full table is `references/commits.md`. One PR per feature: it opens after the close — or as
 a draft at the end of implement when the review needs the PR, marked ready after the close.
@@ -1120,26 +1114,6 @@ git push -u origin feat/001-user-auth
 
 Then retry your command.
 
-### Git worktree conflicts during explore
-
-```bash
-# "fatal: 'explore/023-collab-ot' already exists"
-git branch -D explore/023-collab-ot
-git worktree prune
-# Then re-run explore
-```
-
-### Merge conflicts during variant promotion
-
-If both the main branch and the winning variant touched the same files,
-`git merge` will produce conflicts. This is expected — step through each
-conflict marker, resolve, then:
-
-```bash
-git add <resolved-files>
-git merge --continue
-```
-
 ### "No open bugs but no close document"
 
 If all bugs are verified but the feature has no close.md or
@@ -1151,43 +1125,6 @@ Say: "close [feature]"
 
 This generates a close document with health score and marks the feature
 as done.
-
-### Cherry-picked code doesn't compile
-
-Cherry-picked commits may depend on intermediate commits you skipped.
-Check for missing dependencies:
-
-```bash
-# See what the variant branch has that the main branch doesn't
-git log feat/NNN-name..explore/NNN-feature-<variant> --oneline
-
-# If the needed dependency is a single commit, cherry-pick it too
-git cherry-pick <dependency-commit>
-```
-
-When in doubt, prefer full merge over cherry-pick.
-
-### Worktrees left behind after explore
-
-After promotion, clean up:
-
-```bash
-git worktree remove ../<repo>-worktrees/explore-<variant>
-git worktree prune
-```
-
-Leftover worktrees don't break anything but cause warnings on git
-operations and consume disk space.
-
-### Subagent didn't produce any output
-
-Subagents run asynchronously via `delegate_task`. If one fails silently:
-
-```
-Agent: "Variant B completed in 30s with 0 commits"
-Cause: The subagent may have crashed or couldn't resolve dependencies
-Fix:   Re-run explore for just that variant, or check the worktree directory
-```
 
 ---
 
@@ -1236,8 +1173,6 @@ table, applied by code. Use it (or the table) before any write.
 | `close.md` + `bugs.md` with open bugs | **Reopened (bugfix in progress)** |
 | `close.md` exists, no `Gate: passed` line, and the close gate is shut | **`close-blocked`** — the close did not pass; fix what is listed and close again (not a reopen) |
 | `implementation-summary.md` exists | Summarized — complete |
-| `variants/` directory with ≥2 entries | Exploring |
-| `comparison.md` exists | Compared — decision made |
 | `history.md` last entry | Current phase (fastest lookup) — or the MCP phase card |
 
 ### Quick CLI Reference
@@ -1248,9 +1183,6 @@ hermes -s spec-kit-workflow
 
 # Both prefixes work: "spec-kit plan" and "speckit plan" trigger the same skill
 # Natural language also works: "plan the implementation for 001-user-auth"
-
-# Start in isolated git worktree (for manual parallel variants)
-hermes -w -s spec-kit-workflow
 
 # Reload skills after installation
 /reload-skills
@@ -1270,10 +1202,6 @@ mcp_spec_kit_list_features     # List all registered features via MCP
 ### Workflow Diagram
 
 ```text
-                                            ┌── Explore ───────────────┐
-                                            │   git worktree add …     │
-                                            │   delegate_task × N      │
-                                            ▼                          │
 Constitution (3-level tree) → Specify → Clarify (opt) → Plan → Tasks → Implement → Test
   │ Level 1: 11 purposes (A-K) + traits                                              │
   │ Level 2: 44 architecture options                                                 │

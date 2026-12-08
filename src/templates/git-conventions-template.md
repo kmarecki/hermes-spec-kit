@@ -23,7 +23,6 @@ blocked_branches: main, master   # rigor mvp + trunk: none (commits on main allo
 |-----------|---------|
 | New feature | `{feature_prefix}/{NNN}-{short-name}` |
 | Bugfix | `{bugfix_prefix}/{NNN}-{short-name}` |
-| Explore variant | `{explore_prefix}/{NNN}-{feature}-{variant}` |
 | Reopen (from closed) | `{original_prefix}/{NNN}-{short-name}{reopen_suffix}` |
 
 ---

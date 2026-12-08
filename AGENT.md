@@ -18,7 +18,7 @@ For users, see `user-guide.md` (workflow docs) and `README.md` (quick start).
 | What it is | Spec-driven development (SDD) workflow for Hermes Agent — 14 skills + MCP server |
 | License | MIT |
 | Author | Hermes Agent |
-| Maturity | Active development — `feat/mcp-orchestrator` branch |
+| Maturity | Active development — rigor profiles (`mvp` / `standard` / `regulated`), a stateless MCP server with one close gate; see CHANGELOG `[Unreleased]` |
 | Source of truth for specs | `specs/` directory in consumer projects |
 | Source of truth for state | the files under `specs/<feature>/` — derived by the MCP server (v3) or by the skills' phase-detection table (fallback) |
 
@@ -123,7 +123,7 @@ The system has three operational layers plus an optional MCP state layer:
 | 3 | `spec-kit-tasks` | `specs/NNN-name/tasks.md` | plan.md + spec.md | ❌ | Tech lead |
 | 3.5 | `spec-kit-review` | Pre-implement review report | spec+plan+tasks | ❌ | Quality engineer |
 | 5.5 | `spec-kit-review` (final) | `review-final.md` (rounds: Verdict + Reviewed-commit), `evidence/final-*` | all tasks [X], no open bug | ❌ (runs build/test/lint) | Senior reviewer — merge gate |
-| 4 | `spec-kit-implement` | Source code, `tasks.md` (completions), `bugs.md` (mark resolved) | tasks.md | ✅ | Developer |
+| 4 | `spec-kit-implement` | Source code, `tasks.md` (completions, `**Implemented-by**` / `**Tests-by**`), `bugs.md` (status → `claimed` with Evidence, never `verified`), `evidence/` (probes, RED / GREEN, the freeze) | tasks.md | ✅ | Developer |
 | 5 | `spec-kit-test` | `specs/NNN-name/bugs.md` | Implement (or spec for bugfix) | ❌ | QA engineer |
 | 6 | `spec-kit-summarize` | `close.md` (+ `change-record.md` at P3, rigor regulated, Security high), patched spec/plan, ADRs + ADR index, AGENTS.md patches | The close gate (below) | ❌ | Auditor / archivist |
 | — | `spec-kit-refresh` | Patched spec/plan/data-model/contracts | Any (standalone) | ❌ | Archivist |
@@ -190,13 +190,15 @@ Phase 2 (plan)         — needs spec.md
        ↓
 Phase 3 (tasks)        — needs plan.md + spec.md
        ↓
-Phase 3.5 (review)     — needs spec + plan + tasks (pre) or spec + code (post)
+Phase 3.5 (review)     — needs spec + plan + tasks; skip / lite / full by process level (rigor.md)
        ↓
 Phase 4 (implement)    — needs tasks.md
        ↓
-Phase 5 (test)         — needs implement (phase 4 done)
+Phase 5 (test)         — needs every task done (or bugs.md present): acceptance round, final review
        ↓
-Phase 6 (close)        — needs implement + test (phases 4 + 5)
+Phase 6 (close)        — needs the close gate (_gate_problems): tasks done, bugs closed, tests
+                         frozen, no test that never failed, acceptance round, final review,
+                         ci_before_pr, and under rigor regulated a clean lint
 ```
 
 ### Phase Transitions via MCP
@@ -278,7 +280,8 @@ Common errors:
 - `"Phase mismatch"` — the files put the feature in a different phase than the skill assumed
 - `"not on disk"` — the skill claimed an artifact it never wrote
 - `"Feature 'X' is closed"` — log an open bug via spec-kit-test to reopen
-- `"Prerequisite not met"` — required artifact is absent or bugs are open
+- `"Prerequisite not met"` — a required artifact is absent, or the close gate lists what is open (every problem, joined by `;`)
+- status `close-blocked` — a close document exists but the gate is shut; not a reopen: fix what `close_blocked` lists and close again
 
 ---
 
@@ -288,7 +291,7 @@ Common errors:
 hermes-spec-kit/
 ├── AGENT.md                          # ← This file — agent project context
 ├── README.md                         # User-facing quick start
-├── user-guide.md                     # Full workflow documentation (1071+ lines)
+├── user-guide.md                     # Full workflow documentation
 ├── design.md                         # Original system design document
 ├── automation.md                     # Cron job & automation config
 ├── migration.md                      # Migration notes (old → new formats)
@@ -404,22 +407,13 @@ in parity. Never edit `~/.claude/skills/spec-kit*/SKILL.md` by hand.
 
 ### Testing
 
-**MCP server workflow tests**:
-```bash
-cd spec-kit-mcp-server
-python3 test_workflow.py
-```
-Tests: happy path forward, prerequisite enforcement, wrong phase rejection,
-duplicate feature, missing feature, reopen flow, reopen guard, update artifact,
-next actions progression, auto-detect features.
+Three suites, all in `spec-kit-mcp-server/`:
 
-**Skill validation tests**:
-```bash
-python3 spec-kit-mcp-server/test_skills.py
-```
-Tests: all skills present, frontmatter YAML, phase coverage, reference/existence,
-template existence, cross-skill references, preflight reference, trigger descriptions,
-umbrella coverage, reference inventory, workflow diagram phases.
+| Suite | What it covers | Needs |
+|---|---|---|
+| `test_units.py` | the `speckit` package imported directly: globs, the settings and artifact parsers (fail-closed header keys, bug statuses), the freeze digest and the failing-run record, the close gate and derived status, the regulated lint rules, the diff scan's detectors, the package layering; with the mcp SDK also the tool guard and `acceptance_freeze(red_results=…)` | system Python (tool-level checks: the mcp Python) |
+| `test_workflow.py` | every tool over stdio against temp projects: phase derivation, gates per rigor and key, review cap, lanes, acceptance matrix, freeze, diff scan, epics, close facts | the mcp Python |
+| `test_skills.py` | skills and templates: frontmatter, ≤ 60 lines, bracketed section names resolve, every server key documented once, tool names in the docs exist, the Claude Code edition is generated and in parity | the mcp Python |
 
 **Run all** with the Python that has the mcp SDK (unit tests first — they take under a second;
 under a Python without the SDK `test_units.py` still runs but skips its tool-level checks):
