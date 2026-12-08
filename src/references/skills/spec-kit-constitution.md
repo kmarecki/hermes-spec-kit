@@ -164,7 +164,10 @@ PRESENT ONE table:
   RIGOR MVP: Testing, Architecture, Git workflow and Config / secrets are the rows to look at;
       the other 8 are rows marked "default (mvp)".
 
-ASK ONCE, offering all three answers: "Confirm · name the rows to change — e.g. '2 → A, 7 → C
+DEFAULT BY RIGOR  standard and regulated: after the table, go straight into the WALK THROUGH of
+  every row that is not fixed — the table is the overview, and the user may cut it short at any
+  point with "confirm the rest". mvp: the table and the one prompt below; the walk-through on request.
+ASK ONCE (mvp; standard / regulated when the user cuts the walk-through short), offering all three answers: "Confirm · name the rows to change — e.g. '2 → A, 7 → C
   because …' · or say 'walk through' (all, or the rows you name) to see each principle's three
   options with pros and cons before deciding."
   WALK THROUGH — the detailed setup, always available, never skipped when asked for: per
