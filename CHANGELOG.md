@@ -34,6 +34,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
   `RESULT: PASS | FAIL` on its first line; a failed or never-run `block` check keeps the close gate shut,
   a `warn` check is a lint warning, a path-scoped one is asked for by `diff_scan` when the diff touches it.
   The constitution proposes the block from the detected toolchain and the chosen principles.
+- **`regulated` without the security profile**: a written `compliance: none` is honoured under `rigor: regulated`
+  (it used to be ignored with a warning) — regulated change control without the per-feature security level,
+  threat model, `[SEC]` tasks, scans and security approver. `project_status` and the phase card state it.
+- **Epic skill split** into an index and `references/skills/spec-kit-epic.md`, like the phase skills.
 - **Five gaps found against a real project**: `regulated` allows `test_freeze: diff` (only `off` is refused);
   a run's result file is read by the server, not committed — lint warns on a result file over 100 KB in
   `evidence/`, and the committed `final-ci.txt` stands for the passing run; for an HTTP / JSON seam the

@@ -31,8 +31,8 @@ IF specs/constitution.md EXISTS:
 ASK who the project is for and what is at stake — hobby / learning · indie or solo product ·
 startup or small team · established product or platform · regulated or safety-critical. Recommend
 the rigor, doc scale and compliance from the Level 0 table in `spec-kit/references/rigor.md`
-(recommendation first); a regulated / safety-critical trait found later forces `regulated`, which always carries
-`compliance: baseline`. RECORD
+(recommendation first); a regulated / safety-critical trait found later forces `regulated`, which carries
+`compliance: baseline` unless the owner switches the security profile off (Step 7). RECORD
 rigor (written to git-conventions in Step 7). Lifecycle prototype, or a product before launch →
 `mvp`, and ASK "what graduates it?" (first paying user, production data, a second team) → the
 constitution's `Graduation:` line. A rigor change — at graduation or later — is an amendment; it
@@ -278,7 +278,10 @@ The constitution decides the rules; this step decides which living documents the
 ```
 WRITE rigor: <mvp|standard|regulated>; mvp + Principle 5 = A → blocked_branches: none (trunk);
   regulated implies compliance: baseline — do NOT also write the compliance key (one setting,
-  one place); remove a "compliance: none" line if one exists.
+  one place). The security profile can be switched off under regulated: ASK once (recommendation:
+  keep it) "Keep the security profile — a security level per feature, threat model for high,
+  [SEC] tasks, scans, a security approver?" — no → write compliance: none and record the ruling in
+  the constitution; an existing "compliance: none" line is the owner's earlier answer: keep it, say so.
 PROFILE KEYS  mcp_spec_kit_project_status → profile.template (the values for this rigor; the
   table in spec-kit/references/rigor.md) + profile.also_set (lanes, trigger_paths) + the
   proposals confirmed in Step 1. PRESENT one table — key · value · what changes compared with

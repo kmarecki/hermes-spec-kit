@@ -6,7 +6,7 @@ from pathlib import Path
 from .artifacts import _epic_of, _modules_of
 from .core import CLOSE_DOCS, LEGACY_STATE_FILE, SPECS_DIR
 from .epics import _EPIC_STATUS_RE, _epic_followups, _epic_progress
-from .settings import _adr_dir, _compliance, _constitution_state, _conventions, _delivery, _profile, _project_rigor
+from .settings import _adr_dir, _compliance, _security_off, _constitution_state, _conventions, _delivery, _profile, _project_rigor
 
 
 def project_report():
@@ -14,6 +14,9 @@ def project_report():
     features = sorted(d.name for d in SPECS_DIR.iterdir() if d.is_dir() and not d.name.startswith(".")) if SPECS_DIR.is_dir() else []
     conv = _conventions()
     hints = []
+    if _security_off():
+        hints.append("rigor: regulated with compliance: none — the security profile is switched off by the project (no **Security** level, threat model, [SEC] tasks, "
+                     "security scans or security approver); change control stays regulated. Delete the compliance line to switch it back on")
     if conv.get("epics_dir") and (conv.get("epics_index") or "on").lower() == "on" and Path(conv["epics_dir"]).is_dir() \
             and not (Path(conv["epics_dir"]) / "README.md").exists() and any(Path(conv["epics_dir"]).glob("*/epic.md")):
         hints.append(f"epics_index is on but {conv['epics_dir']}/README.md is missing — create it from epics-index-template.md (spec-kit epic status)")

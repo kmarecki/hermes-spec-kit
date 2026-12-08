@@ -542,8 +542,6 @@ def _rule_rigor(c):
     project_rigor = _project_rigor()
     if conv.get("rigor") and _rigor_name(conv["rigor"]) is None:
         findings.append({"file": "specs/git-conventions.md", "severity": "error", "msg": f"rigor: {conv['rigor']} is not mvp | standard | regulated — read as standard; write one of the three"})
-    if project_rigor == "regulated" and (conv.get("compliance") or "").lower() == "none":
-        findings.append({"file": "specs/git-conventions.md", "severity": "warning", "msg": "rigor: regulated always carries compliance: baseline — 'compliance: none' is ignored; delete the line or lower the rigor (references/rigor.md)"})
     if spec_rigor and RIGOR_LEVELS.index(spec_rigor) < RIGOR_LEVELS.index(project_rigor) and not _rigor_ruling(fd):
         findings.append({"file": "spec.md", "severity": "error", "msg": f"**Rigor**: {spec_rigor} would lower the project's {project_rigor} — refused: the feature runs at {project_rigor} until decisions.md has a `ruling` row naming Rigor with the owner's quoted words (references/rigor.md)"})
     if conv.get("blocked_branches", "").lower() == "none" and project_rigor != "mvp":

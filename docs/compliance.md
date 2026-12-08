@@ -19,7 +19,7 @@ their supply-chain obligations (Art. 21(2)(d), 21(3)) — `baseline` is sized fo
 | Profile | Setting (`specs/git-conventions.md`) | State |
 |---|---|---|
 | none | `compliance: none` or absent | default; the workflow as before |
-| **baseline** | `compliance: baseline` — always on with `rigor: regulated` | **implemented** — agent rules in `src/references/compliance.md` |
+| **baseline** | `compliance: baseline` — on with `rigor: regulated` unless the project writes `compliance: none` (then the security rows of the tables below are not produced; the change-control rows still are, and `project_status` reports the choice) | **implemented** — agent rules in `src/references/compliance.md` |
 | formal | — | **not implemented** — see [Formal profile (future)](#formal-profile-future) |
 
 ## Baseline — what it adds

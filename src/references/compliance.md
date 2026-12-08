@@ -1,6 +1,6 @@
 # Security Compliance — `compliance: baseline`
 
-Opt-in: `compliance: baseline` in `specs/git-conventions.md`; rigor `regulated` always carries it
+Opt-in: `compliance: baseline` in `specs/git-conventions.md`; rigor `regulated` carries it unless the project writes `compliance: none`
 (`rigor.md`). Otherwise absent or `none` → this file does not apply. `formal` is not implemented (repo `docs/compliance.md` — the ISO 27001 / NIS2 map).
 
 ## 1. Security level — per feature, asked at specify beside the size

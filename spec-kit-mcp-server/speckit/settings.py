@@ -78,13 +78,23 @@ def _rigor_ruling(fd):
 
 
 def _compliance(fd=None):
-    """`baseline` or `none`. `compliance:` in git-conventions.md; rigor regulated — the project's,
-    or the feature's own `**Rigor**:` — always carries baseline (references/rigor.md)."""
-    if (_conventions().get("compliance") or "none").lower() == "baseline":
+    """`baseline` or `none`. `compliance:` in git-conventions.md. Rigor regulated — the project's,
+    or the feature's own `**Rigor**:` — carries baseline unless the project WROTE `compliance:
+    none`: the owner's recorded choice to run regulated change control without the security
+    profile (references/rigor.md)."""
+    written = (_conventions().get("compliance") or "").lower()
+    if written == "baseline":
         return "baseline"
+    if written == "none":
+        return "none"
     if _project_rigor() == "regulated" or (fd is not None and _rigor(fd)[0] == "regulated"):
         return "baseline"
     return "none"
+
+
+def _security_off():
+    """True when a regulated project switched the security profile off (`compliance: none` written)."""
+    return _project_rigor() == "regulated" and (_conventions().get("compliance") or "").lower() == "none"
 
 
 def _process(fd):

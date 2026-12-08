@@ -94,7 +94,7 @@ EXPECTED_REFERENCES = {
 }
 
 # Skills whose one-screen SKILL.md is the whole procedure (no references/skills/ file).
-SELF_CONTAINED_SKILLS = {"spec-kit-clarify", "spec-kit-refresh", "spec-kit-epic"}
+SELF_CONTAINED_SKILLS = {"spec-kit-clarify", "spec-kit-refresh"}
 
 # ── Helpers ────────────────────────────────────────────────────────────────
 

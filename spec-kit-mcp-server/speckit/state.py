@@ -9,7 +9,7 @@ from .core import (
 )
 from .epics import _epic_defaults
 from .review import _acceptance_round, _facts, _closed_before_gate, _final_review, _gate_problems, _gate_stamped, _health
-from .settings import _conventions, _keys, _keys_segment, _parse_size, _pre_review, _process, _review_run, _rigor
+from .settings import _conventions, _keys, _security_off, _keys_segment, _parse_size, _pre_review, _process, _review_run, _rigor
 
 
 def _history_setting(fd, size):
@@ -150,7 +150,7 @@ def _phase_card(state):
         acc_line = None
     lines = [
         f"PHASE CARD — {f}",
-        f"phase: {phase} ({state['phase_name']})  status: {state['status']}  size: {state['size']}{'' if state['size_declared'] else ' (undeclared — treated as M)'}  rigor: {state['rigor']['level']} ({state['rigor']['source']})  process: {state['process']}  health: {state['health']}%",
+        f"phase: {phase} ({state['phase_name']})  status: {state['status']}  size: {state['size']}{'' if state['size_declared'] else ' (undeclared — treated as M)'}  rigor: {state['rigor']['level']} ({state['rigor']['source']}{', security profile off — compliance: none' if _security_off() else ''})  process: {state['process']}  health: {state['health']}%",
         f"allowed writes: {allowed}",
         f"next gate: {gate}" + (" · CLOSE BLOCKED (the close document exists, the gate is shut — not a reopen): " + "; ".join(state["close_blocked"][:3]) if state.get("close_blocked") else ""),
         f"tasks: {state['tasks']['done']}/{state['tasks']['total']} done ({state['tasks']['bugfix']} BF) · implemented by: {', '.join(state['implemented_by']) or '—'} (a reviewer in this list = self-review)",

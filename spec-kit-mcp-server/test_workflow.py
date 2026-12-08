@@ -844,7 +844,11 @@ async def test_profile_names(s, root):
     check("project_status reports rigor regulated + compliance baseline (forced)", d.get("rigor") == "regulated" and d.get("compliance") == "baseline", json.dumps(d))
     conv.write_text("rigor: regulated\ncompliance: none\n")
     d = await call(s, "lint_artifacts", {"feature": "n2"})
-    check("regulated + compliance: none → still baseline, and a warning names the conflict", any("'**Security**:" in f["msg"] for f in d["findings"]) and any("regulated" in f["msg"] and "compliance: none" in f["msg"] for f in d["findings"]), json.dumps(d["findings"]))
+    check("regulated + compliance: none written → the security profile is off: no Security line asked", not any("**Security**" in f["msg"] for f in d["findings"]), json.dumps(d["findings"]))
+    d = await call(s, "project_status")
+    check("  project_status says so in a hint — the choice is visible, not silent", d.get("compliance") == "none" and any("compliance: none" in h and "regulated" in h for h in d.get("hints", [])), json.dumps(d.get("hints")))
+    d = await call(s, "get_next_actions", {"feature": "n2"})
+    check("  and the phase card names it", "security profile off" in d["phase_card"], d["phase_card"][:300])
 
 
 MC_KEYS = """# Merge Checklist

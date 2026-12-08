@@ -8,7 +8,9 @@ fires: a `[SEAM]` task → a probe; with `compliance: baseline` the `**Security*
 level and lint errors. Under `regulated` a key written weaker than the regulated value
 (`final_review`, `ci_before_pr` with a pipeline, `test_freeze: off` — `diff` and `hash` are both allowed) is a lint error, an absent
 `final_review` still means another agent, every size needs `change-record.md`, and a lint error blocks the close (`close_feature` refuses). `lean` and `strict` in older files read as `mvp` and `regulated`. `regulated`
-always carries `compliance: baseline`.
+carries `compliance: baseline` unless the project writes `compliance: none` — the owner's choice to keep
+regulated change control (change record, another agent's review, clean lint) without the security
+profile; `project_status` and the phase card say so, so it is never silent.
 
 ## Level 0 — context (constitution, asked first, both modes)
 
