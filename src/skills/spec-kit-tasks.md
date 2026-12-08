@@ -21,10 +21,10 @@ metadata:
 - `spec-kit/references/preflight.md`. **BLOCK** if `plan.md` or `spec.md` is missing. Load plan, spec, data-model, contracts. `tasks.md` exists and not bugfix mode → **BLOCK**; bugfix mode → append only.
 
 ## Steps
-1. Copy `spec-kit/templates/tasks-template.md`. **TDD from the constitution** (`spec-kit/references/rigor.md`): Principle 1 A/B or rigor regulated → active; Principle 1 C → header `> **TDD**: test-after (Principle 1 C)`. **ASK** only when the constitution has no Principle 1 (skip → `> **TDD**: Bypassed by user request`) — once: offer to record the answer as a constitution amendment (Principle 1) so no later feature is asked. Never assume.
-2. S → one flat list; M/L → phases Setup/Foundational → stories → Polish. `T### [P] [US#] [TEST] [AC-###] [SEAM] Description — path`. `demo_checkpoint: ui` (a component / e2e / manual AC or a UI path) or `always` → the first implement phase is the thinnest slice that runs and ends with a `[DEMO]` task.
-3. Every FR and story → tasks. Every AC with level unit/integration/component/e2e → a `[TEST] [AC-###]` task at the plan's test file, test NAME carrying the id; command/probe ACs → a task writing the check. Every seam from the plan → `[SEAM]` on the task that touches it. No task needs this feature's own PR merged (`spec-kit/references/acceptance.md` §2). `compliance: baseline` and Security ≠ none → `[SEC]` on each task implementing or testing a Security & Privacy row / threat mitigation, a negative `[TEST] [SEC]` per authorization row (`spec-kit/references/compliance.md` §4); other tasks carry none.
-4. Bugfix mode: per open bug a `BF-###` task + its verifying test, inserted before `## Dependencies & Execution Order`; never delete tasks.
+1. Copy `spec-kit/templates/tasks-template.md`. TDD mode comes from the constitution's Principle 1 and the rigor, never from a guess; a constitution without Principle 1 → **ASK** once [TDD question].
+2. Layout [Layout]: S → one flat list; M / L → phases. `demo_checkpoint` asks for one → the first phase ends with a `[DEMO]` task [Demo task].
+3. Map every FR, story, AC and seam to tasks; `[TEST] [AC-###]`, `[SEAM]` and — with `compliance: baseline` — `[SEC]` markers [Mapping].
+4. Bugfix mode: per open bug a `BF-###` task + its verifying test, inserted before `## Dependencies & Execution Order`; never delete tasks [Bugfix mode].
 5. Ids: `mcp_spec_kit_next_id(kind="T"|"BF")` (no MCP: highest + 1). Dependencies and parallel opportunities in one short section.
 
 ## Done when

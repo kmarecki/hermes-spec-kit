@@ -1,41 +1,6 @@
 # spec-kit-constitution — full procedure
 
-**Task Persona**: Adopt the mindset of a project founder setting ground rules.
-Constitutions should be principled but practical — they guide decisions without
-being bureaucratic. Every rule must have a clear purpose. Always offer choice
-with tradeoffs explained.
-
-**Phase**: 0 (Project Foundation)
-
-**Purpose**: Create or update the project constitution at `specs/constitution.md`.
-
-Three input modes:
-1. **Brownfield** (existing code): Auto-detects stack from project files —
-   60+ detection patterns for language, framework, test runner, CI, database,
-   and linting. Pre-fills ⭐-marked defaults.
-2. **Free-text description** (new project): User describes the project in
-   natural language (e.g. "React Native mobile app for fitness, small team,
-   ship fast"). Agent maps description to purpose → architecture → tech →
-   principle defaults automatically. User reviews and adjusts.
-3. **Wizard** (guided, new project): Interactive 3-level decision tree
-   (11 purposes × 44 architecture options + project traits). User picks at each level.
-   Always presents 3 options per principle with pros and cons.
-
-**When NOT to use**: This is a one-time setup per project. Do NOT re-run for
-every feature — principles are project-wide.
-
-**Prerequisites**: None. This is the first skill — run first for a new project.
-
-**Artifacts**: `specs/constitution.md`
-
-**Routing**: Load this skill when the user says "create constitution" or
-"create project principles". If loaded directly (not via spec-kit-workflow),
-consider loading the workflow first for prerequisite checks.
-
-## Pre-flight
-Load and follow `spec-kit/references/preflight.md` before any action in this skill.
-
-## Execution
+> **Loaded on demand** — the one-screen SKILL.md is the entry point; this file holds only what it leaves out. Read the step you are on.
 
 ### Step 0: Check for existing constitution
 

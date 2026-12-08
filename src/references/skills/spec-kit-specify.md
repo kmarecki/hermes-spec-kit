@@ -17,12 +17,7 @@ Extract actors, actions, data, constraints. Short name = 2–4 word action-noun 
   §2 verdict.
 - `[NEEDS CLARIFICATION: …]` at most 3; more means the scope is too vague — ask first.
 
-## Acceptance criteria (`spec-kit/references/acceptance.md` §1)
-One observable outcome per AC, Given/When/Then, `Verify:` = the LOWEST level that proves it;
-`e2e` and `manual` need a reason in parentheses; ≤ 2 e2e per feature — prefer an integration
-test of the API plus a component test of the UI. Every FR named by ≥ 1 AC (lint warns).
-
-## The size question (always)
+## The size question
 ```
 SCORE spec-kit/references/sizing.md signals → RECOMMENDED = highest tier triggered
 ASK "Size for [feature]?"  1. <RECOMMENDED> (Recommended) — <signals>   2./3. the other tiers, one line each
@@ -40,7 +35,3 @@ Every other open point is taken as the recommended option and recorded in `decis
 `assumption` with `Confirm at: demo` (anything the user can see in the running slice) or
 `final-review` (the rest) — confirmed in bulk at that checkpoint, not one prompt at a time. Never
 ask about process logistics (branch names, commit granularity, which file) — the conventions answer those.
-
-## MCP, then commit
-`mcp_spec_kit_update_artifact(spec.md)` · `mcp_spec_kit_advance_phase(from_phase=1)` (returns the
-phase card) · `mcp_spec_kit_lint_artifacts` → 0 errors · commit per `spec-kit/references/commits.md`.

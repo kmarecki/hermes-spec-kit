@@ -4,9 +4,9 @@
 
 Routing only — never execute a phase here. "bugfix" → the Bugfix section, not specify.
 
-## Bootstrap and phase detection
-`specs/constitution.md` missing → route `spec-kit-constitution`, HALT (once per session; features
-never check it again). Constitution principles are injected into phase skills as guidance, not gates.
+## Bootstrap and phase detection — without the MCP server
+With the server the state is `get_next_actions`; this table is what it computes, for a session
+that has no server. Features never check the constitution again after the bootstrap.
 
 | Artifacts | Phase |
 |-----------|-------|
@@ -18,10 +18,9 @@ never check it again). Constitution principles are injected into phase skills as
 | review-final READY / READY-WITH-FOLLOWUPS, fresh | **must close** |
 | `acceptance_run: after-review` (merge-checklist) | the two rows above swap: all tasks done → **final review due**; review passing, no fresh PASS round → **accept due** (one round); both fresh → **must close** |
 | `review_max_rounds` reached, latest round NOT READY | **owner decision due** — ask: another fix round, defer, or accept the risk (`**Cap-decision**:`) |
-
-Fresh = no commit after the round touches a lane's paths (`lanes`), or any code outside `specs/`
-when the project keeps no lanes.
 | close.md / implementation-summary.md | complete · + open bugs → reopened |
+
+Fresh = no code commit after the round — with `lanes`, as the `lanes` row of `rigor.md` defines it.
 
 Drift: a close doc with ⚠️ / ❌ artifact rows → "run `refresh [feature]`".
 
@@ -62,5 +61,4 @@ dated section. A requirement that went from ✅ to ❌ → ASK before writing.
 | Summarize / Close | close.md, change-record.md, spec/plan/data-model patches (approved), ADRs + index, AGENTS.md patches, bugs.md gap bugs | no |
 | Refresh | spec/plan/data-model/contracts patches (per-item approval) | no |
 
-Unknown phase → ASK. Code outside Implement → refuse, name the phase. "[feature] is done" without
-a close doc → BLOCK "run close [feature]".
+"[feature] is done" without a close doc → BLOCK "run close [feature]".

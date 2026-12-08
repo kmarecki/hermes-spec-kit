@@ -2,11 +2,6 @@
 
 > **Loaded on demand** — the one-screen SKILL.md is the entry point; this file holds only what it leaves out. Read the section you need.
 
-## Context
-Load `spec.md`, `specs/constitution.md` (guidance, not a gate), and the codebase: existing
-layers, DI style, test harnesses, naming. The plan reuses what exists before inventing.
-`plan.md` present and not bugfix mode → BLOCK (No Complete Overwrite → `bugfix` / `reopen`).
-
 ## By tier (`spec-kit/references/sizing.md`)
 - **S**: Summary · Current Design placeholder · the Technical Context lines that matter · External
   Seams · Acceptance Test Strategy · Rounds. No research / data-model / contracts / quickstart
@@ -39,7 +34,3 @@ Per open bug: root cause from the code (not the report alone) → ONE dated roun
 Context / Decision / Consequences / Plan Ref → set `Plan Ref` in `bugs.md`. Never edit earlier
 rounds or `## Current Design` (the close regenerates it); a contradiction with the current
 design → say so in *supersedes* and ASK. Then route `spec-kit-tasks` automatically.
-
-## MCP, then commit
-`mcp_spec_kit_update_artifact(plan.md)` · `mcp_spec_kit_advance_phase(from_phase=2)` ·
-`mcp_spec_kit_lint_artifacts` · commit per `spec-kit/references/commits.md`.

@@ -36,6 +36,9 @@ Design and evidence: `research/lean-profiles-design-2026-12.md`. No skill, artif
   advocate and that objections are not capped, when `**Approved-by**:` is required, the RED-file rule, the seam
   probe at rigor mvp, commit messages (one table, in `commits.md`), evidence file formats. Copies of size,
   security level, implementers and follow-ups in the review round, close and change record became pointers.
+- **Skills are indexes**: review, implement, workflow, summarize, test, tasks and constitution list their steps
+  in one line each and name the section of the full procedure that holds the detail; restated rules moved to
+  their one home (skill text 61 KB → 49 KB). The workflow skill routes from the server's `available_actions`.
 - **One source of truth**: a key is read from one file (lint warns when it is in the other); `regulated` implies
   baseline without a second key; the constitution does not restate rigor or branch settings; a finding is written
   once and cited by id.

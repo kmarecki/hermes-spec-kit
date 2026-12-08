@@ -517,6 +517,24 @@ def test_profile_keys_in_sync():
           ns.get("TRIGGER_KINDS") == ("security", "seam", "ui", "migration") and all(n in rigor for n in ("mvp", "standard", "regulated", "`lean`", "`strict`")))
 
 
+def test_skill_pointers_resolve():
+    """A skill step names the section of its full procedure in brackets — "[Gate]", "[CI RUN]".
+    Every such name must exist in the reference, or the step's detail is in neither file."""
+    print("\n═══ Skill → full-procedure section pointers ═══")
+    markers = {"TEST", "SEAM", "SEC", "DEMO", "X", "P", "ASK", "WAIT"}
+    for name in sorted(ALL_SKILLS - {UMBRELLA_DIR} - SELF_CONTAINED_SKILLS):
+        body = (SKILLS_DIR / f"{name}.md").read_text().split("\n---", 1)[-1]
+        ref = (REFERENCES_DIR / "skills" / f"{name}.md").read_text().lower()
+        missing = []
+        for token in re.findall(r"\[([A-Z§][^\]\[`|]{1,50})\]", body):
+            if token in markers or "#" in token or token.isupper() and " " not in token and token not in ("VERDICT",):
+                continue
+            for part in [t.strip() for t in token.split(",")]:
+                if part.lower() not in ref:
+                    missing.append(part)
+        check(f"{name}: every bracketed section exists in its full procedure", not missing, f"missing: {missing}")
+
+
 def test_claude_edition_parity():
     """Generate the Claude Code edition into a temp dir and compare it with the Hermes sources."""
     import subprocess, tempfile
@@ -582,6 +600,7 @@ def main():
         test_mcp_tool_names_match_server,
         test_hermes_paths_resolve,
         test_profile_keys_in_sync,
+        test_skill_pointers_resolve,
         test_claude_edition_parity,
     ]
 

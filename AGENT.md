@@ -84,8 +84,12 @@ The system has three operational layers plus an optional MCP state layer:
    which documents exist; absent → the close has nothing to patch and never creates them.
    Roles: spec = one feature · epic = what and in what order (time) · design doc = how a
    part works now (space) · ADR = why · AGENTS.md = where things are and what never to do.
-8. **Skills are the delta** — the one-screen SKILL.md (≤ 60 lines) is the procedure; the
-   `references/skills/` file holds only what it leaves out. Never restate one in the other.
+8. **Skills are the delta** — the one-screen SKILL.md (≤ 60 lines) is the ordered list of steps,
+   one line each, naming in brackets the section of `references/skills/<skill>.md` that holds the
+   step's detail (`[Gate]`, `[CI RUN]`); the reference holds only that detail. Never restate one
+   in the other; a rule shared by several skills lives in one shared reference (`rigor.md` for
+   what a process level or key asks, `acceptance.md`, `evidence.md`, `commits.md`, `preflight.md`)
+   and is pointed at. `test_skills.py` checks that every bracketed pointer resolves.
 
 ---
 

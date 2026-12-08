@@ -2,10 +2,6 @@
 
 > **Loaded on demand** — the one-screen SKILL.md is the entry point; this file holds only what it leaves out. Read the section you need.
 
-## Context
-Load plan, spec, data-model, contracts. `tasks.md` present and not bugfix mode → BLOCK (No
-Complete Overwrite). Bugfix mode → load tasks, bugs, the plan's rounds; append only.
-
 ## TDD question
 Decided by the constitution, not asked per feature (`spec-kit/references/rigor.md`): Principle 1
 A / B or rigor regulated → TDD active · Principle 1 C → header `> **TDD**: test-after (Principle 1 C)`.
@@ -37,6 +33,8 @@ FOR each AC with level unit / integration / component / e2e:
   in the phase that delivers it; the test NAME carries the id (AC003_… / 'AC-003 …' / test_ac003_…)
 FOR each command / probe AC: a task that writes the check, tagged [AC-###]
 FOR each seam in the plan's External Seams: [SEAM] on the task that touches it
+compliance: baseline and Security ≠ none: [SEC] on each task implementing or testing a Security &
+  Privacy row / threat mitigation, a negative [TEST] [SEC] per authorization row (compliance.md §4)
 NEVER a task that needs this feature's own PR merged or deployed (acceptance.md §2)
 mcp_spec_kit_lint_artifacts → no "[AC-###] has no [TEST] task" error
 ```
@@ -45,8 +43,3 @@ mcp_spec_kit_lint_artifacts → no "[AC-###] has no [TEST] task" error
 Per open bug: `BF-### [TEST]` reproducing test + `BF-###` fix task, inserted BEFORE
 `## Dependencies & Execution Order`; never delete or renumber; duplicate id → ASK. Then route
 `spec-kit-implement` automatically.
-
-## Ids, MCP, commit
-`mcp_spec_kit_next_id(kind="T"|"BF")` (no MCP: highest + 1) · `mcp_spec_kit_update_artifact(tasks.md)`
-· `mcp_spec_kit_advance_phase(from_phase=3)` · `mcp_spec_kit_lint_artifacts` · commit per
-`spec-kit/references/commits.md`. Report: task count, phases, TDD mode, parallel and bugfix tasks.

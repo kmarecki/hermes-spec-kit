@@ -108,6 +108,12 @@ owner deferred, assumptions nobody confirmed. Paste `facts_md` into `close.md` u
 its two facts: the review round's row says what it is, the epic's `## Follow-ups` row (the tracker
 when there is no epic) says what happens to it — that row cites the Q id, it does not restate it.
 
+## Cold
+After the change record (and on every reopen's close): `mcp_spec_kit_archive_feature(feature)`
+moves every history.md entry, verified / superseded bugs and the earlier review rounds to
+`*-archive.md`; `context.md` marks the folder COLD. Forensics live in the archives, the outcome
+in the patched documents. The archives go into the close commit.
+
 ## Reopen
 Close doc exists → APPEND `## Reopened — <date>` (previous health → new health, changed
 artifacts, new gaps, decisions); the original close is never edited. A requirement that went

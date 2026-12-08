@@ -20,25 +20,25 @@ metadata:
 
 ## Before routing
 - Preflight checks 1 and 4 (`spec-kit/references/preflight.md`). Feature named but `specs/[feature]/` missing → **BLOCK**, list specs. `specs/constitution.md` missing → route `spec-kit-constitution`, stop (once per session).
-- Phase: `mcp_spec_kit_get_next_actions(feature)` / `mcp_spec_kit_list_features()`; no MCP: spec → plan → tasks → `[X]` tasks (implementing) → bugs open (bugfix loop) → all verified → acceptance PASS (ACs) → final review READY → close doc (complete); close doc + open bug = reopened.
+- State and route come from the server: `mcp_spec_kit_get_next_actions(feature)` → `available_actions` and the phase card (`mcp_spec_kit_list_features()` for all). Do not derive the phase yourself when the server answers. No MCP → the table in the full procedure [Bootstrap and phase detection].
 
 ## Routes
-| State | Route |
+| Server answer | Route |
 |---|---|
-| all tasks `[X]`, spec has ACs, no fresh PASS round | **accept** → `spec-kit-test` (accept mode) |
-| no open bug, acceptance PASS (or no ACs), no fresh READY review | **final review** → `spec-kit-review` |
-| `acceptance_run: after-review` — all tasks `[X]`, no fresh passing review | **final review** first; CRITICAL / HIGH → one fix batch → delta round; `review_max_rounds` reached → **ASK** the owner |
-| `acceptance_run: after-review` — review passing, no fresh PASS round | **accept**: ONE round on the final code commit |
-| final review READY / READY-WITH-FOLLOWUPS and acceptance PASS, both fresh | **must close** → `spec-kit-summarize` |
-| close doc with ⚠️/❌ artifact rows | warn "drift — run refresh" |
+| `phase_name` specify / plan / tasks / implement, none of the actions below | that phase's skill: `spec-kit-specify` (markers → `spec-kit-clarify`), `spec-kit-plan`, `spec-kit-tasks`, `spec-kit-implement` |
+| `bugfix` · `verify` | the bugfix loop below · `spec-kit-test` (verify needs an oracle) |
+| `accept` | `spec-kit-test` (accept mode) |
+| `final_review` | `spec-kit-review` |
+| `owner_decision` | **ASK** the owner — the review cap is reached; never route another review first |
+| `advance_to_close`, not blocked | **must close** → `spec-kit-summarize` |
+| `reopen_feature` | the feature is closed → `reopen` below |
 
-Inject constitution principles as guidance (not gates) when routing.
+A close doc with ⚠️ / ❌ artifact rows → warn "drift — run refresh". Inject constitution principles as guidance (not gates) when routing.
 
-## Bugfix loop
-`bugfix [feature]`: closed feature → say "use `reopen`". Every open bug needs a **Plan Ref** (else `spec-kit-plan` first). *Requires Clarification* → `spec-kit-clarify` first. Then **auto-chain** `spec-kit-plan` → `spec-kit-tasks` → `spec-kit-implement`; review only on request. `quickfix [feature]` (explicit opt-in): plan section + task + fix in one commit, documents still written.
-- `accept [feature]` (also automatic after implement when spec.md has ACs): accept round → FAIL → auto-chain `bugfix` → accept again; no prompt between rounds; stop conditions → **ASK** (`spec-kit/references/acceptance.md`). PASS → final review. Never auto-close.
-- Rigor (`spec-kit/references/rigor.md`, on the phase card): size × rigor → process level P1 / P2 / P3 on the phase card: sizes S / M chain specify → plan → tasks into one commit; P1 no accept loop, short final review, pre-implement review only for Security medium / high; P2 lite pre-implement review; P3 full pre-implement review, devil's advocate by a different agent, regulated L a human approver.
-- `reopen [feature]`: needs a close doc; bugfix branch per `specs/git-conventions.md`; the close appends.
+## Loops [Bugfix, Reopen]
+- `bugfix [feature]`: closed → "use `reopen`"; each open bug needs a Plan Ref and no pending clarification; then **auto-chain** `spec-kit-plan` → `spec-kit-tasks` → `spec-kit-implement`. `quickfix [feature]` only on explicit request.
+- `accept [feature]`: rounds per `spec-kit/references/acceptance.md` §6; stop conditions → **ASK**. Never auto-close.
+- `reopen [feature]`: needs a close doc; the close appends.
 
-## Guardrails
-- Code-editing tools only in Implement (incl. bugfix). Spec artifacts only in their phase; summarize/close and refresh patch spec/plan with approval. Unknown phase → **ASK**. Code requested outside Implement → refuse, name the phase. Not done without a close doc.
+## Guardrails [Guardrails]
+- Code-editing tools only in Implement (incl. bugfix); spec artifacts only in their phase. Unknown phase → **ASK**. Code requested outside Implement → refuse, name the phase. Not done without a close doc.

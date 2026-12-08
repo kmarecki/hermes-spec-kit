@@ -7,8 +7,11 @@
 Phase N (Setup → Foundational → stories → Polish; S: the one flat list is one phase)
 ═══ RED ═══   for each [TEST] task: write it (one behaviour per test; real code, not mocks,
               unless unavoidable; behaviour, not implementation) → run it → it FAILS because
-              the feature is missing (not a typo). tee → evidence/<phase>-red.txt (when the process level asks for it)
-              then mcp_spec_kit_acceptance_freeze(feature)   # SHA of every [AC-###] test file
+              the feature is missing (not a typo). tee → evidence/<phase>-red.txt when the
+              RED evidence row of rigor.md asks for it at this level (a [TEST] [SEC] always:
+              compliance.md §6). Test-after (tasks.md header): no RED — code, then the tests,
+              freeze after GREEN.
+              then mcp_spec_kit_acceptance_freeze(feature)   # the guard test_freeze selects (acceptance.md §4)
 ═══ SEAMS ═══ for each [SEAM] task: read-only probe of the real system/data FIRST
               → evidence/<TASK>-probe-<seam>.txt (command + result); the fixture has the SAME
               shape (columns, rows per key, types) and NAMES its probe file — "_probe":
@@ -16,10 +19,12 @@ Phase N (Setup → Foundational → stories → Polish; S: the one flat list is 
               or "(probe:evidence/…)" on the task line. A hand-built fixture without a probe is
               how a fix passes green and fails in production. Fixtures hold no personal,
               production or licensed data: reduce the probe's rows to invented values of the
-              same shape. All sizes.
+              same shape. Required, or at rigor mvp recommended: rigor.md.
 ═══ DEMO ═══  a [DEMO] task (demo_checkpoint) closes the first phase: run the app, walk the slice
-              with the user, read out the decisions.md assumptions marked "Confirm at: demo" and
-              record their answers in one exchange. The first walk of the running app finds what
+              (run_local) with the user, read out the decisions.md assumptions marked "Confirm
+              at: demo" and take their answers in ONE exchange → patch each to "confirmed <date>
+              — user: "<words>"" (or add a "reversed" row and name the task it changes). No user
+              → leave them and say so; the task stays unticked. The first walk of the running app finds what
               green tests do not; later phases build on a confirmed slice.
               demo_walk: e2e (merge-checklist) → the walk is a machine's: write an e2e spec that
               drives the slice through the real UI the way the user story reads (no mocked
@@ -35,8 +40,10 @@ Phase N (Setup → Foundational → stories → Polish; S: the one flat list is 
               (mcp_spec_kit_append_history: "Phase 4 — <name>", agent = Implemented-by, evidence files)
               history OFF: "**Implemented-by**: <agent>" in the tasks.md header (each phase adds its agent),
               evidence files named in the commit body
-              · mcp_spec_kit_history_guard + mcp_spec_kit_lint_artifacts
-              · ONE commit "feat: [feature] Phase N - [name]"
+              (add yourself when another agent started the feature — "claude, hermes")
+              · mcp_spec_kit_history_guard + mcp_spec_kit_lint_artifacts and the commit, as
+              often as the Commits row of rigor.md says for this level (P1: once, one commit);
+              messages and the agent trailer: commits.md
 ```
 - A frozen `[AC-###]` test that "needs" editing to go green means the code or the spec is wrong:
   STOP and ASK; a refreeze needs the user's ruling (`acceptance_freeze refreeze=true reason=…`).
@@ -57,13 +64,13 @@ by the delta round (fix commit, Verified by). The findings of one round are fixe
 2. GREEN — minimal fix; run → passes; evidence/BF-###-green.txt (all sizes — it is the claim);
            probe per seam touched → evidence/BF-###-probe-<seam>.txt
 3. CLAIM — bugs.md Status: claimed + Evidence: … (never verified)
-4. HISTORY entry (phase "BF-###") → guard → COMMIT "fix: [feature] BF-### - description"
+4. HISTORY entry when on (phase "BF-###") → guard → COMMIT (commits.md)
 ```
 New bug found mid-fix → log it (`mcp_spec_kit_next_id(kind="BUG")`, inserted before the
 Summary separator), do not fix inline; say "BUG-NNN logged — address via 'bugfix' after this
 round". Trivial test-only fixes (missing assertion, wrong fixture) may be fixed inline.
-**Quickfix** (`quickfix [feature]`, explicit opt-in): plan section + task + fix in ONE commit
-`fix: [feature] BF-### - description (plan+tasks+fix)`; the documents still exist; tests still written.
+**Quickfix** (`quickfix [feature]`, explicit opt-in): plan section + task + fix in ONE commit;
+the documents still exist; tests still written.
 
 ## After the last phase — the tail
 Runs before the feature is handed to a reviewer, so the review and CI see what the merge will see.
@@ -82,17 +89,12 @@ A commit stales a review or acceptance round only when it touches a lane's paths
 code outside `specs/`); specs and docs never do; code that no lane claims stales every lane, so
 give shared libraries and build files a lane. A glob without a slash matches at any depth. The phase card names the stale lanes.
 
-- `acceptance_run: after-review` → route the final review; the acceptance round runs once, after
-  the review and its fix batch, on the final code commit.
-- Else, spec has ACs → route `accept [feature]` (`spec-kit-test`): the full fast suites + this
-  feature's e2e specs, failures → bugs → bugfix chain → accept again. Build verification first.
+- Routing after the tail follows `acceptance_run` (`spec-kit/references/acceptance.md` §6); at P1
+  the accept is one recorded run, no loop — failures → bugs, the user decides.
 - Legacy spec without ACs → full suite → `evidence/regression-<date>.txt` + `ci:<run-id>` when a
   pipeline exists (no pipeline → "unverified claim"); failures → classify NEW vs PRE-EXISTING,
-  one umbrella `BF-REGRESSION-001` task, fix, re-run, commit `fix: [feature] BF-REGRESSION-001 - fix regressions`.
-- `mcp_spec_kit_advance_phase(from_phase=4)`.
-- No PR here — one PR, after the close (commits.md).
+  one umbrella `BF-REGRESSION-001` task, fix, re-run, commit (commits.md).
 
 ## Guardrail
 Code-editing tools (`write_file`, `patch`, `terminal` for builds) are allowed ONLY here
-(including bugfix implementation). A bug mentioned by the user is logged (`spec-kit-test`)
-before it is fixed — never fixed directly.
+(including bugfix implementation); the phase table is `spec-kit-workflow`'s.
