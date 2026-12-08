@@ -45,7 +45,7 @@ from speckit.core import (
     _PATH_TOKEN_RE, _ROUND_RE, _feature_dir, _git, _json, _not_found,
     _now,
 )
-from speckit.freeze import _changed_since_red, _digest, _freeze, _frozen_changed, _frozen_drift
+from speckit.freeze import _changed_since_red, _digest, _freeze, _frozen_changed, _frozen_drift, _never_failed, _red_outcomes
 from speckit.lint import run_lint
 from speckit.project import project_report
 from speckit.review import _acceptance_problem, _close_doc_problems, _facts, _facts_md, _final_review_problem, _gate_problems
@@ -229,6 +229,8 @@ def advance_phase(feature: str, from_phase: int, artifacts_created: list[str] = 
         return _json({"error": f"artifacts_created not on disk: {missing} — write the file before syncing"})
     to_phase = from_phase + 1
     ok, reason = _validate_phase(state, to_phase)
+    if ok and to_phase == 6 and (lint_errors := _regulated_lint_errors(feature, state)):
+        ok, reason = False, "Prerequisite not met: " + lint_errors[0]
     if not ok:
         return _json({"error": reason})
     # Re-derive: the written artifacts may already move the feature forward.
@@ -288,7 +290,7 @@ def close_feature(feature: str) -> str:
     if not any((fd / c).exists() for c in CLOSE_DOCS):
         return _json({"error": f"Feature '{feature}' has no close.md / implementation-summary.md — write it first (phase {state['current_phase']})"})
     gate, unverified = _gate_problems(fd)
-    problems = _close_doc_problems(fd) + gate
+    problems = _close_doc_problems(fd) + gate + _regulated_lint_errors(feature, state)
     facts = state["facts"] or _facts(fd, [], [])
     if problems:
         return _json({"error": "Cannot close: " + "; ".join(problems), "facts": facts})
@@ -406,8 +408,31 @@ def lint_artifacts(feature: str) -> str:
     return _json({"success": errors == 0, "errors": errors, "warnings": len(findings) - errors, "findings": findings})
 
 
+def _result_files(spec):
+    """The existing files a comma-separated list of paths and globs names (relative to the project root)."""
+    files = []
+    for pattern in [r.strip() for r in spec.split(",") if r.strip()]:
+        if Path(pattern).is_absolute():
+            matches = [Path(pattern)]
+        else:
+            matches = sorted(Path(".").glob(pattern)) if any(ch in pattern for ch in "*?[") else [Path(pattern)]
+        files.extend(m for m in matches if m.is_file())
+    return files
+
+
+def _regulated_lint_errors(feature, state):
+    """Rigor regulated closes on a clean lint: its error findings as one gate problem ([] otherwise)."""
+    if state["rigor"]["level"] != "regulated":
+        return []
+    errs = [f for f in run_lint(feature, state) if f["severity"] == "error"]
+    if not errs:
+        return []
+    shown = "; ".join(f"{f['file']}: {f['msg'][:140]}" for f in errs[:3])
+    return [f"lint_artifacts reports {len(errs)} error(s) — rigor regulated closes on a clean lint: {shown}" + (" …" if len(errs) > 3 else "")]
+
+
 @tool(name="acceptance_freeze")
-def acceptance_freeze(feature: str, refreeze: bool = False, reason: str = "") -> str:
+def acceptance_freeze(feature: str, refreeze: bool = False, reason: str = "", red_results: str = "") -> str:
     """Record SHA-256 checksums of the acceptance-test files — the files named on tasks.md
     lines that carry [TEST] and [AC-###] — in specs/<feature>/evidence/acceptance-freeze.json.
     Call after each implement phase's RED run. Additive: files already frozen keep their
@@ -418,6 +443,11 @@ def acceptance_freeze(feature: str, refreeze: bool = False, reason: str = "") ->
         feature: Feature ID
         refreeze: Re-hash changed frozen files (only with the user's approval)
         reason: Why the frozen tests changed (required with refreeze)
+        red_results: Comma-separated result files or globs (JUnit XML / TRX) of the FAILING run —
+            the acceptance tests run without the implementation: before it is written, or with
+            it reverted (`git stash` the implementation files, run, `git stash pop`). Recorded per
+            AC; a test that passes there cannot fail and blocks the close. This is the proof a
+            test-after phase, a refactor or a bugfix can give without writing the test first.
     """
     state = _derive(feature)
     if state is None:
@@ -448,6 +478,19 @@ def acceptance_freeze(feature: str, refreeze: bool = False, reason: str = "") ->
         else:
             fr["files"].pop(p, None)
     _, head = _git("rev-parse", "--short", "HEAD")
+    red_now = {}
+    if red_results.strip():
+        files = _result_files(red_results)
+        if not files:
+            return _json({"error": f"red_results names no existing file: {red_results}"})
+        red_now = _red_outcomes(fd, _parse_results(files))
+        if not red_now:
+            return _json({"error": "red_results holds no test whose name carries an AC id of this feature ('AC-003 …', 'test_ac003_…') in the files its [TEST] [AC-###] tasks name",
+                          "result_files": [str(f) for f in files]})
+        red = fr.setdefault("red", {})
+        for ac, o in red_now.items():
+            if not (red.get(ac) or {}).get("failed"):   # a recorded failure stands; a later run does not erase it
+                red[ac] = {**o, "at": _now(), "commit": head.strip() or None}
     fr["history"].append({"at": _now(), "commit": head.strip() or None, "added": added,
                           "refrozen": changed if refreeze else [], "reason": reason.strip() or None})
     out = fd / FREEZE_FILE
@@ -455,6 +498,7 @@ def acceptance_freeze(feature: str, refreeze: bool = False, reason: str = "") ->
     out.write_text(json.dumps(fr, indent=2) + "\n")
     return _json({"success": True, "mode": mode, "frozen": len(fr["files"]), "added": added,
                   "refrozen": changed if refreeze else [], "file": str(out),
+                  **({"red": red_now, "never_failed": _never_failed(fd)} if red_now else {}),
                   **({"changed_since_red": [] if refreeze else changed,
                       "note": "test_freeze: diff — changes are not refused; the final review reads the AC tests' diff since RED"} if mode == "diff" else {})})
 
@@ -487,10 +531,7 @@ def acceptance_status(feature: str, results: str = "", round: int = 0, flaky: st
     acs = _parse_acs(fd)
     if not acs:
         return _json({"error": "spec.md defines no '**AC-###**' acceptance criteria"})
-    files = []
-    for pattern in [r.strip() for r in results.split(",") if r.strip()]:
-        matches = sorted(Path(".").glob(pattern)) if any(ch in pattern for ch in "*?[") else [Path(pattern)]
-        files.extend(m for m in matches if m.is_file())
+    files = _result_files(results)
     cases = _parse_results(files)
     stems = _test_file_stems(fd)
     by_ac, foreign = {}, 0
@@ -531,14 +572,17 @@ def acceptance_status(feature: str, results: str = "", round: int = 0, flaky: st
     marks = [f.strip() for f in flaky.split("|") if f.strip()]
     flaky_hits = [n for n in failing if any(m in n for m in marks)]
     regressions = [n for n in failing if n not in flaky_hits]
-    blocking = counts["fail"] + counts["missing"] + len(regressions)
+    after_review = state["keys"]["acceptance_run"] == "after-review"
+    # after-review: the review has run — a deferred criterion would be verified by nobody (acceptance.md §7)
+    blocking = counts["fail"] + counts["missing"] + len(regressions) + (counts["deferred"] if after_review else 0)
     result = "STOPPED" if changed else "PASS" if blocking == 0 else "FAIL"
     _, head = _git("rev-parse", "--short", "HEAD")
     return _json({"success": True, "result": result, "commit": head.strip() or None, "counts": counts,
                   "matrix": matrix, "regressions": regressions[:30], "regression_count": len(regressions),
                   "flaky": flaky_hits[:30], "foreign_ac_matches": foreign, "scoped_to": sorted(stems),
                   "frozen_changed": changed, "changed_since_red": _changed_since_red(fd), "result_files": [str(f) for f in files], "test_cases": len(cases),
-                  "note": "PASS = no automated AC failing or missing and no regression; deferred e2e and manual ACs go to the final review"
+                  "note": ("PASS = no automated AC failing or missing and no regression; " + ("acceptance_run: after-review — deferred e2e and manual ACs are settled in THIS round: run them, quote the user's confirmation in the row; the gate refuses a round that leaves one open"
+                           if state["keys"]["acceptance_run"] == "after-review" else "deferred e2e and manual ACs go to the final review"))
                           + ("; flaky tests need the isolation evidence and the owner's ruling in the round (**Flaky**:)" if flaky_hits else "")})
 
 

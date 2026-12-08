@@ -27,13 +27,13 @@ metadata:
 1. **Mode** [Step 1]: project files found → brownfield (detected summary and proposals for the user to correct); none → **ASK**: free-text or wizard.
 2. Greenfield only [Step 2a / 2b]: free-text inference table, or the wizard's levels — purpose, traits, architecture, technology; **WAIT** for "all good" or corrections.
 3. Pre-fill the 12 principles [Step 2c]: purpose matrix → rigor → traits; the stricter wins.
-4. **Each principle is the user's choice** [Step 3]: 3 options with pros and cons, the ⭐ default marked; **WAIT**. Rigor mvp asks 4 and lists the other 8 as defaults.
+4. **Principles — ONE table, ONE confirmation** [Step 3]: options from the principles reference [Step 2d]; the recommended option per row, rows the rigor fixes marked and not asked, no database → Principle 10 skipped [Step 4]; **WAIT** once — the user edits any rows; rationale optional, inline.
 5. Write `specs/constitution.md` from `spec-kit/templates/constitution-template.md` [Step 5]; version per [Step 6].
 6. **Delivery — asked once** [Step 6.5]: pipeline, branches, deployment, how the running product is tested end to end — by purpose, so a game, a library or a firmware image is not given a web shape; brownfield asks only what the repository does not show.
 7. **Project documents** [Step 7]: `rigor:`, the profile's keys shown as ONE table and confirmed, the demo walk, the doc scale (small / platform), a light epic offered to an mvp, AGENTS.md.
 
 ## Done when
-- [ ] Every principle chosen by the user (never silently); skipped ones listed with a reason.
+- [ ] Every principle confirmed by the user in the table, fixed by the rigor, or listed as a default — never silently; skipped ones listed with a reason.
 - [ ] `mcp_spec_kit_project_status` shows nothing unanswered: `delivery.unanswered` and `profile.unset` empty, or each left open by the user's word.
 - [ ] MCP (optional): `mcp_spec_kit_project_set_constitution(status="present")`. Commit directly (`spec-kit/references/commits.md`).
 

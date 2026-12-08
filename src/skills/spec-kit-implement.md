@@ -23,7 +23,7 @@ metadata:
 - MCP: `mcp_spec_kit_get_next_actions` — read the phase card (process level, keys, history on / off) now and after every compaction.
 
 ## Per phase [The phase cycle]
-1. **RED** — the phase's `[TEST]` tasks, each failing for the right reason; then `mcp_spec_kit_acceptance_freeze(feature)`. Test-after or TDD bypassed → no RED (tasks.md header).
+1. **RED** — the phase's `[TEST]` tasks, each failing for the right reason; then `mcp_spec_kit_acceptance_freeze(feature)`. Test-after or TDD bypassed → no RED (tasks.md header); a failing run is still provable by revert, and `test_author` may hand the tests to another agent.
 2. **`[SEAM]`** — read-only probe of the real system before the fixture; the fixture names its probe.
 3. **GREEN** — simplest code; this phase's tests; the build.
 4. Mark the phase's tasks `[X]`; fixed bugs → `claimed` + `Evidence:` (never `verified`).
@@ -35,11 +35,11 @@ metadata:
 
 ## After all phases [the tail]
 6. **Tail**: sync with the base (`sync_before_review`), `regen`, the changed lanes' checks and the format check.
-7. Route: `acceptance_run: after-review` → the **final review**; else spec has ACs → `accept [feature]`; no ACs → the full regression.
-8. Build verification. MCP: `mcp_spec_kit_advance_phase(from_phase=4)`.
+7. MCP: `mcp_spec_kit_advance_phase(from_phase=4)` — the tail has already built and tested.
+8. Route: `acceptance_run: after-review` → the **final review**; else spec has ACs → `accept [feature]`; no ACs → the full regression. The review needs a PR → open the DRAFT now (`spec-kit/references/commits.md`).
 
 ## Done when
 - [ ] Every phase committed with the evidence files its process level asks for and its implementer recorded; AC tests frozen after RED; every `[SEAM]` has its probe; fixed bugs `claimed`, none `verified` here; all tasks `[X]`; the tail is green.
 
 ## Next
-The route of step 7, then `spec-kit-test` for user-found bugs and the **final review** (`spec-kit-review`). **No PR yet** — one PR, after the close.
+The route of step 8, then `spec-kit-test` for user-found bugs and the **final review** (`spec-kit-review`). One PR; when it opens: `spec-kit/references/commits.md`.

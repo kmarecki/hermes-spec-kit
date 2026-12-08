@@ -291,11 +291,96 @@ def test_tool_guard():
         Path("specs/g").mkdir(); Path("specs/g/spec.md").mkdir()
         d = json.loads(server.get_feature_state("g"))
         check("a crash inside a tool is reported with a hint", "error" in d and "hint" in d, str(d))
+    junit = lambda o: f'<testsuites><testsuite name="a_test"><testcase classname="a_test" name="test_ac001">{o}</testcase></testsuite></testsuites>'
+    with project({"specs/merge-checklist.md": "test_freeze: diff\n", "specs/f/spec.md": "# S\n**Size**: M\n- **AC-001** (FR-001) x — Verify: unit\n", "specs/f/plan.md": "# P\n",
+                  "specs/f/tasks.md": "- [x] T001 [TEST] [AC-001] t — tests/a_test.py\n", "tests/a_test.py": "def test_ac001(): assert 1\n", "red.xml": junit("")}):
+        d = json.loads(server.acceptance_freeze("f", red_results="red.xml"))
+        check("acceptance_freeze red_results: a test passing without the implementation is named", d.get("never_failed") == ["AC-001"], str(d))
+        d = json.loads(server.advance_phase("f", 5))
+        check("…and the close is refused for it", "cannot fail" in d.get("error", ""), str(d)[:300])
+        Path("red.xml").write_text(junit("<failure/>"))
+        d = json.loads(server.acceptance_freeze("f", red_results="red.xml"))
+        check("a failing run is the proof; it is recorded per AC", d.get("never_failed") == [] and d["red"]["AC-001"]["failed"] == 1, str(d))
+        d = json.loads(server.acceptance_freeze("f", red_results="nothing.xml"))
+        check("red_results naming no file is an error", "error" in d)
+
+def test_test_integrity():
+    print("\n═══ test integrity: skips, removed tests, the failing run, the freeze, who wrote the tests ═══")
+    from speckit import state
+    diff = ("diff --git a/t/a.test.ts b/t/a.test.ts\n--- a/t/a.test.ts\n+++ b/t/a.test.ts\n@@ -1,3 +1,2 @@\n"
+            "-it('AC-001 saves', () => {\n-test('other', () => {\n+it.skip('AC-001 saves', () => {\n+  @pytest.mark.skip\n")
+    hits = scan._scan_added_lines(diff)
+    check("an added skip marker is reported", sum(h["check"] == "skipped-test" for h in hits) == 2, str(hits))
+    removed = scan._removed_tests(diff)
+    check("more tests removed than added in a file is reported", removed and removed[0]["file"] == "t/a.test.ts" and "1" in removed[0]["msg"], str(removed))
+    check("test paths are recognised", all(scan._is_test_path(p) for p in ("tests/a.py", "src/a.test.ts", "api/FooTests.cs", "pkg/foo_test.go", "cypress/e2e/a.cy.ts"))
+          and not any(scan._is_test_path(p) for p in ("src/app.py", "src/contest.py", "latest/x.ts")))
+
+    spec = "# S\n**Size**: M\n- **AC-001** (FR-001) x — Verify: unit\n"
+    tasks = "# T\n- [x] T001 [TEST] [AC-001] t — tests/a_test.py\n- [x] T002 impl — src/a.py\n"
+    base = {"specs/git-conventions.md": "rigor: standard\n", "specs/f/spec.md": spec, "specs/f/tasks.md": tasks, "tests/a_test.py": "def test_ac001(): assert 1\n"}
+    def findings(files):
+        with project(files):
+            return [(f["severity"], f["msg"]) for f in lint.run_lint("f", state._derive("f"))]
+    f = findings({**base, "specs/f/evidence/phase-1-red.txt": "collected 3 items\n3 passed, 0 failed in 0.1s\n"})
+    check("a RED file that shows no failing test is an error", any(s == "error" and "no failing test" in m for s, m in f), str(f))
+    f = findings({**base, "specs/f/evidence/phase-1-red.txt": "FAILED tests/a_test.py::test_ac001 - AssertionError\n1 failed in 0.1s\n"})
+    check("a RED file with a failure is accepted", not any("no failing test" in m or "no *-red*" in m for _, m in f), str(f))
+    f = findings({**base, "specs/f/tasks.md": "> **TDD**: test-after\n- [x] T001 [TEST] [SEC] t — tests/a_test.py\n"})
+    check("[TEST] [SEC] needs its failing run under test-after too", any("[SEC]" in m and "red" in m.lower() for _, m in f), str(f))
+
+    junit = lambda outcome: f'<testsuites><testsuite name="a_test"><testcase classname="a_test" name="test_ac001">{outcome}</testcase></testsuite></testsuites>'
+    with project({**base, "r.xml": junit("")}):
+        fd = Path("specs/f")
+        red = freeze._red_outcomes(fd, artifacts._parse_results([Path("r.xml")]))
+        check("failing-run results: a test that passes without the implementation is caught", red == {"AC-001": {"failed": 0, "passed": 1}}, str(red))
+        Path("r.xml").write_text(junit("<failure/>"))
+        check("…and one that fails is the proof", freeze._red_outcomes(fd, artifacts._parse_results([Path("r.xml")])) == {"AC-001": {"failed": 1, "passed": 0}})
+    f = findings({**base, "specs/f/evidence/acceptance-freeze.json": '{"files": {}, "history": [], "red": {"AC-001": {"failed": 0, "passed": 1}}}'})
+    check("lint: an AC whose test never failed is an error", any(s == "error" and "AC-001" in m and "cannot fail" in m for s, m in f), str(f))
+
+    rnd = "# R\n\n## Round 1 — d — review:codex · model: m\n\n**Verdict**: READY\n**Reviewed-commit**: abc1234\n"
+    acc = "# A\n\n## Round 1 — d\n\n**Result**: PASS\n**Commit**: abc1234\n\n| AC | FRs | Level | Outcome | Test | Evidence |\n|---|---|---|---|---|---|\n"
+    with project({**base, "specs/merge-checklist.md": "test_freeze: diff\n", "specs/f/review-final.md": rnd, "specs/f/acceptance.md": acc}):
+        probs, _ = review._gate_problems(Path("specs/f"))
+        check("AC tests done and never frozen blocks the close", any("acceptance_freeze" in p for p in probs), str(probs))
+        Path("specs/merge-checklist.md").write_text("test_freeze: off\n")
+        check("test_freeze: off keeps no guard", not any("acceptance_freeze" in p for p in review._gate_problems(Path("specs/f"))[0]))
+        Path("specs/f/evidence").mkdir(); Path("specs/f/evidence/acceptance-freeze.json").write_text("[1]")
+        Path("specs/merge-checklist.md").write_text("test_freeze: diff\n")
+        check("a damaged freeze file is no freeze", freeze._freeze(Path("specs/f")) is None and any("acceptance_freeze" in p for p in review._gate_problems(Path("specs/f"))[0]))
+    with project({"specs/git-conventions.md": "rigor: mvp\n", "specs/merge-checklist.md": "test_freeze: off\n", "specs/f/spec.md": spec.replace("M", "S"), "specs/f/tasks.md": tasks, "specs/f/review-final.md": rnd}):
+        probs, _ = review._gate_problems(Path("specs/f"))
+        check("the lightest level still needs one recorded acceptance round", any("acceptance.md" in p for p in probs), str(probs))
+    rows = "| AC-001 | FR-001 | e2e | ⏸ deferred | — | — |\n| AC-002 | FR-001 | manual | 👤 manual | — | — |\n| AC-003 | FR-001 | manual | 👤 manual | — | user: \"saw it work\" |\n"
+    with project({**base, "specs/merge-checklist.md": "test_freeze: off\nacceptance_run: after-review\n", "specs/f/acceptance.md": acc + rows}):
+        p = review._acceptance_problem(Path("specs/f"), fresh=False)
+        check("after-review: a deferred or unconfirmed manual criterion keeps the round from passing", p and "AC-001" in p and "AC-002" in p and "AC-003" not in p, str(p))
+        Path("specs/merge-checklist.md").write_text("test_freeze: off\n")
+        check("before-review: the final review settles them, as before", review._acceptance_problem(Path("specs/f"), fresh=False) is None)
+
+    closed = {**base, "specs/f/plan.md": "# P\n", "specs/merge-checklist.md": "test_freeze: off\n", "specs/f/tasks.md": tasks + "- [ ] T003 left\n", "specs/f/review-final.md": rnd, "specs/f/acceptance.md": acc}
+    with project({**closed, "specs/f/close.md": "# Close\n\n## Facts\n\n## Architecture Decisions\nnone\n"}):
+        s = state._derive("f")
+        check("a close document does not close a feature whose gate is shut", s["status"] == "close-blocked" and s["current_phase"] == 5 and s["close_blocked"], str(s["status"]))
+    with project({**closed, "specs/f/close.md": "# Close\n\n## Architecture Decisions\nnone\n"}):
+        check("a feature closed before the rule (no Facts block) stays closed", state._derive("f")["status"] == "closed")
+
+    ta = {**base, "specs/merge-checklist.md": "test_author: other-agent\n"}
+    f = findings(ta)
+    check("test_author set: tasks.md must say who wrote the tests", any("Tests-by" in m for _, m in f), str(f))
+    f = findings({**ta, "specs/f/tasks.md": "**Implemented-by**: claude\n**Tests-by**: claude\n" + tasks})
+    check("test_author: other-agent — the implementer's own tests are refused", any("Tests-by" in m and "implement" in m for _, m in f), str(f))
+    f = findings({**ta, "specs/f/tasks.md": "**Implemented-by**: claude\n**Tests-by**: codex\n" + tasks})
+    check("…another agent's are accepted", not any("Tests-by" in m for _, m in f), str(f))
+    f = findings(base)
+    check("without the key nobody is asked", not any("Tests-by" in m for _, m in f))
+
 
 def main():
     print("═" * 55 + "\n  spec-kit — unit tests of the speckit package\n" + "═" * 55)
     for t in (test_package_shape, test_globs, test_settings_parser, test_freeze_digest, test_artifact_parsers, test_review_rounds, test_epic_files,
-              test_fail_closed_parsing, test_rigor_cannot_be_lowered_silently, test_close_gate, test_scan_and_staleness, test_regulated_lint, test_tool_guard):
+              test_fail_closed_parsing, test_rigor_cannot_be_lowered_silently, test_close_gate, test_scan_and_staleness, test_regulated_lint, test_tool_guard, test_test_integrity):
         try:
             t()
         except Exception as e:                                   # a crash is a failure, with its trace

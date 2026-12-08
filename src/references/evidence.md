@@ -25,7 +25,7 @@ on line 1, before those two.
 | File | When |
 |------|------|
 | `<TASK>-probe-<seam>.txt` — read-only probe before a `[SEAM]` fixture; the fixture names this file (lint) and holds no personal, production or licensed data | every `[SEAM]` task |
-| `<phase>-red.txt` — the phase's `[TEST]` tasks failing for the right reason | P3: every phase · P2: a phase with an `[AC-###]` test or a `[SEAM]` · P1 / test-after: none (`rigor.md`) |
+| `<phase>-red.txt` — the phase's `[TEST]` tasks failing for the right reason: run before the implementation, or with it reverted (implement procedure, "The failing run"); lint reads it — no failing test in it is an error | P3: every phase · P2: a phase with an `[AC-###]` test or a `[SEAM]` · P1 / test-after: none (`rigor.md`) |
 | `<phase>-green.txt` — the phase's tests passing | every implement phase |
 | `<TASK>-characterisation.txt` — legacy code pinned before change | when it applies |
 | `acceptance-r<N>.txt` (+ `-AC-###.txt` per command/probe AC) | every acceptance round |
@@ -35,7 +35,7 @@ on line 1, before those two.
 | `BF-###-green.txt` (+ `BF-###-probe-<seam>.txt`) — the fix's reproducing test passing | every bugfix task |
 | `<TASK>-demo-e2e.txt` — the e2e walk of the slice | `demo_walk: e2e` |
 | `regression-<date>.txt` — the full suite | a spec without ACs |
-| `final-ci.txt` — run id, source commit, result per job | `review_run: ci \| pr` (regulated: required) |
+| `final-ci.txt` — run id, source commit, result per job | when the project has a pipeline (`review_run` is `ci` or `pr`) — rigor regulated: lint error when missing |
 | screenshots | `evidence_images: commit` (regulated: only what a manual AC cites) · `external`: linked, not committed |
 
 The history entry's `Evidence:` field (history on) or the commit body (history off) names these files. `lint_artifacts` warns about a done `[TEST]`
@@ -43,7 +43,7 @@ task without a RED file (P3; P2 for `[AC-###]` tests) and a done `[SEAM]` withou
 
 ## Acceptance criteria are always documented
 
-Every feature ends with an acceptance round (`acceptance.md`, P1: one run) listing every AC with
+Every feature ends with an acceptance round (`acceptance.md`, at every process level; P1: one round, no loop) listing every AC with
 its outcome; `manual` only where no tool can judge, with the user's quoted confirmation — an
 unconfirmed manual AC is 👤 pending, never ✅.
 

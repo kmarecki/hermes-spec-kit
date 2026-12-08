@@ -18,11 +18,11 @@ metadata:
 **Full procedure**: `spec-kit/references/skills/spec-kit-test.md` · status rules `spec-kit/references/evidence.md`.
 
 ## Before writing
-- `spec-kit/references/preflight.md`. **ERROR** if `spec.md` is missing. `bugs.md` missing → `spec-kit/templates/bugs-template.md`; exists → summary, **ASK**: add, bugfix, or verify?
+- `spec-kit/references/preflight.md`. **ERROR** if `spec.md` is missing. `bugs.md` missing → `spec-kit/templates/bugs-template.md`; Mode from the request [Mode]: a reported bug → log it · "accept" → accept mode · "verify" → verify; **ASK** only when the request does not say.
 
 ## Log a bug [Bug entry]
 1. Id `mcp_spec_kit_next_id(kind="BUG")`. Entry in the form of `spec-kit/templates/bugs-template.md`, **Status: open**.
-2. Append it at the end of `## Bug Log`. Confirm each: "Logged BUG-NNN — correct?"
+2. Append every reported bug at the end of `## Bug Log`, then show them once ("Logged BUG-NNN, BUG-NNN …") — no per-bug confirmation; the user corrects what is wrong.
 3. 0 open → suggest `final review [feature]`; > 0 → `bugfix [feature]`. **Never fix directly.**
 
 ## Accept mode — one round (`spec-kit/references/acceptance.md` §5–6 is the procedure)
@@ -34,7 +34,7 @@ metadata:
 6. Commit: acceptance.md, evidence, bugs.md (`spec-kit/references/commits.md`).
 
 ## Verify a bug
-Only with an oracle: the user's quoted words, a green `ci:<id>` on that commit, or `review:<other-agent>`. Else refuse: "claimed, not verified." Set `Status: verified` + `Verified-by:`.
+Only with an oracle — which ones verify: `spec-kit/references/evidence.md` [Verify]. Else refuse: "claimed, not verified." Set `Status: verified` + `Verified-by:`.
 
 ## Done when
-- [ ] Bugs confirmed with the user (loop-logged bugs carry their round); ids ascending (`mcp_spec_kit_lint_artifacts` → 0 errors). history.md entry when history is on, then commit (`spec-kit/references/preflight.md` procedure): `spec(phase-5): [feature] bug log`.
+- [ ] Logged bugs shown to the user once (loop-logged bugs carry their round); ids ascending (`mcp_spec_kit_lint_artifacts` → 0 errors). history.md entry when history is on, then commit (`spec-kit/references/preflight.md` procedure): `spec(phase-5): [feature] bug log`.

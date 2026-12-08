@@ -8,7 +8,7 @@ from .core import (
     _HISTORY_RE, _ROUND_RE, _feature_dir, _now,
 )
 from .epics import _epic_defaults
-from .review import _acceptance_round, _facts, _final_review, _gate_problems, _health
+from .review import _acceptance_round, _facts, _closed_before_gate, _final_review, _gate_problems, _health
 from .settings import _conventions, _keys, _keys_segment, _parse_size, _pre_review, _process, _review_run, _rigor
 
 
@@ -48,6 +48,7 @@ def _derive(feature):
     open_bugs = [b for b in bugs if b["status"] in ("open", "in-progress")]
     claimed = [b for b in bugs if b["status"] == "claimed"]
     closed_on_disk = any(c in present for c in CLOSE_DOCS)
+    blocked = []
     size = _parse_size(fd)
 
     if not {"spec.md"} <= present:
@@ -59,6 +60,8 @@ def _derive(feature):
     elif closed_on_disk:
         if open_bugs:
             phase, status = 5, "reopened"
+        elif not _closed_before_gate(fd) and (blocked := _gate_problems(fd, fresh=False)[0]):
+            phase, status = 5, "close-blocked"   # the close document is there, the gate is not open
         else:
             phase, status = 6, "closed"
     elif tasks and all(t["done"] for t in tasks) or "bugs.md" in present:
@@ -71,6 +74,7 @@ def _derive(feature):
         "current_phase": phase,
         "phase_name": PHASES[phase]["name"],
         "status": status,
+        "close_blocked": blocked,
         "artifacts": {a: ("present" if a in present else "absent") for a in TRACKED_ARTIFACTS},
         "contracts": contracts,
         "size": size or "M",

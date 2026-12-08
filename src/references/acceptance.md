@@ -111,7 +111,8 @@ product from outside: a browser, a device, the game in play mode, the CLI in a s
 4. `acceptance_status(feature, results="<the *_results globs>", round=N)` → the matrix:
    `pass` · `fail` · `missing` (automated, no result) · `deferred` (e2e not run) · `manual`,
    plus `regressions` (failing tests that carry no AC id) and `frozen_changed`.
-   Result: `STOPPED` if a frozen test changed, `PASS` if nothing fails, is missing or regressed, else `FAIL`.
+   Result: `STOPPED` if a frozen test changed, `PASS` if nothing fails, is missing or regressed, else `FAIL`
+   (`acceptance_run: after-review`: `deferred` and unconfirmed `manual` also keep it from PASS — §7).
 5. Append `## Round N` to `specs/[feature]/acceptance.md` (template
    `spec-kit/templates/acceptance-template.md`) with `**Result**:` and `**Commit**:` (HEAD
    when the run started) and the matrix. Save the console output as `evidence/acceptance-r<N>.txt`.
@@ -163,3 +164,7 @@ Inside the loop every question that cannot wait is an **assumption** in decision
   no commit in a lane's paths).
 - The final review's §1 reads the latest PASS round: `deferred` e2e and `manual` ACs must be
   verified there (a targeted run, or the user's quoted confirmation) or the verdict cannot be READY.
+- `acceptance_run: after-review` — the review has already run, so nothing after the round would
+  settle them: the round does not PASS while a criterion is `deferred` or a `manual` criterion
+  has no quoted confirmation from the user. Start the stack and run the deferred e2e, ask the
+  user for the manual ones (one list), in that round.

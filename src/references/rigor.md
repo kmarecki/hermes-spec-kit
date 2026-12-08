@@ -7,7 +7,7 @@ fires: a `[SEAM]` task → a probe; with `compliance: baseline` the `**Security*
 `decisions.md` that names Rigor and quotes the owner — without one the server keeps the project's
 level and lint errors. Under `regulated` a key written weaker than the regulated value
 (`final_review`, `test_freeze`, `ci_before_pr` with a pipeline) is a lint error, an absent
-`final_review` still means another agent, and every size needs `change-record.md`. `lean` and `strict` in older files read as `mvp` and `regulated`. `regulated`
+`final_review` still means another agent, every size needs `change-record.md`, and a lint error blocks the close (`close_feature` refuses). `lean` and `strict` in older files read as `mvp` and `regulated`. `regulated`
 always carries `compliance: baseline`.
 
 ## Level 0 — context (constitution, asked first, both modes)
@@ -52,11 +52,11 @@ committed follows the size alone (sizing.md).
 | RED evidence file | none — `<phase>-green.txt` (or `ci:`) | `<phase>-red.txt` only for a phase with an `[AC-###]` test or a `[SEAM]` | `<phase>-red.txt` + `-green.txt` per phase |
 | Probe per `[SEAM]` | mvp: recommended · else required; a seam fixture names its probe file | required (rigor mvp: recommended) | required |
 | Commits | implementation in ONE commit; lint once before it | per phase; lint + history guard at phase end | per phase; lint before every commit |
-| Pre-implement review | skip — Security medium / high: lite | lite | full |
-| Devil's advocate | pre-implement: optional · final: **required**, inline by the reviewer | pre-implement: **required** · final: optional | both **required**, by a **different agent** (the other agent, else a separate sub-agent) · objections never capped at any level |
-| Acceptance | one recorded run **or** the user's quoted "works" in the final round | by `acceptance_run` | by `acceptance_run`, + `ci:<id>` |
+| Pre-implement review (the one statement of this rule; the phase card prints the result) | skip — Security medium / high: lite | lite | full |
+| Devil's advocate | pre-implement: optional · final: **required**, inline by the reviewer | pre-implement: **required** · final: optional | both **required**, by a **different agent** (the other agent, else a separate sub-agent) · a feature review's objections are never capped at any level (an epic review's cap is the epic skill's own) |
+| Acceptance — every feature with ACs, every level: a recorded round (`acceptance.md`, Result + Commit); a manual criterion carries the user's quoted words inside it | ONE round, no loop | by `acceptance_run` | by `acceptance_run`, + `ci:<id>` |
 | Final review | ≤ 30 lines: checklist + diff scan, one line per section, the floor's oracle quoted | exceptions only, ≤ 80 lines; round N+1 records the delta | ≤ 150 lines; regulated L: named human `**Approved-by**:` |
-| Close | short `close.md`, change record optional, AGENTS.md patch, ADR only if obvious; health = the server's | close + change record; health = the server's | `summarize` (full gap table) + change record |
+| Close (depth follows the process level, not the size) | short `close.md`: no gap table, only the ⚠️ / ❌ items named; change record optional, AGENTS.md patch, ADR only if obvious; health = the server's; ONE confirmation at most | `close.md` with the gap table's exceptions (the rows that are not ✅) + change record; health = the server's | `summarize`: the full gap table (every FR / story / SC / entity / contract) + change record; health = the gap table's |
 | `history.md` (when `history:` is not set) | off | off — timeline from git at close | on |
 | Cold at close (`archive_feature`) | history, verified bugs, earlier rounds → `*-archive.md` (forensics only) | same | same; lint warns at 40 KB live |
 | Engineering guidelines | mvp: one line · else MUSTs → merge-checklist P-items | MUSTs → P-items | + architecture tests |
@@ -74,10 +74,11 @@ the behaviour in the **Absent** column, so an existing project changes only when
 |---|---|---|---|---|
 | `acceptance_run` — when the acceptance round runs | `before-review`: the accept loop, then the final review | `after-review`: final review → one fix batch → ONE round on the final code commit (read from CI when `review_run: ci`) | `after-review` | `after-review` |
 | `review_max_rounds` — final-review rounds before a human decides; round 2+ is the delta; non-blocking findings are offered as "defer" first | unlimited | 1 | 2 | 2 — at the cap with a CRITICAL / HIGH open, a named human decides |
-| `final_review` — who runs the final review | P1 self-check · P2 the other agent or a fresh-context sub-agent · P3 the other agent | `fresh` | `fresh` | `other-agent`; the round header names the model |
+| `final_review` — who runs the final review (`self-check` · `fresh` · `other-agent`) | P1 `self-check` · P2 `fresh` · P3 `other-agent` | `fresh` | `fresh` | `other-agent`; the round header names the model |
 | `premerge_findings` — where a final-review finding is tracked before the first merge | `bugs`: a BUG entry and the bugfix chain | `tasks`: a `BF-###` task + a row in the round's findings table (fix commit, verified by) | `tasks` | `tasks` |
 | `test_freeze` — the guard on `[AC-###]` tests after RED | `hash` | `off` | `diff`: the reviewer reads their diff since RED | `hash` |
-| `demo_checkpoint` — a `[DEMO]` task ends the first implement phase; assumptions marked `Confirm at: demo` are confirmed in bulk | `off` | `ui` | `ui` | `ui` |
+| `test_author` (`self` · `fresh` · `other-agent`) — who writes the `[AC-###]` and `[SEC]` tests: `fresh` / `other-agent` = a sub-agent or second agent that sees the spec and the contracts, never the implementation; tasks.md names it in `**Tests-by**:` (lint). Optional at every rigor — the constitution asks once | `self` | not written | asked | asked |
+| `demo_checkpoint` (`off` · `ui` · `always`) — a `[DEMO]` task ends the first implement phase (`ui`: a feature with a UI criterion; `always`: every feature); assumptions marked `Confirm at: demo` are confirmed in bulk | `off` | `ui` | `ui` | `ui` |
 | `demo_walk` — who walks the slice at the `[DEMO]` task: `human`, or `e2e` — the project's e2e platform (`acceptance_e2e`, e.g. Playwright) runs the slice against the running app | `human` | `human` · `e2e` when the project has an e2e harness (`e2e_env`) and the owner chooses it | same | same |
 | `lanes` — name → paths → commands; a commit re-runs and stales only the lanes it touches; docs in no lane stale nothing, code in no lane stales every lane | one lane: any code commit stales every run | unset | set when detected | set |
 | `trigger_paths` — security / seam / ui / migration globs the diff scan checks against what the spec declared | no check | unset | unset | set; a mismatch blocks |
@@ -90,10 +91,16 @@ Specs and docs never stale a run; a green `ci:<id>` on unchanged code is cited, 
 (`review_run`). `bugs.md` stays the place for user-reported bugs, acceptance failures and everything
 after the first merge, whatever `premerge_findings` says.
 
+**Who reviews** is the `final_review` row, here only: `self-check` — the implementing agent's
+checklist round · `fresh` — the other agent or a fresh-context sub-agent, never the implementing
+context · `other-agent` — an agent that did not implement. When the row asks for `fresh` or
+`other-agent` (written, or by level when the key is absent) and no sub-agent or second agent is
+available: STOP and ASK the owner — a self-review is never relabelled.
+
 ## Floor — never below, at any rigor
 
 A spec exists · something **not written by the agent** shows it works (test output, `ci:`, or the
-user's quoted words — P1 without `acceptance.md`: named in the final round, lint checks for it) ·
+user's quoted words) · a spec with ACs has one recorded acceptance round (the Acceptance row) ·
 the diff scan (secrets, conflict markers) runs — on trunk it scans from the feature's spec commit ·
 the close patches AGENTS.md. Regulated + size L: `**Approved-by**:` a named human (gate).
 
@@ -101,4 +108,5 @@ the close patches AGENTS.md. Regulated + size L: `**Approved-by**:` a named huma
 
 tasks.md header `> **TDD**: test-after (Principle 1 C)`; implement writes code, then the tests
 for the phase's ACs and regressions; `evidence/<phase>-green.txt` only, no RED file;
-`acceptance_freeze` after GREEN (unless `test_freeze: off`). Lint does not ask for RED files.
+`acceptance_freeze` after GREEN (unless `test_freeze: off`). Lint does not ask for RED files —
+except for a `[TEST] [SEC]` task, whose failing run is taken by revert (implement procedure).

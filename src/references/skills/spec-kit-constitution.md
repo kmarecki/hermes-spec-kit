@@ -87,8 +87,8 @@ technology; "Other" when nothing fits). Brownfield never loads that file.
 #### Step 2c: Default Mapping — Purpose to Principle Weights
 
 Once purpose + architecture are chosen (or inferred by brownfield detection), pre-fill the 12
-principles from this matrix (A/B/C = the option in `constitution-principles.md`; the user still
-picks in Step 3). Architecture is always the Level 2 choice; `—` = skip (no database).
+principles from this matrix (A/B/C = the option in `constitution-principles.md`; the user confirms
+or changes them in Step 3). Architecture is always the Level 2 choice; `—` = skip (no database).
 
 | Principle | A App | B Site | C Client | D Library | E Infra | F Game | G Ext. | H Data/ML | I Embedded | J Systems | K Platform |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -119,21 +119,7 @@ tests) · **B** no business logic, ship content fast · **C** crashes and store 
 playtesting dominates · **G** privileged APIs on every page · **H** exploration first, reproducibility
 second · **I** no hotfix once flashed, hard memory limits · **J** memory safety, fuzzing, performance as a gate · **K** the vendor's limits and release cadence decide.
 
-Present these as a summary table to the user:
-
-```
-  Based on your choices (Purpose: [name], Architecture: [name]), here are
-  the recommended defaults for each principle:
-
-  | Principle | Recommended | Why |
-  |-----------|-------------|-----|
-  | Testing   | ⭐ [option] | [reason] |
-  | Linting   | ⭐ [option] | [reason] |
-  | ...       |             |      |
-
-```
-
-Then proceed to Step 3 to let the user confirm or adjust each principle.
+These defaults are not shown on their own: they fill the one table of Step 3.
 
 ---
 
@@ -155,44 +141,35 @@ FOR each principle:
     TAG the recommended option with ⭐ "recommended for [purpose]"
 ```
 
-### Step 3: Present each principle with choice
+### Step 3: Principles — one table, one confirmation
 
-**For each principle, present the 3 options as a formatted table.**
-Always show pros and cons. Never skip the choice — even if a detected default
-exists, the user may disagree. **Rigor mvp**: present only Testing, Architecture, Git workflow
-and Config / secrets; list the other 8 with their defaults in one table and open any the user
-names — the rest are recorded as "default (mvp)".
+All principles are shown at once, each row with its recommended option. Nothing is asked row by
+row, and no "any rationale?" follow-up: twelve principles are one exchange, not twenty-four.
 
 ```
-PRESENT for each principle:
+PRESENT ONE table:
 
-  ## Principle N: [Name]
+  | # | Principle | Choice | Why | Other options |
+  |---|-----------|--------|-----|---------------|
+  | 1 | Testing | ⭐ B — Pragmatic TDD *(detected)* | [reason] | A — … · C — … |
+  | 9 | Code review | A — fixed by rigor regulated | — | not asked |
+  | 10 | Database | skipped — no database (Step 4) | — | — |
 
-  | Option | Rule | Pros | Cons |
-  |--------|------|------|------|
-  | ⭐ A — [Name] *(detected)* | ... | ... | ... |
-  | B — [Name] | ... | ... | ... |
-  | C — [Name] | ... | ... | ... |
+  ⭐ = detected from the project files (brownfield) or recommended for the purpose (greenfield,
+      the Step 2c reason in the Why column).
+  FIXED rows: a principle for which the rigor's column in the Principle defaults table of
+      spec-kit/references/rigor.md names one option (e.g. regulated: Testing A) is
+      written "fixed by rigor <level>" and is not asked; changing it means
+      changing the rigor.
+  RIGOR MVP: Testing, Architecture, Git workflow and Config / secrets are the rows to look at;
+      the other 8 are rows marked "default (mvp)".
 
-  The ⭐ marker means this was auto-detected from your project files.
-  Pick A, B, or C (or type 'skip' to use detected default).
-
-  USER picks: [A | B | C | skip]
-  RECORD the chosen option
-  ASK: "Any notes or rationale for this choice?" → RECORD as rationale
-```
-
-In greenfield mode, after showing the 3 options, include the purpose-based
-recommendation from Step 2c instead of a generic guiding question:
-
-```
-  ⭐ This option is recommended for [purpose name] projects because
-     [reason from Step 2c mapping].
-  You can still pick A, B, or C — this is a recommendation, not a requirement.
-
-  USER picks: [A | B | C]
-  RECORD the chosen option
-  ASK: "Any notes or rationale for this choice?" → RECORD as rationale
+ASK ONCE: "Confirm, or name the rows to change — e.g. '2 → A, 7 → C because …'."
+  a row the user names without an option → show that principle's 3 options with pros and cons
+      (constitution-principles.md) and take the pick; the other rows are not reopened
+  rationale is optional and inline: what the user writes beside a change is recorded as the
+      rationale; otherwise the rationale is the row's Why
+RECORD per row: the option, and "confirmed <date>" · "fixed by rigor <level>" · "default (mvp)"
 ```
 
 ### Step 4: Handle principle exceptions
@@ -296,6 +273,11 @@ PROFILE KEYS  mcp_spec_kit_project_status → profile.template (the values for t
   No CI (Step 6.5) → ci_before_pr: optional and review_run: local whatever the
   rigor; the floor's oracle is then the user's quoted words. regulated without lanes or
   trigger_paths → ask for them now; they are not optional there.
+TEST AUTHOR  rigor standard or regulated, and a sub-agent or a second agent is available → ASK once
+  (recommendation: fresh for regulated, leave out otherwise): "Should the acceptance and security
+  tests be written by an agent that sees only the spec, not the implementation? It costs one
+  sub-agent run per phase and stops tests from mirroring the code." yes → test_author: fresh
+  (other-agent when a second agent reviews anyway); no, or rigor mvp → the key is not written.
 DEMO WALK  an e2e harness answered in Step 6.5 (e2e_env local | preview) → ASK once: "At the demo checkpoint, should the e2e run stand in for your own walk of
   the running slice?" yes → demo_walk: e2e; no, or e2e_env: none → the key is not written (human walk).
 MVP   rigor mvp → OFFER a light epic (spec-kit-epic, epics_dir: specs/epics): the MVP is one
@@ -340,13 +322,11 @@ The constitution is project-level: commit directly per `spec-kit/references/comm
 
 
 ## Common Pitfalls
-1. **Skipping the choice dialog**: Always present ALL 3 options with pros/cons.
-   The user needs to understand tradeoffs to make an informed decision.
-2. **Burying detected defaults**: In brownfield mode, show ⭐ clearly but let the
+1. **Burying detected defaults**: In brownfield mode, show ⭐ clearly but let the
    user override. Detection is guidance, not dictation.
-3. **Assuming all 12 principles apply**: Skip Database principle for stateless
+2. **Assuming all 12 principles apply**: Skip Database principle for stateless
    projects. Skip Code Review for solo projects (but mentioning it is still useful).
-4. **Overwriting an existing constitution**: Always check first. Constitution is
+3. **Overwriting an existing constitution**: Always check first. Constitution is
    one-time setup. If the user wants to amend, offer to add principles with
    version bump.
 

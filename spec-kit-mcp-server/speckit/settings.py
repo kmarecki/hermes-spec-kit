@@ -25,6 +25,8 @@ def _conventions():
 def _adr_dir():
     """The project's ADR directory: git-conventions `adr_dir`, else the first existing candidate."""
     configured = _conventions().get("adr_dir")
+    if (configured or "").lower() == "none":
+        return None   # the project declined an ADR directory: no detection, nobody asks again
     if configured:
         return Path(configured)
     for c in ADR_DIR_CANDIDATES:
@@ -118,6 +120,7 @@ KEY_SPECS = {
     "final_review":       ("merge-checklist", ("self-check", "fresh", "other-agent"), None),
     "premerge_findings":  ("merge-checklist", ("bugs", "tasks"), "bugs"),
     "test_freeze":        ("merge-checklist", ("hash", "diff", "off"), "hash"),
+    "test_author":        ("merge-checklist", ("self", "fresh", "other-agent"), "self"),
     "demo_checkpoint":    ("merge-checklist", ("off", "ui", "always"), "off"),
     "demo_walk":          ("merge-checklist", ("human", "e2e"), "human"),
     "evidence_images":    ("merge-checklist", ("commit", "external"), "commit"),

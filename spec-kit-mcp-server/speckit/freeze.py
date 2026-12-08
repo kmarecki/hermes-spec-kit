@@ -5,7 +5,8 @@ import json
 import re
 from pathlib import Path
 
-from .core import FREEZE_FILE
+from .artifacts import _test_file_stems
+from .core import FREEZE_FILE, _AC_IN_NAME_RE
 from .settings import _keys
 
 
@@ -14,9 +15,37 @@ def _freeze(fd):
     if not f.exists():
         return None
     try:
-        return json.loads(f.read_text())
+        fr = json.loads(f.read_text(errors="replace"))
     except json.JSONDecodeError:
         return None
+    if not (isinstance(fr, dict) and isinstance(fr.get("files"), dict)):
+        return None   # damaged: the same as never frozen (the gate asks for a freeze)
+    fr.setdefault("history", [])
+    return fr
+
+
+def _red_outcomes(fd, cases):
+    """{AC id: {failed, passed}} from the result files of a failing run — the feature's own AC
+    tests run WITHOUT the implementation (before it is written, or with it reverted). A test that
+    passes there cannot fail: it proves nothing."""
+    stems = _test_file_stems(fd)
+    out = {}
+    for c in cases:
+        if stems and not any(st in c["owner"] for st in stems):
+            continue
+        for n in _AC_IN_NAME_RE.findall(c["name"]):
+            o = out.setdefault(f"AC-{n}", {"failed": 0, "passed": 0})
+            if c["outcome"] == "fail":
+                o["failed"] += 1
+            elif c["outcome"] == "pass":
+                o["passed"] += 1
+    return out
+
+
+def _never_failed(fd):
+    """AC ids whose recorded failing run shows their tests passing and none failing."""
+    red = (_freeze(fd) or {}).get("red") or {}
+    return sorted(ac for ac, o in red.items() if isinstance(o, dict) and not o.get("failed") and o.get("passed"))
 
 
 def _sha(path):

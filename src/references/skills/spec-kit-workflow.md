@@ -33,9 +33,9 @@ summarize tasks + fresh READY final review · refresh spec.
 ```
 bugfix [feature]:
   close doc exists → "use reopen [feature]"
-  each open bug: Plan Ref missing → spec-kit-plan first (user confirms)
-                 Requires Clarification = yes → spec-kit-clarify first
-  AUTO-CHAIN spec-kit-plan → spec-kit-tasks → spec-kit-implement (no user choice; review on request)
+  an open bug with Requires Clarification = yes → spec-kit-clarify first
+  AUTO-CHAIN spec-kit-plan → spec-kit-tasks → spec-kit-implement (no user choice; review on
+    request) — plan is the step that writes each bug's Plan Ref; a missing one is not a precondition
   implement done, spec has ACs → accept [feature] automatically
 quickfix [feature]: explicit opt-in only — plan section + task + fix in ONE commit; docs still exist
 test [feature]: logs and STOPS; new bugs mid-round wait for the next round
@@ -55,10 +55,10 @@ dated section. A requirement that went from ✅ to ❌ → ASK before writing.
 |-------|-----------|------------|
 | Specify / Clarify | spec.md, clarify.md, decisions.md | no |
 | Plan / Tasks | plan artifacts / tasks.md | no |
-| Review | report · review-final.md, evidence/final-*, bugs.md entries, merge-checklist.md (first use), approved spec/plan patches | runs build/test/lint only |
+| Review | report · review-final.md, evidence/final-*, bugs.md entries, tasks.md: BF-### lines only (`premerge_findings: tasks`), merge-checklist.md (first use), approved spec/plan patches | runs build/test/lint only |
 | Implement (incl. bugfix) | source, tasks.md `[X]`, bugs.md → claimed, evidence/ | **yes** |
 | Test | bugs.md, acceptance.md, evidence/acceptance-* | no |
-| Summarize / Close | close.md, change-record.md, spec/plan/data-model patches (approved), ADRs + index, AGENTS.md patches, bugs.md gap bugs | no |
+| Summarize / Close | close.md, change-record.md, spec/plan/data-model patches (approved), ADRs + index, AGENTS.md patches, bugs.md gap bugs (then no close.md), `adr_dir: none` in git-conventions | no |
 | Refresh | spec/plan/data-model/contracts patches (per-item approval) | no |
 
 "[feature] is done" without a close doc → BLOCK "run close [feature]".

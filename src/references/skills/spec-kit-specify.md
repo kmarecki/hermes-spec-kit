@@ -17,15 +17,27 @@ Extract actors, actions, data, constraints. Short name = 2–4 word action-noun 
   §2 verdict.
 - `[NEEDS CLARIFICATION: …]` at most 3; more means the scope is too vague — ask first.
 
-## The size question
+## The size question — before the spec is written
+Asked first, so an S spec is written short instead of written full and cut down.
 ```
-SCORE spec-kit/references/sizing.md signals → RECOMMENDED = highest tier triggered
-ASK "Size for [feature]?"  1. <RECOMMENDED> (Recommended) — <signals>   2./3. the other tiers, one line each
-  (Claude Code: AskUserQuestion, recommended option first)
-WRITE **Size**: <answer> — <reason>   RECORD the ruling in decisions.md (quote); unattended → assumption
+SCORE spec-kit/references/sizing.md signals from the description → RECOMMENDED = highest tier triggered
+WHETHER to ask: sizing.md (rigor mvp: S is the default, asked only when a signal says M or more)
+ASK, ONE prompt:  "Size for [feature]?"  1. <RECOMMENDED> (Recommended) — <signals>   2./3. the other tiers, one line each
+                  compliance: baseline → "Security level?" in the same prompt, recommendation first (compliance.md §1)
+  (Claude Code: one AskUserQuestion with both questions, recommended option first)
+WRITE **Size**: <answer> — <reason> (and **Security**:)   RECORD the ruling in decisions.md (quote);
+  not asked / unattended → the recommendation, recorded as an assumption
 ```
+
+## Waits — as few as the size allows
+- Size S: after the size prompt (when there was one) the short spec is shown ONCE with its
+  assumptions and any blocking question in the same message; the user's one answer confirms the
+  spec and starts the chain. Where the size was not asked (rigor mvp) that message also shows the
+  `**Size**:` / `**Security**:` lines for the user to raise — one wait in total.
+- Size M / L: the size prompt, then the spec confirmation. Never a separate prompt per section.
+
 Size S and M, after the user confirms the spec: run `spec-kit-plan` (S: short) and `spec-kit-tasks`
-(S: flat) without a prompt, ONE commit `spec(phase-1-3): [feature] spec, plan, tasks`. While a
+(S: flat) without a prompt; tasks makes the ONE commit (`spec-kit/references/commits.md`). While a
 `[NEEDS CLARIFICATION]` marker remains the chain stops at `spec-kit-clarify` and resumes after it.
 The pre-implement review stays its own step after the commit. L: one commit per phase.
 

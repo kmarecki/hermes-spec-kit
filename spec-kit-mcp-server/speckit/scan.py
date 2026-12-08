@@ -19,6 +19,9 @@ _SCAN_LINE_PATTERNS = [
     ("secret-assignment", "warning", re.compile(r"(?i)\b(password|pwd|secret|api[_-]?key|accountkey|client[_-]?secret)\s*[=:]\s*['\"]?[^\s'\";{}<>$]{8,}")),
     ("aws-access-key", "error", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
     ("focused-test", "error", re.compile(r"\b(fdescribe|fit|describe\.only|it\.only|test\.only)\s*\(")),
+    ("skipped-test", "warning", re.compile(
+        r"\b(?:xit|xdescribe|xtest|(?:it|test|describe|context)\.(?:skip|todo))\s*\(|@pytest\.mark\.(?:skip|skipif|xfail)\b|@unittest\.skip|\bpytest\.skip\("
+        r"|@(?:Ignore|Disabled)\b|\[(?:Ignore|Skip)\b|\bSkip\s*=\s*\"|\bt\.Skip(?:f|Now)?\(|#\[ignore\]")),
     ("debugger", "warning", re.compile(r"^\s*debugger;?\s*$")),
     ("todo", "warning", re.compile(r"\b(TODO|FIXME|HACK|XXX)\b")),
 ]
@@ -26,6 +29,33 @@ _SCAN_LINE_PATTERNS = [
 _SCAN_FORBIDDEN_FILES = re.compile(r"(?i)\.(pfx|p12|pem|key|keystore|jks|bacpac)$|(^|/)\.env(\.(?!(?:example|sample|template|dist)$)[^/]*)?$")
 
 _SCAN_LARGE_BYTES = 1_000_000
+
+_TEST_PATH_RE = re.compile(r"(^|/)(tests?|Tests?|__tests__|e2e|cypress|spec)/|[._-](test|spec|cy)\.[A-Za-z]+$|(^|/)test_[^/]+$|[a-z0-9]Tests?\.[A-Za-z]+$")
+
+_TEST_DEF_RE = re.compile(r"^\s*(?:(?:async\s+)?def test_\w+|(?:it|test)(?:\.\w+)?\s*\(\s*['\"`]|func Test\w+\(|\[(?:Fact|Theory|Test|TestMethod|TestCase)\b|@(?:Test|ParameterizedTest)\b|#\[test\])")
+
+# checks about the tests themselves: a warning for the reviewer, an error under rigor regulated
+_TEST_INTEGRITY_CHECKS = ("skipped-test", "tests-removed", "test-file-deleted")
+
+
+def _is_test_path(path):
+    return bool(_TEST_PATH_RE.search(path))
+
+
+def _removed_tests(diff):
+    """Files where the diff removes more test definitions than it adds."""
+    removed, added, current, prev = {}, {}, None, ""
+    for line in diff.splitlines():
+        if line.startswith("+++ ") and prev.startswith("--- "):
+            current = line[6:] if line.startswith("+++ b/") else None   # /dev/null: the file is deleted
+        elif current and line.startswith("-") and not line.startswith("--- ") and _TEST_DEF_RE.match(line[1:]):
+            removed[current] = removed.get(current, 0) + 1
+        elif current and line.startswith("+") and _TEST_DEF_RE.match(line[1:]):
+            added[current] = added.get(current, 0) + 1
+        prev = line
+    return [{"check": "tests-removed", "severity": "warning", "file": path,
+             "msg": f"{n - added.get(path, 0)} test(s) removed (−{n} / +{added.get(path, 0)}) — a removed test needs the owner's ruling in decisions.md"}
+            for path, n in removed.items() if n > added.get(path, 0)]
 
 
 def _resolve_range(feature, base):
@@ -122,6 +152,8 @@ def _check_files(c):
     changed = c.changed
     for status, path in changed:
         if status == "D":
+            if _is_test_path(path):
+                findings.append({"check": "test-file-deleted", "severity": "warning", "file": path, "msg": "a test file is deleted — it needs the owner's ruling in decisions.md"})
             continue
         if _SCAN_FORBIDDEN_FILES.search(path):
             findings.append({"check": "forbidden-file", "severity": "error", "file": path, "msg": "certificate/key/backup/env file in the diff"})
@@ -138,7 +170,7 @@ def _check_added_lines(c):
     # fixed prefixes and no external diff driver: the user's git config must not change what is read
     _, diff = _git("diff", "-U0", "--no-color", "--no-ext-diff", "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/",
                    f"{c.mb}..HEAD", "--", ".", ":(exclude)specs")
-    return _scan_added_lines(diff)
+    return _scan_added_lines(diff) + _removed_tests(diff)
 
 
 def _scan_added_lines(diff):
@@ -218,6 +250,10 @@ def run_scan(feature, base=None):
         return resolved
     c = ScanContext(feature, *resolved)
     findings = [f for check in CHECKS for f in check(c)]
+    if _rigor(c.fd)[0] == "regulated":
+        for f in findings:
+            if f["check"] in _TEST_INTEGRITY_CHECKS:
+                f["severity"] = "error"
     errors = sum(f["severity"] == "error" for f in findings)
     return {"success": errors == 0, "base": c.base, "merge_base": c.mb[:12], "behind_base": c.behind, "files_changed": len(c.changed),
                   "errors": errors, "warnings": sum(f["severity"] == "warning" for f in findings),

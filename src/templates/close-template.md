@@ -23,11 +23,11 @@
 | `tasks.md` · `bugs.md` | ✅ all done · ✅ all verified / ⚠️ N claimed-unverified |
 | `plan.md` Current Design | regenerated |
 
-## Gaps *(M: exceptions only · L "summarize": every FR / story / entity / contract)*
+## Gaps *(which rows are written follows the process level — the Close row of `spec-kit/references/rigor.md`)*
 
 | Item | Planned | Actual | Verdict | Rationale / follow-up |
 |------|---------|--------|---------|------------------------|
-| [FR-00N] | | | ✅ resolved / ⚠️ acknowledged / ❌ not done → BUG-NNN | |
+| [FR-00N] | | | ✅ resolved / ⚠️ acknowledged (❌ not done never reaches a close: bugfix first) | |
 
 Unverified claims: [bug ids / none]. Open questions: [what is still undecided — deferred findings are in Facts, not here].
 

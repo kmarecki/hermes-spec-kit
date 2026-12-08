@@ -33,7 +33,7 @@ metadata:
 ## Done when
 - [ ] Plan artifacts for the tier written; bugfix: appended only.
 - [ ] MCP: `mcp_spec_kit_update_artifact(plan.md)` · `mcp_spec_kit_advance_phase(from_phase=2)` · `mcp_spec_kit_lint_artifacts` → 0 errors.
-- [ ] history.md entry when history is on, then commit (`spec-kit/references/preflight.md` procedure): `spec(phase-2): [feature] plan` (bugfix: `… bugfix plan (BUG-NNN, …)`).
+- [ ] history.md entry when history is on, then commit (`spec-kit/references/preflight.md` procedure): `spec(phase-2): [feature] plan` (bugfix: `… bugfix plan (BUG-NNN, …)`). Size S / M, not bugfix: no entry and no commit here — tasks commits once (`spec-kit/references/commits.md`).
 
 ## Next
-`spec-kit-tasks` (bugfix mode and size S / M: automatically, same commit).
+`spec-kit-tasks` (bugfix mode and size S / M: automatically).

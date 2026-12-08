@@ -1,11 +1,13 @@
 """Acceptance and final-review rounds: gates, the review cap, the close facts, health."""
 
 import re
+from pathlib import Path
 
-from .artifacts import _assumptions, _implemented_by, _parse_acs, _parse_bugs, _parse_tasks
+from .artifacts import _assumptions, _implemented_by, _parse_acs, _parse_bugs, _parse_tasks, _task_mark
+from .freeze import _freeze, _never_failed
 from .core import (
     ACCEPTANCE, CLOSE_DOCS, FINAL_REVIEW, PASSING_VERDICTS, VERIFIED_BY_RE, _ACC_COMMIT_RE, _ACC_RESULT_RE,
-    _APPROVED_BY_RE, _FINDING_ROW_RE, _NOT_A_VALUE, _REVIEWED_COMMIT_RE, _ROUND_RE, _VERDICT_RE,
+    _APPROVED_BY_RE, _FINDING_ROW_RE, _NOT_A_VALUE, _PATH_TOKEN_RE, _TASK_RE, _REVIEWED_COMMIT_RE, _ROUND_RE, _VERDICT_RE,
 )
 from .gitstate import _lanes_hint, _stale_since
 from .settings import _keys, _parse_size, _process, _rigor, _security_of
@@ -104,14 +106,29 @@ def _acceptance_round(fd):
             "commit": commit, "stale": stale, "stale_lanes": stale_lanes}
 
 
-def _acceptance_problem(fd):
-    """Why acceptance does not open the gate; None when it does or the spec has no ACs.
-    Process level P1 without acceptance.md: the final self-check carries the oracle (references/rigor.md)."""
+_ACC_ROW_RE = re.compile(r"^\|\s*(AC-\d{3})\s*\|(.*)$", re.M)
+
+
+def _unsettled_acs(fd):
+    """Criteria the latest acceptance round leaves open: a `deferred` row, or a `manual` row
+    without the user's quoted confirmation."""
+    out = []
+    for m in _ACC_ROW_RE.finditer(_last_round_text(fd, ACCEPTANCE)):
+        cells = [c.strip().lower() for c in m.group(2).split("|")]
+        if any("deferred" in c for c in cells[:3]):
+            out.append(f"{m.group(1)} deferred")
+        elif any(c == "manual" or "manual" in c.split() for c in cells[:3]) and not re.search(r"[\"“«]", m.group(2)):
+            out.append(f"{m.group(1)} manual without the user's quoted confirmation")
+    return out
+
+
+def _acceptance_problem(fd, fresh=True):
+    """Why acceptance does not open the gate; None when it does or the spec has no ACs. Every
+    process level needs one recorded round (references/rigor.md). `fresh=False` leaves out the
+    check that no code changed since the round (what a closed feature can no longer satisfy)."""
     if not _parse_acs(fd):
         return None
     ar = _acceptance_round(fd)
-    if not ar["present"] and _process(fd) == 1:
-        return None
     if not ar["present"]:
         if _keys()["acceptance_run"] == "after-review":
             return f"no {ACCEPTANCE} — run the one acceptance round on the final code commit ('accept [feature]', acceptance_run: after-review)"
@@ -120,7 +137,10 @@ def _acceptance_problem(fd):
         return f"{ACCEPTANCE}: latest round is {ar['result'] or 'without a **Result**'} — every automated AC must pass"
     if ar["commit"] is None:
         return f"{ACCEPTANCE}: latest round has no '**Commit**:' sha"
-    if ar["stale"]:
+    if _keys()["acceptance_run"] == "after-review" and (open_acs := _unsettled_acs(fd)):
+        # the review has already run: nothing after this round would verify them (references/acceptance.md §7)
+        return f"{ACCEPTANCE}: the round leaves criteria unverified — {'; '.join(open_acs)} — run them (or get the user's quoted confirmation) and append a round"
+    if fresh and ar["stale"]:
         return f"{ACCEPTANCE}: code changed after the passing round's commit {ar['commit']} — re-run 'accept [feature]'{_lanes_hint(ar['stale_lanes'])}"
     return None
 
@@ -195,8 +215,9 @@ def _final_review(fd):
             "cap_blocks": past_cap and _rigor(fd)[0] == "regulated"}
 
 
-def _final_review_problem(fr):
-    """Why the final review does not open the merge gate; None when it does."""
+def _final_review_problem(fr, fresh=True):
+    """Why the final review does not open the merge gate; None when it does. `fresh=False`
+    leaves out the check that no code changed since the reviewed commit."""
     if not fr["present"]:
         return f"no {FINAL_REVIEW} — run the final review (spec-kit-review, final mode) first"
     if fr["verdict"] is None:
@@ -210,7 +231,7 @@ def _final_review_problem(fr):
         return f"{FINAL_REVIEW}: latest verdict is {fr['verdict']} — fix the findings (bugfix loop) and re-review"
     if fr["reviewed_commit"] is None:
         return f"{FINAL_REVIEW}: latest round has no '**Reviewed-commit**:' sha"
-    if fr["stale"]:
+    if fresh and fr["stale"]:
         return f"{FINAL_REVIEW}: code changed after the reviewed commit {fr['reviewed_commit']} — re-run the final review (the delta){_lanes_hint(fr.get('stale_lanes') or [])}"
     if fr.get("approval_missing"):
         return f"{FINAL_REVIEW}: {fr['approval_missing']} needs '**Approved-by**: <human> — \"<quoted words>\"' (or '— pr:<id>', the PR approval) in the latest round (references/rigor.md, compliance.md §5)"
@@ -225,10 +246,33 @@ _CI_PLACEHOLDER_RE = re.compile(r"(?i)^ci:(pending|none|n/?a|tbd|todo|id|run)$")
 BUG_CLOSED_STATUSES = ("claimed", "verified", "superseded")
 
 
-def _gate_problems(fd):
+def _closed_before_gate(fd):
+    """A feature closed before the close document carried `## Facts` — its record stands as it
+    was: later rules are not applied to it."""
+    docs = [fd / c for c in CLOSE_DOCS if (fd / c).exists()]
+    return bool(docs) and not any("## Facts" in d.read_text(errors="replace") for d in docs)
+
+
+def _unfrozen_tests(fd):
+    """True when acceptance tests exist, their tasks are done and nothing froze them
+    (`test_freeze` hash or diff): without the freeze a test can be weakened unseen."""
+    if _keys()["test_freeze"] == "off" or _freeze(fd) is not None:
+        return False
+    text = (fd / "tasks.md").read_text(errors="replace") if (fd / "tasks.md").exists() else ""
+    for line in text.splitlines():
+        m = _TASK_RE.match(line)
+        if m and (_task_mark(m) or " ") in "xX" and "[TEST]" in line and "[AC-" in line \
+                and any(Path(tok).is_file() for tok in _PATH_TOKEN_RE.findall(line)):
+            return True
+    return False
+
+
+def _gate_problems(fd, fresh=True):
     """Everything that keeps a feature from closing, read from its files — the ONE list behind
-    advance_phase(5 → 6), close_feature and get_next_actions. Returns (problems, claimed_unverified).
-    Order: work left (tasks, bugs), then the two rounds in the order the project runs them."""
+    advance_phase(5 → 6), close_feature, get_next_actions and the derived status. Returns
+    (problems, claimed_unverified). Order: work left (tasks, bugs), then the two rounds in the
+    order the project runs them. `fresh=False`: without the checks that code did not change since
+    a round — what stays true of a feature after it closed."""
     problems, unverified = [], []
     if (fd / "tasks.md").exists():
         left = [t["id"] for t in _parse_tasks((fd / "tasks.md").read_text(errors="replace")) if not t["done"]]
@@ -243,7 +287,11 @@ def _gate_problems(fd):
                 unverified.append(b["id"])
             elif b["status"] == "verified" and not VERIFIED_BY_RE.match(b["verified_by"]):
                 problems.append(f"{b['id']} is verified without a Verified-by oracle")
-    rounds = [_acceptance_problem(fd), _final_review_problem(_final_review(fd))]
+    if _unfrozen_tests(fd):
+        problems.append(f"acceptance tests were never frozen (test_freeze: {_keys()['test_freeze']}) — call acceptance_freeze; pass red_results=<the failing run's result files> when you have them")
+    if (never := _never_failed(fd)):
+        problems.append(f"{never}: the tests passed in the failing run (without the implementation) — a test that cannot fail proves nothing; fix the test and record the run again (acceptance_freeze red_results=…)")
+    rounds = [_acceptance_problem(fd, fresh), _final_review_problem(_final_review(fd), fresh)]
     if _keys()["acceptance_run"] == "after-review":
         rounds.reverse()   # the review comes first, the one acceptance round after it
     problems += [p for p in rounds if p]

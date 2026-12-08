@@ -90,6 +90,8 @@ _NOT_A_VALUE = r"(?!\[|<|—|-(?:\s|$)|(?:pending|n/?a|none|tbd|todo)\b)"
 
 _APPROVED_BY_RE = re.compile(r"^\*\*Approved-by(?::\*\*|\*\*:)[ \t]*" + _NOT_A_VALUE + r"\S", re.M | re.I)
 
+_TESTS_BY_RE = re.compile(r"^\*\*Tests-by(?::\*\*|\*\*:)[ \t]*" + _NOT_A_VALUE + r"(\S.*)$", re.M | re.I)
+
 _ORACLE_RE = re.compile(r"\boutput:\s*`?[\w./-]|\bci:\s*`?[\w#]|\bprobe:\s*`?[\w./-]|\buser:\s*[\"“'«]", re.I)
 
 RIGOR_LEVELS = ("mvp", "standard", "regulated")

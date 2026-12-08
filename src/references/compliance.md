@@ -6,8 +6,8 @@ Opt-in: `compliance: baseline` in `specs/git-conventions.md`; rigor `regulated` 
 ## 1. Security level — per feature, asked at specify beside the size
 
 `**Security**: none | low | medium | high — <reason>`. The level — not the size — carries the
-security risk: it adds its gates to a feature of any size, and at P1 a medium / high feature still
-gets the lite pre-implement review. The highest signal wins; the user may raise
+security risk: it adds its gates to a feature of any size (what it does to the pre-implement
+review: that row of `rigor.md`). The highest signal wins; the user may raise
 it; lowering it below a signal needs a quoted ruling in `decisions.md`.
 
 | Level | Signals | Adds |
@@ -31,7 +31,7 @@ quoting its owner.
 
 ## 4. `[SEC]` tasks
 
-`[SEC]` marks a task that implements or tests a Security & Privacy row or a threat-model
+From `low` up, `[SEC]` marks a task that implements or tests a Security & Privacy row or a threat-model
 mitigation; the final review verdicts these tasks, and other tasks need no security assessment. Every
 authorization / tenant row has a negative `[TEST] [SEC]` (another tenant's id, an unauthorized role).
 
@@ -50,6 +50,6 @@ authorization / tenant row has a negative `[TEST] [SEC]` (another tenant's id, a
 
 | Level | Adds |
 |---|---|
-| `low` | the Security & Privacy row answered in the plan; S1–S2 cited in the final round |
-| `medium` | `[SEC]` tasks; every `[TEST] [SEC]` keeps its RED file (test-after too: the negative test fails before the fix); final §4 abuse cases per Security row |
-| `high` | + threat model; the final devil's advocate's security pass by a **different agent** even at P1 / P2; `**Approved-by**:` a named human (or the PR's approval `— pr:<id>`); change record required |
+| `low` | the Security & Privacy row answered in the plan; `[SEC]` tasks (§4); S1–S2 cited in the final round |
+| `medium` | every `[TEST] [SEC]` keeps its RED file (test-after too: the negative test fails before the fix); final §4 abuse cases per Security row |
+| `high` | + threat model; the final devil's advocate's security pass by a **different agent** even at P1 / P2; `**Approved-by**:` a named human (or the PR's approval `— pr:<id>` — the draft PR of `commits.md`); change record required |

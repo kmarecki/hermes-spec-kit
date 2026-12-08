@@ -3,8 +3,8 @@
 Size × rigor = the process level (`rigor.md`). The size decides the **length of the artifacts** and
 how the framing is committed; the evidence does not shrink. Risk is not a size: with
 `compliance: baseline` the `**Security**:` level carries it (compliance.md §1) and adds its gates
-at any size. `spec-kit-specify` asks the tier, recommendation first ("(Recommended)") with its
-signals — rigor mvp defaults to S and asks only when a signal says M+. The answer is a ruling in
+at any size. `spec-kit-specify` asks the tier before it writes the spec, recommendation first ("(Recommended)")
+with its signals — rigor mvp defaults to S and asks only when a signal says M+. The answer is a ruling in
 decisions.md and `**Size**: S | M | L — <reason>` in spec.md. Unattended → the recommendation is
 recorded as an assumption. A spec without the line is treated as M.
 
@@ -35,7 +35,7 @@ Typo, rename, config value → no spec-kit.
 | Specify → Plan → Tasks | **chained**, ONE commit `spec(phase-1-3)` | **chained**, ONE commit `spec(phase-1-3)` | one commit per phase |
 | tasks.md | one flat list, tests first, ≤ ~8 tasks | phases; every FR and AC maps to a task | same as M |
 | Pre-implement review, evidence files, devil's advocate, final review, close, history | **by process level and the project's keys** (`rigor.md`) | | |
-| **Acceptance round** (`acceptance.md`) | **every tier**: automated ACs run and recorded; manual ACs carry the user's quoted confirmation (P1: one run) | same | same |
+| **Acceptance round** (`acceptance.md`) | **every tier**: automated ACs run and recorded; manual ACs carry the user's quoted confirmation (P1: one round, no loop) | same | same |
 | ADR / AGENTS.md step | yes ("none met the bar" is fine) | yes | yes |
 
 The chain (S, M): the user confirms the spec, then plan and tasks follow without a prompt and the

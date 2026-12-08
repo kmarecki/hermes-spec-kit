@@ -13,15 +13,15 @@ SIZE from spec.md. REVIEWED_COMMIT = `git rev-parse --short HEAD` before anythin
 BASE = `branch_source` in git-conventions (the one base-branch key), else main.
 
 ## Reviewer
-`Implemented-by` = every implementing agent (`spec-kit/references/evidence.md`); you among them →
-self-review. Another agent not among them available → it reviews → `review:<agent>`. Else (Claude Code: the Agent tool) a
-**fresh-context sub-agent** given ONLY this procedure, the feature path, BASE and the project
-rule files — never the implementation transcript → `self-review by <agent> (fresh context: yes)`.
-Else `self-review by <agent>`. A self-review opens the merge gate; it never verifies a bug.
-`final_review` (merge-checklist), when written, replaces this order: `self-check` — the implementing
-agent's checklist round · `fresh` — the other agent or a fresh-context sub-agent, never the
-implementing context · `other-agent` — an agent that did not implement; rigor regulated refuses
-anything else (lint error). With the key written every round header names the reviewing model:
+Who runs the final review — by the `final_review` key, by process level when the key is absent,
+and what to do when the reviewer it asks for is not available (STOP, ASK) — is the `final_review`
+row and *Who reviews* of `spec-kit/references/rigor.md`; it is not restated here. How the round is
+labelled: `Implemented-by` = every implementing agent (`spec-kit/references/evidence.md`); an agent
+not among them → `review:<agent>` · a **fresh-context sub-agent** (Claude Code: the Agent tool)
+given ONLY this procedure, the feature path, BASE and the project rule files — never the
+implementation transcript → `self-review by <agent> (fresh context: yes)` · the implementing
+context (`self-check`) → `self-review by <agent>`. A self-review opens the merge gate; it never
+verifies a bug. With the key written every round header names the reviewing model:
 `## Round N — <date> — review:<agent> · model: <model id>` — two reviews by the same model are
 one opinion, and the record should show it.
 **Order of reading for the final review**: diff and spec first, acceptance.md, then plan, then
@@ -31,8 +31,8 @@ one opinion, and the record should show it.
 Scope: this feature only. Out of scope (note under "Project-level notes", no severity): missing
 constitution or CI, pre-existing debt elsewhere, broad stack opinions, taste.
 
-| Pass | M (lite) | L |
-|------|----------|---|
+| Pass | lite | full |
+|------|------|------|
 | Coverage: every FR / story / SC / AC → a task; tasks → a requirement | ✓ | ✓ |
 | Underspecification: verbs without measurable objects; vague adjectives; placeholders | ✓ | ✓ |
 | Codebase fit: existing patterns, abstractions reused, integration points, paths match layout | ✓ | ✓ |
@@ -42,8 +42,8 @@ constitution or CI, pre-existing debt elsewhere, broad stack opinions, taste.
 | Best practice: research current guidance for each major technology / pattern | | ✓ |
 | Bugfix coverage (bugfix mode): every open bug → BF task + verifying test | ✓ | ✓ |
 
-The phase card's `pre-implement review:` says which column runs (lite = M); at P1 it runs only for
-`**Security**: medium | high` — the review follows the risk.
+The phase card's `pre-implement review:` says which column runs — `skip`, `lite` or `full`; the
+rule that picks it is the Pre-implement review row of `spec-kit/references/rigor.md`.
 
 **Devil's advocate** (whether, and by whom: `rigor.md`; a different agent is briefed with the plan
 and the code, not the review so far):
@@ -79,7 +79,8 @@ MECHANICAL  mcp_spec_kit_diff_scan(feature, base=BASE) → evidence/final-diff-s
             screenshots: evidence_images external → link, do not commit; regulated → commit
             only what a manual AC cites; ci:<id> for REVIEWED_COMMIT; code unchanged since a green ci:<id> → cite it
 CI RUN      review_run (merge-checklist; default local) — branch pushed (not → ASK); ci → ci_queue
-            each pipeline of ci_jobs, ci_status until done · pr → read pr_checks, nothing queued,
+            each pipeline of ci_jobs, ci_status until done · pr → read pr_checks of the DRAFT PR
+            implement opened (commits.md; missing → open it as a draft now), nothing queued,
             nothing re-run. Source commit ≠ REVIEWED_COMMIT → not evidence. Per check (ci_jobs
             maps it): succeeded → final-<check>.txt = the status lines, evidence ci:<run>/<job>
             · skipped / not run → local · failed → ❌. Local always: diff_scan, probes, rulings.
@@ -87,13 +88,14 @@ CI RUN      review_run (merge-checklist; default local) — branch pushed (not �
             result — CI runs expire, the committed summary is the record (regulated: lint error
             when missing or for another commit).
             No CLI / auth / timeout → all local, said in the round. A required approval may be
-            the PR's: `**Approved-by**: <name> — pr:<id>` (the approval read, never assumed).
+            the PR's: `**Approved-by**: <name> — pr:<id>` (read from that draft PR, never assumed).
 §1  spec has ACs → latest acceptance round PASS and not stale (else NOT READY: "run accept") —
     acceptance_run: after-review → no round is needed yet: write "acceptance: pending — one round
-    after this review"; deferred / manual ACs are settled in that round or an owner round;
+    after this review"; deferred e2e and manual ACs are not judged here — that round settles
+    them and does not pass until it has (acceptance.md §7);
     frozen tests unchanged (test_freeze: diff → read the diff of every AC test changed since RED
-    and say whether it weakens a criterion). Deferred e2e → run now if the stack is up (evidence/final-AC-###.txt)
-    else 👤; manual ACs → the user's quoted words or 👤.
+    and say whether it weakens a criterion). before-review: deferred e2e → run now if the stack
+    is up (evidence/final-AC-###.txt) else 👤; manual ACs → the user's quoted words or 👤.
     For each FR / SC / edge case: find the code (path:line) and the proving test — write ONLY
     the rows that are not ✅ (⚠️ partial / unproven · ❌ missing = CRITICAL · ↔ deviates · 👤).
     Contracts and data-model vs code; unplanned files / behaviour → scope creep (HIGH if it
@@ -124,8 +126,8 @@ VERDICT  CRITICAL / HIGH or blocking ❌           → NOT READY
                                                     required **Approved-by** still missing)
          only MEDIUM / non-blocking ❌             → READY-WITH-FOLLOWUPS
          else                                     → READY
-§6  bugs for CRITICAL / HIGH / blocking failures (spec-kit-test format, mcp_spec_kit_next_id,
-    confirm each with the user); MEDIUM → follow-ups; ↔ deviations → WAIT: patch spec/plan
+§6  bugs for CRITICAL / HIGH / blocking failures (spec-kit-test format, mcp_spec_kit_next_id;
+    listed once in the report, no per-bug confirmation); MEDIUM → follow-ups; ↔ deviations → WAIT: patch spec/plan
     (intentional) / log a bug / defer to close; PR description: what / why / how verified /
     risks / rollback / strongest objections and how they were answered
 ```
@@ -167,4 +169,5 @@ refactoring tasks in tasks.md + `reopen`, or note for future work — with the u
 ## Commit
 Messages: `spec-kit/references/commits.md`. The final round's commit is specs only, so the round
 stays fresh. Read-only on source code; writes only the report / round, evidence, bugs.md entries,
-approved spec/plan patches, merge-checklist.md on first use.
+tasks.md: BF-### lines only (`premerge_findings: tasks`), approved spec/plan patches,
+merge-checklist.md on first use (the guardrail table: `spec-kit-workflow`).

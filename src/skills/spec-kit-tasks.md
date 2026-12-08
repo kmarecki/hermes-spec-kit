@@ -29,7 +29,7 @@ metadata:
 
 ## Done when
 - [ ] Every task has a path; markers set; TDD answered. MCP: `mcp_spec_kit_update_artifact(tasks.md)` · `mcp_spec_kit_advance_phase(from_phase=3)` · `mcp_spec_kit_lint_artifacts` → 0 errors.
-- [ ] history.md entry when history is on, then commit (`spec-kit/references/preflight.md` procedure): `spec(phase-3): [feature] tasks` (bugfix: `… bugfix tasks (BUG-NNN, …)`).
+- [ ] history.md entry when history is on, then commit (`spec-kit/references/preflight.md` procedure): `spec(phase-3): [feature] tasks` (bugfix: `… bugfix tasks (BUG-NNN, …)`). Size S / M, not bugfix: ONE commit `spec(phase-1-3)` with spec, clarify and plan, after ONE entry `Phase 1-3` (`spec-kit/references/commits.md`).
 
 ## Next
-S / M → one commit `spec(phase-1-3)`. Then the pre-implement review the phase card names — `skip` → `spec-kit-implement`; `lite` (P2, or P1 with Security medium / high) / `full` (P3) → `spec-kit-review` first. Bugfix mode → `spec-kit-implement` automatically.
+The pre-implement review the phase card names (the rule: that row of `spec-kit/references/rigor.md`) — `skip` → `spec-kit-implement`; `lite` / `full` → `spec-kit-review` first. Bugfix mode → `spec-kit-implement` automatically.

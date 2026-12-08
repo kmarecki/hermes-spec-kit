@@ -52,7 +52,7 @@ Used by the close (ADRs, AGENTS.md) and by the final review (merge checklist). O
 use the default.
 
 ```
-# adr_dir: docs/adr             # set by the constitution (scale = platform); default: first existing of docs/adr, docs/decisions, doc/adr, adr
+# adr_dir: docs/adr             # set by the constitution (scale = platform); default: first existing of docs/adr, docs/decisions, doc/adr, adr · none = asked at a close and declined, not asked again
 # adr_index: docs/adr/README.md # the ADR list to update; default: README.md / index.md in adr_dir
 agents_file: AGENTS.md          # the agent context file kept current at close (also CLAUDE.md if it restates it)
 merge_checklist: specs/merge-checklist.md

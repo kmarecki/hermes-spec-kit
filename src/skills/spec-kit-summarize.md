@@ -26,20 +26,18 @@ metadata:
 ## Steps
 1. Tasks and bugs: count; mark done tasks `[X]` only; **never change a bug status**; `claimed` bugs → *Unverified claims*.
 2. Evidence table [Evidence table]. No oracle → ❌ unverified.
-3. Gaps and health, as deep as the level asks [Gap analysis].
-4. Deviations → propose each spec / plan patch; **WAIT**. Regenerate `plan.md` → `## Current Design`.
-5. ADRs: harvest, apply the bar, propose, **WAIT** per ADR, update the index [ADRs].
-6. AGENTS.md and the files restating it: targeted patches; **WAIT**; never rewrite [AGENTS.md].
-7. Runbooks and changelog — only what the project keeps [Runbooks and changelog].
-8. Design docs, the epic row and the epic's follow-ups — only what the project keeps [Design doc and epic row].
-9. Write `close.md` (`spec-kit/templates/close-template.md`); `## Facts` = `facts_md` from `mcp_spec_kit_close_feature`, pasted once [Facts block]. ❌ Not Done gaps → new `open` bugs.
-10. `change-record.md` (`spec-kit/templates/change-record-template.md`) [Change record].
-11. Make the folder cold: `mcp_spec_kit_archive_feature(feature)` [Cold].
+3. Gaps and health, as deep as the level asks [Gap analysis]. A ❌ Not Done gap → **BLOCK**: do not write `close.md`; log the bug, route `bugfix [feature]` [Not Done].
+4. Draft, do not ask yet: the spec / plan patch per deviation; ADRs that pass the bar [ADRs]; targeted patches to AGENTS.md and the files restating it [AGENTS.md]; runbooks and changelog [Runbooks and changelog]; design docs, the epic row and its follow-ups [Design doc and epic row] — only what the project keeps.
+5. **ONE approval** [Approval list]: every draft of step 4 in one numbered list; the user strikes what they reject; **WAIT** once; apply the rest. P1: this is the only confirmation.
+6. Regenerate `plan.md` → `## Current Design`; update the ADR index.
+7. Write `close.md` (`spec-kit/templates/close-template.md`); `## Facts` = `facts_md` from `mcp_spec_kit_close_feature`, pasted once [Facts block].
+8. `change-record.md` (`spec-kit/templates/change-record-template.md`) [Change record].
+9. Make the folder cold: `mcp_spec_kit_archive_feature(feature)` [Cold].
 
 ## Done when
 - [ ] close.md written (and change-record.md where required, no field blank); no bug status changed; design doc / epic row patched or "none kept" recorded.
-- [ ] MCP: `mcp_spec_kit_close_feature` → success · `mcp_spec_kit_lint_artifacts` → 0 errors.
+- [ ] No ❌ Not Done gap (else blocked, nothing below applies). MCP: `mcp_spec_kit_close_feature` → success · `mcp_spec_kit_lint_artifacts` → 0 errors.
 - [ ] History entry when on, then ONE commit with everything this phase wrote (`spec-kit/references/commits.md`).
 
 ## Next
-Feature **Complete**. Open THE PR, the only one (`ci_before_pr: required` → after the pipeline passed on the branch); `spec-kit-specify` for the next feature, `bugfix [feature]` if gaps became bugs.
+Feature **Complete**. THE PR, the only one: opened now, or the draft marked ready (`spec-kit/references/commits.md`); `spec-kit-specify` for the next feature.

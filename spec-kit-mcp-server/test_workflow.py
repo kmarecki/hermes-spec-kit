@@ -33,7 +33,7 @@ async def call(s, tool, args=None):
 
 
 FINAL = """
-## Round {n} — 2026-10-26 — review:hermes
+## Round {n} — 2026-10-26 — review:hermes · model: m-1
 
 **Verdict**: {v}
 **Reviewed-commit**: {c}
@@ -262,7 +262,7 @@ async def test_next_id_and_lint(s, root):
     d = await call(s, "get_feature_state", {"feature": "f9"})
     check("id-first task lines ('- T001 [X] …') are parsed", d["state"]["tasks"] == {"total": 3, "done": 2, "bugfix": 1}, json.dumps(d["state"]["tasks"]))
     write(root, "f5", "evidence/T002-probe-rates.txt", "cmd\nresult\n")
-    write(root, "f5", "evidence/core-red.txt", "cmd\nFAILED\n")
+    write(root, "f5", "evidence/core-red.txt", "cmd\nFAILED\n"); write(root, "f5", "evidence/core-green.txt", "cmd\n1 passed\n")
     d = await call(s, "lint_artifacts", {"feature": "f5"})
     msgs = " | ".join(f["msg"] for f in d["findings"])
     check("  with probe + red files → no warnings", "[SEAM]" not in msgs and "[TEST]" not in msgs, msgs)
@@ -590,7 +590,10 @@ async def test_rigor(s, root):
     head = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=root, capture_output=True, text=True).stdout.strip()
     write(root, "r1", "review-final.md", FINAL.format(n=1, v="READY", c=head))
     d = await call(s, "advance_phase", {"feature": "r1", "from_phase": 5})
-    check("lean: ACs without acceptance.md → the self-check opens the gate", d.get("success"), json.dumps(d))
+    check("lean: ACs without acceptance.md → blocked: every level records one acceptance round", "acceptance.md" in d.get("error", ""), json.dumps(d))
+    write(root, "r1", "acceptance.md", f"# Acceptance\n\n## Round 1 — x\n\n**Result**: PASS\n**Commit**: {head}\n")
+    d = await call(s, "advance_phase", {"feature": "r1", "from_phase": 5})
+    check("  with the one recorded round → the gate opens", d.get("success"), json.dumps(d))
     write(root, "r1", "close.md", "# Close\n\n## Architecture Decisions\n\nnone\n")
     d = await call(s, "lint_artifacts", {"feature": "r1"})
     check("lean close without change-record.md → no warning", not any("change-record" in f["msg"] for f in d["findings"]))
@@ -648,7 +651,7 @@ async def test_rigor_gates(s, root):
     check("  round naming output: → quiet", not any("oracle" in f["msg"] for f in d["findings"]))
 
     conv.write_text("rigor: strict\n")
-    write(root, "t2", "spec.md", "# Spec\n\n**Size**: L — x\n")
+    write(root, "t2", "spec.md", "# Spec\n\n**Size**: L — x\n**Security**: none — x\n")
     write(root, "t2", "plan.md", "# Plan\n"); write(root, "t2", "tasks.md", "# Tasks\n- [x] T001 t — src/b.py\n")
     write(root, "t2", "history.md", "# Process History\n")
     write(root, "t2", "review-final.md", FINAL.format(n=1, v="READY", c=head) + "**Approved-by**: [<human> — quoted]\n")
@@ -657,7 +660,7 @@ async def test_rigor_gates(s, root):
     write(root, "t2", "review-final.md", FINAL.format(n=1, v="READY", c=head) + '**Approved-by**: K. Owner — "approved"\n')
     d = await call(s, "advance_phase", {"feature": "t2", "from_phase": 5})
     check("  named human → gate opens", d.get("success"), json.dumps(d))
-    write(root, "t3", "spec.md", "# Spec\n\n**Size**: M — x\n"); write(root, "t3", "plan.md", "# Plan\n")
+    write(root, "t3", "spec.md", "# Spec\n\n**Size**: M — x\n**Security**: none — x\n"); write(root, "t3", "plan.md", "# Plan\n")
     write(root, "t3", "tasks.md", "# Tasks\n- [x] T001 t — src/c.py\n"); write(root, "t3", "history.md", "# Process History\n")
     write(root, "t3", "review-final.md", FINAL.format(n=1, v="READY", c=head))
     d = await call(s, "advance_phase", {"feature": "t3", "from_phase": 5})
@@ -1044,6 +1047,7 @@ async def test_tail_findings_and_sync(s, root):
     d = await call(s, "lint_artifacts", {"feature": "g1"}); msgs = " | ".join(f["msg"] for f in d["findings"])
     check("  BF-001 named but not in tasks.md → warning", "BF-001" in msgs and "not in tasks.md" in msgs, msgs)
     write(root, "g1", "tasks.md", "# Tasks\n**Implemented-by**: claude\n- [x] T001 t — src/a.py\n- [x] BF-001 [TEST] tenant check — src/a.py\n")
+    write(root, "g1", "evidence/BF-001-green.txt", "1 passed\n")
     r2 = FINAL.format(n=2, v="READY", c="abc1235")
     write(root, "g1", "review-final.md", "# Final review\n" + r1 + r2)
     d = await call(s, "lint_artifacts", {"feature": "g1"}); msgs = " | ".join(f["msg"] for f in d["findings"])
@@ -1474,7 +1478,7 @@ async def test_review_fixes(s, root):
     write(root, "u4", "spec.md", "# Spec\n\n**Size**: S — x\n**Security**: none — x\n"); write(root, "u4", "plan.md", "# Plan\n\n## Current Design\n")
     write(root, "u4", "tasks.md", "# Tasks\n**Implemented-by**: claude\n- [x] T001 t — src/a.py\n")
     write(root, "u4", "review-final.md", "# Final review\n\n## Round 1 — 2026-10-01 — review:codex\n\n**Verdict**: READY\n**Reviewed-commit**: abc1234\nci:123/Unit\n")
-    write(root, "u4", "close.md", "# Close\n\n## Facts\n\n## Architecture Decisions\nnone\n"); write(root, "u4", "change-record.md", "# CR\n")
+    write(root, "u4", "close.md", "# Close\n\n## Architecture Decisions\nnone\n"); write(root, "u4", "change-record.md", "# CR\n")   # no Facts block: closed before the rule
     d = await call(s, "lint_artifacts", {"feature": "u4"})
     check("3: a feature closed before the rule is not failed for a missing final-ci.txt", not any("final-ci.txt" in f["msg"] for f in d["findings"]) and d["success"], json.dumps(d["findings"]))
 

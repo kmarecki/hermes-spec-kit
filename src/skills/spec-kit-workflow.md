@@ -36,7 +36,7 @@ metadata:
 A close doc with ⚠️ / ❌ artifact rows → warn "drift — run refresh". Inject constitution principles as guidance (not gates) when routing.
 
 ## Loops [Bugfix, Reopen]
-- `bugfix [feature]`: closed → "use `reopen`"; each open bug needs a Plan Ref and no pending clarification; then **auto-chain** `spec-kit-plan` → `spec-kit-tasks` → `spec-kit-implement`. `quickfix [feature]` only on explicit request.
+- `bugfix [feature]`: closed → "use `reopen`"; a bug flagged *Requires Clarification* → `spec-kit-clarify` first; then **auto-chain**, no prompt: `spec-kit-plan` (it writes each Plan Ref) → `spec-kit-tasks` → `spec-kit-implement`. `quickfix [feature]` only on explicit request.
 - `accept [feature]`: rounds per `spec-kit/references/acceptance.md` §6; stop conditions → **ASK**. Never auto-close.
 - `reopen [feature]`: needs a close doc; the close appends.
 

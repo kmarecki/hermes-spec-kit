@@ -72,7 +72,7 @@ ISO/IEC 27001:2022 Annex A · NIS2 Directive (EU) 2022/2555 Art. 21(2) · NIST S
 | A.5.12 Classification of information | security level signals (personal data, tenant data) | B (partial) · F: data class per entity |
 | A.5.19–A.5.22 Supplier & ICT supply chain · NIS2 (d) | third-party row; `security_deps`; G11 licence check | B · F: SBOM |
 | A.5.24–A.5.26 Incident management · NIS2 (b), Art. 23 | security bug flag → incident procedure hand-off | B (hand-off only) |
-| A.5.33 Protection of records | additive-only artifacts; `change-record.md` survives the squash; `evidence/final-ci.txt` keeps the CI result after the run expires | all (final-ci.txt required at rigor regulated) |
+| A.5.33 Protection of records | additive-only artifacts; `change-record.md` survives the squash; `evidence/final-ci.txt` keeps the CI result after the run expires | all (final-ci.txt: when the project has a pipeline — `review_run` is `ci` or `pr`; then required at rigor regulated) |
 | A.5.37 Documented operating procedures | runbooks patched at close | all |
 | A.8.4 Access to source code | G5 / `security_secrets` — no secrets in the diff | all / B |
 | A.8.8 Technical vulnerabilities · NIS2 (e) | `security_deps`, `security_sast` blocking | B |

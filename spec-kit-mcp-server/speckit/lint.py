@@ -14,12 +14,12 @@ from .core import (
     CLOSE_DOCS, FINAL_REVIEW, FREEZE_FILE, LEGACY_BUG_STATUSES, PASSING_VERDICTS, REVIEW_LINE_CAP,
     RIGOR_LEVELS, SIZES, VERIFIED_BY_RE, _ACC_COMMIT_RE, _ACC_RESULT_RE, _FINDING_ROW_RE,
     _ORACLE_RE, _PATH_TOKEN_RE, _REVIEWED_COMMIT_RE, _REVIEW_LABEL_RE, _ROUND_RE,
-    _TASK_RE, _TEST_AFTER_RE, _VERDICT_RE, _feature_dir,
+    _TASK_RE, _TEST_AFTER_RE, _TESTS_BY_RE, _VERDICT_RE, _feature_dir,
 )
 from .epics import SECURITY_LEVELS, _epic_defaults, _epic_features_file, _epic_followups
-from .freeze import _changed_since_red, _frozen_changed
+from .freeze import _changed_since_red, _freeze, _frozen_changed, _never_failed
 from .gitstate import _matching
-from .review import _IMAGE_EXT, _ROUND_MODEL_RE, _ROUND_REVIEWER_RE, _final_review, _last_round_text
+from .review import _closed_before_gate, _IMAGE_EXT, _ROUND_MODEL_RE, _ROUND_REVIEWER_RE, _final_review, _last_round_text
 from .settings import (
     KEY_SPECS, PROFILE_TEMPLATE, _checklist, _conventions, _process, _project_rigor, _review_run,
     _rigor, _rigor_name, _rigor_ruling, _security_of, _spec_rigor,
@@ -68,6 +68,37 @@ def _rule_bugs(c):
     return findings
 
 
+_ZERO_FAIL_RE = re.compile(r"(?i)\b0\s+(?:failed|failing|failures?|errors?)\b|\b(?:failed|failures?|errors?)\s*[:=]\s*0\b")
+
+_FAIL_SIGNAL_RE = re.compile(r"(?i)\bfail(?:ed|ing|ures?|s)?\b|\bnot ok\b|\bAssertion|\berror\b|\bpanic\b|[✗✘×]")
+
+
+def _rule_test_author(c):
+    """`test_author` fresh | other-agent: tasks.md names who wrote the acceptance and security tests."""
+    findings = []
+    fd, want = c.fd, c.state["keys"]["test_author"]
+    if want == "self" or not (fd / "tasks.md").exists() or _closed_before_gate(fd):
+        return findings
+    text = (fd / "tasks.md").read_text(errors="replace")
+    done = [m for line in text.splitlines() if (m := _TASK_RE.match(line)) and (_task_mark(m) or " ") in "xX"
+            and "[TEST]" in line and ("[AC-" in line or "[SEC]" in line)]
+    if not done:
+        return findings
+    sev = "error" if c.regulated else "warning"
+    by = _TESTS_BY_RE.search(text)
+    if not by:
+        findings.append({"file": "tasks.md", "severity": sev, "msg": f"test_author: {want} — add '**Tests-by**: <agent>' to the tasks.md header: who wrote the [AC-###] and [SEC] tests from the spec, before the implementation was written (references/rigor.md)"})
+        return findings
+    author = by.group(1).strip().lower()
+    name = re.split(r"[\s·(—,]", author, maxsplit=1)[0]
+    mine = name in c.state["implemented_by"]
+    if want == "other-agent" and mine:
+        findings.append({"file": "tasks.md", "severity": sev, "msg": f"test_author: other-agent but **Tests-by**: {name} also implemented the feature — the tests are another agent's, written from the spec alone"})
+    if want == "fresh" and mine and not re.search(r"fresh context:\s*yes", author):
+        findings.append({"file": "tasks.md", "severity": sev, "msg": f"test_author: fresh but **Tests-by**: {name} implemented the feature — name another agent, or '{name} (fresh context: yes)' for a sub-agent that saw only the spec and the contracts"})
+    return findings
+
+
 def _rule_tasks(c):
     """Tasks.md: probes and fixtures per [SEAM], RED files per done [TEST], ids."""
     findings = []
@@ -79,6 +110,8 @@ def _rule_tasks(c):
         rigor = _rigor(fd)[0]
         process = _process(fd)
         test_after = bool(_TEST_AFTER_RE.search(tasks_text))
+        red_proven = any("-red" in e for e in evidence) or any((o or {}).get("failed") for o in ((_freeze(fd) or {}).get("red") or {}).values())
+        green_reported = False
         for line in tasks_text.splitlines():
             m = _TASK_RE.match(line)
             if not m or (_task_mark(m) or " ") not in "xX":
@@ -98,9 +131,22 @@ def _rule_tasks(c):
                 if fixtures and not any(c in evidence for c in cited):
                     findings.append({"file": "tasks.md", "severity": "error" if rigor == "regulated" else "warning",
                                      "msg": f"{tid} [SEAM] fixture {fixtures[0]} cites no probe file — name evidence/{tid}-probe-<seam>.txt on the task line (probe:…) or inside the fixture (references/evidence.md)"})
-            if "[TEST]" in line and not test_after and not any("-red" in e for e in evidence) \
-                    and (process == 3 or (process == 2 and "[AC-" in line) or "[SEC]" in line):
-                findings.append({"file": "tasks.md", "severity": "warning", "msg": f"{tid} [TEST] marked done but no *-red* file in evidence/ ({'[SEC] at every level, compliance.md §6' if '[SEC]' in line else f'process P{process}, rigor.md'})"})
+            # the failing run: a *-red* file, or the result files recorded by acceptance_freeze(red_results=…).
+            # Test-after skips it — except for a [SEC] test, which proves at every level that it can fail.
+            sec = "[SEC]" in line
+            if "[TEST]" in line and not red_proven and (sec or not test_after) \
+                    and (process == 3 or (process == 2 and "[AC-" in line) or sec):
+                findings.append({"file": "tasks.md", "severity": "warning", "msg": f"{tid} [TEST] marked done but no failing run is recorded — a *-red* file in evidence/, or acceptance_freeze red_results=<result files> (run the tests before the implementation, or with it reverted) ({'[SEC] at every level, test-after too — compliance.md §6' if sec else f'process P{process}, rigor.md'})"})
+            if "[TEST]" in line and process >= 2 and not any("-green" in e for e in evidence) and not green_reported:
+                green_reported = True
+                findings.append({"file": "tasks.md", "severity": "error" if rigor == "regulated" else "warning", "msg": f"{tid} [TEST] marked done but evidence/ has no *-green* file — save the phase's passing run (references/evidence.md)"})
+        for name in evidence:
+            if "-red" in name and name.endswith((".txt", ".log")):
+                body = _ZERO_FAIL_RE.sub("", (fd / "evidence" / name).read_text(errors="replace"))
+                if not _FAIL_SIGNAL_RE.search(body):
+                    findings.append({"file": f"evidence/{name}", "severity": "error", "msg": "the RED file shows no failing test — it must be the output of the tests failing because the behaviour is missing (run them before the implementation, or with it reverted)"})
+        for ac in _never_failed(fd):
+            findings.append({"file": FREEZE_FILE, "severity": "error", "msg": f"{ac}: its tests passed in the failing run (without the implementation) — a test that cannot fail proves nothing; fix the test and record the run again"})
         for kind in ("T", "BF"):
             nums = [t["num"] for t in tasks if t["kind"] == kind]
             if nums != sorted(nums):
@@ -284,7 +330,7 @@ def _rule_reviewer_and_ci(c):
     findings = []
     state, fd, regulated = c.state, c.fd, c.regulated
     header = _ROUND_RE.search(_last_round_text(fd, FINAL_REVIEW))
-    closed = any((fd / d).exists() for d in CLOSE_DOCS)
+    closed = _closed_before_gate(fd)
     if header and ("final_review" in state["keys"]["set"] or (regulated and not closed)):
         # rigor regulated without the key: the review is still another agent's (rigor.md, keys table);
         # a feature closed before this rule keeps its record as it was
@@ -298,7 +344,7 @@ def _rule_reviewer_and_ci(c):
             findings.append({"file": FINAL_REVIEW, "severity": "warning", "msg": "final_review: fresh but the latest round is neither review:<other-agent> nor 'self-review by <agent> (fresh context: yes)'"})
         if want != "self-check" and not _ROUND_MODEL_RE.search(h):
             findings.append({"file": FINAL_REVIEW, "severity": "error" if regulated else "warning", "msg": "the latest round header names no model: — append '· model: <model id>' (who reviewed is part of the record)"})
-    if header and regulated and _review_run() != "local" and not any((fd / c).exists() for c in CLOSE_DOCS):
+    if header and regulated and _review_run() != "local" and not closed:
         ci_file, reviewed = fd / "evidence" / "final-ci.txt", _REVIEWED_COMMIT_RE.search(_last_round_text(fd, FINAL_REVIEW))
         if not ci_file.exists():
             findings.append({"file": "evidence/final-ci.txt", "severity": "error", "msg": f"review_run: {_review_run()} — evidence/final-ci.txt is missing: the per-job results and the source commit (CI runs expire; the committed summary is the record)"})
@@ -501,6 +547,7 @@ def _rule_history(c):
 
 
 RULES = [
+    _rule_test_author,
     _rule_regulated_keys,
     _rule_bugs,
     _rule_tasks,

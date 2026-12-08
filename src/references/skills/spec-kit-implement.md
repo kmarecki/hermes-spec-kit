@@ -11,7 +11,20 @@ Phase N (Setup → Foundational → stories → Polish; S: the one flat list is 
               RED evidence row of rigor.md asks for it at this level (a [TEST] [SEC] always:
               compliance.md §6). Test-after (tasks.md header): no RED — code, then the tests,
               freeze after GREEN.
-              then mcp_spec_kit_acceptance_freeze(feature)   # the guard test_freeze selects (acceptance.md §4)
+              test_author fresh | other-agent (rigor.md): the [AC-###] and [SEC] tests are
+              written by that agent from spec.md and contracts/ only — hand it those files and
+              the test conventions, nothing of the implementation; **Tests-by**: <agent> in the
+              tasks.md header.
+              then mcp_spec_kit_acceptance_freeze(feature, red_results=<JUnit / TRX of the
+              failing run, when the runner writes one>)   # the guard test_freeze selects
+              (acceptance.md §4); the server reads the results: a test that PASSED in the
+              failing run cannot fail — it blocks the close until it is fixed.
+THE FAILING RUN, EITHER WAY  what is proven is that the test can fail, not the order of typing.
+              Written first: the run above. Written after (test-after, a refactor, a bugfix on
+              legacy code, a [SEC] test under test-after): revert the implementation, run,
+              restore — `git stash push -- <implementation paths>` → run the phase's tests →
+              save the output as evidence/<phase>-red.txt (and pass the result file as
+              red_results) → `git stash pop`. Lint reads the file: it must show a failing test.
 ═══ SEAMS ═══ for each [SEAM] task: read-only probe of the real system/data FIRST
               → evidence/<TASK>-probe-<seam>.txt (command + result); the fixture has the SAME
               shape (columns, rows per key, types) and NAMES its probe file — "_probe":
@@ -49,8 +62,9 @@ Phase N (Setup → Foundational → stories → Polish; S: the one flat list is 
   STOP and ASK; a refreeze needs the user's ruling (`acceptance_freeze refreeze=true reason=…`).
 - TDD bypassed (`tasks.md` header): implement and verify manually per task; the acceptance tests
   are written after the code and frozen at the first acceptance round.
-- Legacy code without tests: characterisation test first (`evidence/<TASK>-characterisation.txt`),
-  then change it. Untestable (visual, race, external) → note beside the task; the close flags it.
+- Legacy code without tests, or a pure refactor: characterisation test first — it passes on the
+  old code (`evidence/<TASK>-characterisation.txt`), stays green through the change, and proves
+  it can fail by the failing run with the change reverted to a deliberately broken value. Untestable (visual, race, external) → note beside the task; the close flags it.
 - Re-run: find the first incomplete phase, resume at its RED; keep earlier `[X]` marks.
 - After compaction or at every sub-phase start: `mcp_spec_kit_get_next_actions` (the phase card).
 
@@ -88,8 +102,11 @@ A commit stales a review or acceptance round only when it touches a lane's paths
 code outside `specs/`); specs and docs never do; code that no lane claims stales every lane, so
 give shared libraries and build files a lane. A glob without a slash matches at any depth. The phase card names the stale lanes.
 
+- After the tail: `mcp_spec_kit_advance_phase(from_phase=4)`, then the route. No separate build
+  step — LANES built and tested. When the review will read a PR (the PR rule of
+  `spec-kit/references/commits.md`), the DRAFT PR is opened here.
 - Routing after the tail follows `acceptance_run` (`spec-kit/references/acceptance.md` §6); at P1
-  the accept is one recorded run, no loop — failures → bugs, the user decides.
+  the accept is ONE recorded round, no loop — failures → bugs, the user decides.
 - Legacy spec without ACs → full suite → `evidence/regression-<date>.txt` + `ci:<run-id>` when a
   pipeline exists (no pipeline → "unverified claim"); failures → classify NEW vs PRE-EXISTING,
   one umbrella `BF-REGRESSION-001` task, fix, re-run, commit (commits.md).

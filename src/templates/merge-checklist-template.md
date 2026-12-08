@@ -18,7 +18,7 @@ format_check:  [e.g. dotnet format --verify-no-changes | npm run prettier:diff]
 extra:         [any other command that must pass, e.g. architecture tests]
 
 # Where the checks run (default local = every command above, on this machine)
-review_run:    local                       # local | ci (queue ci_jobs) | pr (the PR's required checks)
+review_run:    local                       # local | ci (queue ci_jobs) | pr (the checks of the draft PR implement opens — commits.md)
 ci_jobs:       [check=pipeline/job, …, e.g. test=Tests-BuildValidation/BffUnitTests, lint=Web/eslint]
 ci_queue:      [e.g. az pipelines run --name {pipeline} --branch {branch} | gh workflow run {pipeline} --ref {branch}]
 ci_status:     [per-job results + source commit, e.g. az pipelines runs show --id {run} | gh run view {run} --json headSha,jobs]
@@ -44,6 +44,7 @@ acceptance_max_rounds:    5
 # final_review:       fresh              # self-check | fresh | other-agent — absent: by process level
 # premerge_findings:  tasks              # bugs | tasks (BF-### + a findings row) — absent: bugs
 # test_freeze:        diff               # hash | diff | off — absent: hash
+# test_author:        fresh              # self | fresh | other-agent — who writes the [AC-###] and [SEC] tests (rigor.md) — absent: self
 # demo_checkpoint:    ui                 # off | ui | always — a [DEMO] task ends the first implement phase — absent: off
 # demo_walk:          e2e                # human | e2e — e2e: the acceptance_e2e platform runs the slice instead of a person — absent: human
 # evidence_images:    external           # commit | external — absent: commit
