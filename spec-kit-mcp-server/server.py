@@ -547,18 +547,31 @@ def _sha(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def _ws_sha(path):
+    """SHA-256 of the content as a formatter leaves it unchanged: per line the indentation is kept
+    (it carries meaning — a statement that leaves its block is a different test), every other
+    whitespace is dropped, blank lines and line-ending style are ignored."""
+    lines = []
+    for raw in Path(path).read_bytes().splitlines():
+        body = raw.strip()
+        if body:
+            indent = raw[:len(raw) - len(raw.lstrip())].replace(b"\t", b"    ")
+            lines.append(indent + re.sub(rb"\s+", b"", body))
+    return hashlib.sha256(b"\n".join(lines)).hexdigest()
+
+
 def _digest(path):
-    """The digest a freeze records now. Key `test_freeze` written → `ws:<sha>` of the content with
-    all whitespace removed (a formatter does not trip it); key absent → the byte SHA-256, as before."""
+    """The digest a freeze records now. Key `test_freeze` written → `ws:<sha>` (_ws_sha: spacing,
+    blank lines and line ends do not trip it, indentation does); key absent → the byte SHA-256."""
     if "test_freeze" in _keys()["set"]:
-        return "ws:" + hashlib.sha256(re.sub(rb"\s+", b"", Path(path).read_bytes())).hexdigest()
+        return "ws:" + _ws_sha(path)
     return _sha(path)
 
 
 def _digest_matches(path, digest):
     """Compare a file with a recorded digest of either kind (older freezes keep their byte hash)."""
     if digest.startswith("ws:"):
-        return "ws:" + hashlib.sha256(re.sub(rb"\s+", b"", Path(path).read_bytes())).hexdigest() == digest
+        return "ws:" + _ws_sha(path) == digest
     return _sha(path) == digest
 
 
@@ -654,7 +667,6 @@ def _facts_md(facts):
         + (f" · claimed, unverified: {', '.join(facts['claimed_unverified'])}" if facts["claimed_unverified"] else ""),
         f"- Open follow-ups: {'; '.join(facts['follow_ups']) or 'none'}",
         f"- Unconfirmed assumptions: {', '.join(facts['unconfirmed_assumptions']) or 'none'}",
-        f"- Health: {facts['health']} % — done tasks, verified bugs and passing ACs only; it does not measure the lines above",
     ]) + "\n"
 
 
@@ -816,7 +828,15 @@ def _keys():
     values, blocks = _checklist()
     conv = _conventions()
     out, written, invalid = {}, [], []
+    files = {"merge-checklist": "specs/merge-checklist.md", "git-conventions": "specs/git-conventions.md"}
+    for key in ("rigor", "compliance", "history"):   # each setting has one home
+        if key in values:
+            invalid.append(f"{key}: written in {files['merge-checklist']} but read only from {files['git-conventions']}")
     for key, (where, allowed, absent) in KEY_SPECS.items():
+        elsewhere = conv.get(key) if where == "merge-checklist" else values.get(key)
+        if elsewhere is not None:
+            other = "git-conventions" if where == "merge-checklist" else "merge-checklist"
+            invalid.append(f"{key}: written in {files[other]} but read only from {files[where]}")
         raw = values.get(key) if where == "merge-checklist" else _value(conv.get(key))
         val = absent
         if raw is not None:
@@ -1925,15 +1945,15 @@ def lint_artifacts(feature: str) -> str:
             text = " | ".join(" | ".join(cells) for _, cells in hits)
             bfs = sorted(set(re.findall(r"BF-\d+", text)))
             if sev in ("CRITICAL", "HIGH") and not bfs and "deferred" not in text.lower():
-                findings.append({"file": FINAL_REVIEW, "severity": "warning", "msg": f"{rid} ({sev}) names no BF-### task (premerge_findings: tasks) — add the task and its id to the row, or mark the row deferred with the owner's ruling"})
+                findings.append({"file": FINAL_REVIEW, "severity": "error" if regulated else "warning", "msg": f"{rid} ({sev}) names no BF-### task (premerge_findings: tasks) — add the task and its id to the row, or mark the row deferred with the owner's ruling"})
             for bf in bfs:
                 if bf not in task_state:
-                    findings.append({"file": FINAL_REVIEW, "severity": "warning", "msg": f"{rid} names {bf}, which is not in tasks.md"})
+                    findings.append({"file": FINAL_REVIEW, "severity": "error" if regulated else "warning", "msg": f"{rid} names {bf}, which is not in tasks.md"})
                 elif task_state[bf] and fr_state.get("verdict") in PASSING_VERDICTS and not any(
                         len(cells) >= 3 and re.fullmatch(r"`?[0-9a-f]{7,40}`?", cells[-2]) and re.search(r"ci:\S|review:\S|\buser\b|output:\S", cells[-1]) for _, cells in hits):
-                    findings.append({"file": FINAL_REVIEW, "severity": "warning", "msg": f"{bf} ({rid}) is done but no findings row records its fix commit and Verified by (the delta round's row: … | {bf} | <sha> | ci:<id> / review:<agent> / user |)"})
+                    findings.append({"file": FINAL_REVIEW, "severity": "error" if regulated else "warning", "msg": f"{bf} ({rid}) is done but no findings row records its fix commit and Verified by (the delta round's row: … | {bf} | <sha> | ci:<id> / review:<agent> / user |)"})
     for bad in state["keys"]["invalid"]:
-        findings.append({"file": "specs/merge-checklist.md" if bad.split(":")[0] in ("lanes", "trigger_paths") or KEY_SPECS[bad.split(":")[0]][0] == "merge-checklist" else "specs/git-conventions.md",
+        findings.append({"file": "specs/merge-checklist.md" if KEY_SPECS.get(bad.split(":")[0], ("merge-checklist",))[0] == "merge-checklist" else "specs/git-conventions.md",
                          "severity": "warning", "msg": f"{bad} — not applied (references/rigor.md, the keys table)"})
     spec_rigor = _RIGOR_RE.search((fd / "spec.md").read_text(errors="replace")) if (fd / "spec.md").exists() else None
     project_rigor = _project_rigor()

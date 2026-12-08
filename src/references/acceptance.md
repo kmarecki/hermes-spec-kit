@@ -68,7 +68,8 @@ files). From then on a frozen test may only change with the user's approval
 what stops a loop from "passing" by weakening the tests.
 
 `test_freeze` (merge-checklist) chooses the guard: `hash` — as above, and with the key written the
-hash ignores whitespace, so a formatter does not trip it (key absent: the byte hash, as before) ·
+hash ignores spacing, blank lines and line ends but not indentation, so a formatter's reflow inside
+a line does not trip it and a statement leaving its block does (key absent: the byte hash, as before) ·
 `diff` — nothing is refused; `acceptance_status` and lint list the AC tests changed since RED and
 the final review reads their diff and says whether a change weakens a criterion · `off` — no guard.
 

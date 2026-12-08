@@ -283,7 +283,8 @@ The constitution decides the rules; this step decides which living documents the
 
 ```
 WRITE rigor: <mvp|standard|regulated>; mvp + Principle 5 = A → blocked_branches: none (trunk);
-  regulated → also compliance: baseline (never none).
+  regulated implies compliance: baseline — do NOT also write the compliance key (one setting,
+  one place); remove a "compliance: none" line if one exists.
 PROFILE KEYS  mcp_spec_kit_project_status → profile.template (the values for this rigor; the
   table in spec-kit/references/rigor.md) + profile.also_set (lanes, trigger_paths) + the
   proposals confirmed in Step 1. PRESENT one table — key · value · what changes compared with

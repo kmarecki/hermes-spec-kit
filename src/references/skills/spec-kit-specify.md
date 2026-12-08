@@ -35,8 +35,7 @@ Size S and M, after the user confirms the spec: run `spec-kit-plan` (S: short) a
 The pre-implement review stays its own step after the commit. L: one commit per phase.
 
 ## Questions — blocking or confirmed later
-Ask now only a question whose wrong answer is expensive to undo: the data model, an external
-contract, the security model, a destructive operation, scope the description did not ask for.
+Ask now only a blocking question — the list is `spec-kit/references/preflight.md` 6, nowhere else.
 Every other open point is taken as the recommended option and recorded in `decisions.md` as an
 `assumption` with `Confirm at: demo` (anything the user can see in the running slice) or
 `final-review` (the rest) — confirmed in bulk at that checkpoint, not one prompt at a time. Never

@@ -102,10 +102,11 @@ one that survives the squash-merge.
 The health figure says how many tasks, bugs and ACs are done; it was 100 % before most late bugs.
 `mcp_spec_kit_close_feature` returns `facts` and `facts_md`: the CI runs the latest review and
 acceptance rounds cite, reviewer and model per review round, who verified each bug, findings the
-owner deferred, assumptions nobody confirmed. Paste `facts_md` into `close.md` and
-`change-record.md` unedited; "none" lines stay. An unconfirmed assumption is put to the owner now
-(one list) or stays listed — never silently dropped. Deferred findings also go to the epic's
-`## Follow-ups` (or the tracker when the feature has no epic).
+owner deferred, assumptions nobody confirmed. Paste `facts_md` into `close.md` unedited, once —
+"none" lines stay; the change record's rows point at that section instead of repeating it. An unconfirmed assumption is put to the owner now
+(one list) or stays listed — never silently dropped. A deferred finding has one home each for
+its two facts: the review round's row says what it is, the epic's `## Follow-ups` row (the tracker
+when there is no epic) says what happens to it — that row cites the Q id, it does not restate it.
 
 ## Reopen
 Close doc exists → APPEND `## Reopened — <date>` (previous health → new health, changed

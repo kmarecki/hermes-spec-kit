@@ -62,7 +62,9 @@ Lint warns past the line caps and at 40 KB per live file; `next_id` reads the ar
 
 ## Keys the constitution writes per rigor
 
-In `specs/merge-checklist.md` unless marked *(gc)* = `specs/git-conventions.md`. An absent key keeps
+In `specs/merge-checklist.md` unless marked *(gc)* = `specs/git-conventions.md` — each key is read
+from that one file (lint warns when it is written in the other). This table is the one place the
+values per rigor are written down; the server's copy is checked against it. An absent key keeps
 the behaviour in the **Absent** column, so an existing project changes only when it adds the key.
 
 | Key — what it decides | Absent | mvp | standard | regulated |

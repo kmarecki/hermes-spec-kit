@@ -24,7 +24,10 @@ Design and evidence: `research/lean-profiles-design-2026-12.md`. No skill, artif
   review; a `[SEAM]` fixture names its probe (lint); `decisions.md` gains `Confirm at` and only blocking
   questions are asked at once; a constitution without Principle 1 is asked once, with an offer to amend it.
 - **Close**: `close_feature` returns `facts` / `facts_md` (CI ids, reviewer and model per round, who verified each
-  bug, deferred findings, unconfirmed assumptions) for the `## Facts` block of close.md and the change record.
+  bug, deferred findings, unconfirmed assumptions) for the `## Facts` block of close.md; the change record points at it.
+- **One source of truth**: a key is read from one file (lint warns when it is in the other); `regulated` implies
+  baseline without a second key; the constitution does not restate rigor or branch settings; a finding is written
+  once and cited by id.
 - **Epic**: rigor scaling (mvp: E1–E3 in one pass), light epic for an MVP, `**Feature defaults**:`, `## Follow-ups`
   in features.md, compliance rows; `project_status` lists epics with open follow-ups.
 - **Constitution**: amends a constitution older than the principles instead of halting (`project_status`

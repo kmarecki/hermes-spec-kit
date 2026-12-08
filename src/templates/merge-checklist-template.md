@@ -35,8 +35,9 @@ acceptance_e2e_results:   [e.g. test-results/e2e-*.xml]
 acceptance_e2e_ready:     [exit 0 when the stack is up, e.g. curl -sf http://localhost:4200 >/dev/null]
 acceptance_max_rounds:    5
 
-# Profile keys (spec-kit/references/rigor.md — the constitution uncomments the set for the project's
-# rigor; a commented or absent key keeps the behaviour named last on its line)
+# Profile keys — the values per rigor are in spec-kit/references/rigor.md (the one table); the lines
+# below only show the format. The constitution uncomments the set for the project's rigor; a commented
+# or absent key keeps the behaviour named last on its line. Each key is read from this file only.
 # acceptance_run:     after-review       # before-review | after-review — absent: before-review (accept loop, then review)
 # review_max_rounds:  2                  # final-review rounds before a human decides — absent: unlimited
 # final_review:       fresh              # self-check | fresh | other-agent — absent: by process level

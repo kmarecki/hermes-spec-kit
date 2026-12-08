@@ -127,7 +127,8 @@ ROUND N+1  the delta only: the commits since the last Reviewed-commit, the findi
 NON-BLOCKING findings (MEDIUM, non-blocking ❌) → ASK the owner once, for the list, options in
            this order: defer (follow-up — the default) · fix now (reopens the review) · drop.
            "Fix now" costs a delta round and a new acceptance round; say so.
-premerge_findings: tasks  → a CRITICAL / HIGH finding is a BF-### task (mcp_spec_kit_next_id
+premerge_findings: tasks  → the finding is written ONCE, in its §3 row; the task line only cites it
+           ("BF-### fix Q1 — path"). A CRITICAL / HIGH finding is a BF-### task (mcp_spec_kit_next_id
            kind="BF"; tasks.md, before "Dependencies") and its §3 row names it. ONE fix batch
            (spec-kit-implement), then the delta round's row: … | BF-### | <fix sha> | ci:<id> /
            review:<agent> / user |. bugs.md keeps user-reported bugs, acceptance failures and

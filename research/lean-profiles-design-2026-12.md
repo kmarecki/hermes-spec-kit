@@ -191,11 +191,19 @@ Decisions taken while implementing, where the design left room:
 - With `lanes`, code that no lane claims stales every lane (only docs stale nothing).
 - A round past the cap carries `**Cap-decision**: <human> — "<words>"`; lint warns, rigor regulated blocks the close.
 - `lanes` and `trigger_paths` are indented blocks under their key in the merge checklist (`name: globs → command`).
-- `test_freeze` absent keeps the byte hash; the whitespace-insensitive hash starts when the key is written, so
-  existing `acceptance-freeze.json` files stay valid.
+- `test_freeze` absent keeps the byte hash; with the key written the hash ignores spacing, blank lines and line
+  ends but keeps indentation (owner, 2026-12-08), so existing `acceptance-freeze.json` files stay valid.
+- At the cap the owner is asked on the first NOT READY round at `review_max_rounds: 1` (owner, 2026-12-08).
+- One source of truth (owner, 2026-12-08): each key is read from one file and lint warns when it sits in the
+  other; `rigor: regulated` implies baseline and no `compliance:` key is written; the constitution no longer
+  restates the rigor or branch settings; `## Facts` is pasted into close.md only and the change record points at
+  it; a finding is written once (its review row) and tasks and follow-up rows cite its id; the blocking-question
+  list lives in preflight 6; the per-rigor key values live in `rigor.md` (the server's copy is test-checked).
+- At rigor regulated an incomplete finding row (no task, or no fix commit and Verified by) is a lint error.
 - C9 (fixture cites its probe) has no key: a lint warning at mvp and standard, an error at regulated.
 - The profile's key values live in the server too (`project_status.profile`); `test_skills.py` checks they match `rigor.md`.
 - `## Facts` missing from a close document is a lint warning at rigor regulated only.
+- With C18 changed as above, the facts block is no longer added to the change record (design: "close and change record").
 
 ## 10. First consumer: oesgpoint
 

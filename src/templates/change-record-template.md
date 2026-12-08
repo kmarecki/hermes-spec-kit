@@ -15,16 +15,12 @@
 | **Security level / scans** | [`compliance: baseline`: none/low/medium/high — reason · `final-security_*` results · approver (high) — else delete the row] |
 | **Data / schema / config changes** | [migrations, settings, infra; reversible?] |
 | **Implemented by** | [agents / humans — history.md entries, or the tasks.md `**Implemented-by**:` line] |
-| **Reviewed by** | review:<agent> / self-review (fresh context) · human PR reviewer: [name / pending] |
-| **Verification** | acceptance round N PASS @ <sha> · `ci:<id>` · probes: [n] · manual checks: [who, what, quoted] |
-| **Decisions** | rulings D-… (by [user]) · assumptions still unconfirmed: [ids / none] · ADRs: [NNNN / none] |
+| **Reviewed by** | agent rounds, models and CI runs: `close.md` § Facts (not repeated here) · human PR reviewer: [name / pending] |
+| **Verification** | acceptance round N PASS @ <sha> · probes: [n] · manual checks: [who, what, quoted] |
+| **Decisions** | rulings D-… (by [user]) · ADRs: [NNNN / none] · unconfirmed assumptions: `close.md` § Facts |
 | **Deployment approval** | [who / pipeline run / pending] |
 | **Rollback** | [revert PR / redeploy previous artefact / data rollback steps; "forward-only because …"] |
-| **Known follow-ups** | [MEDIUM findings, deferred ACs, open bugs by id / none] |
-
-## Facts
-
-[the same `## Facts` lines as close.md — what the health figure does not measure]
+| **Known follow-ups** | deferred findings: `close.md` § Facts, tracked in the epic's `## Follow-ups` or [tracker ids] · deferred ACs, open bugs: [ids / none] |
 
 ## Timeline
 

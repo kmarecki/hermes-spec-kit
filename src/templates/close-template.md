@@ -6,7 +6,7 @@
 
 ## Facts
 
-[`facts_md` from `mcp_spec_kit_close_feature`, pasted: CI · review rounds (reviewer, model, verdict, commit) · bugs verified by · open follow-ups · unconfirmed assumptions · health]
+[`facts_md` from `mcp_spec_kit_close_feature`, pasted once, here only — the change record points at this section: CI · review rounds (reviewer, model, verdict, commit) · bugs verified by · open follow-ups · unconfirmed assumptions]
 
 ## Evidence
 

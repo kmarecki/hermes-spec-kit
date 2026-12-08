@@ -343,7 +343,8 @@ gains the missing sections. Then confirm the proposed keys (one table):
 Features already in flight: a key applies from the next phase gate. Switching
 `acceptance_run` to `after-review` mid-feature only changes the order of the remaining steps;
 existing acceptance and review rounds stay valid. An existing `acceptance-freeze.json` keeps its
-byte hashes; files frozen after `test_freeze` is written use the whitespace-insensitive hash.
+byte hashes; files frozen after `test_freeze` is written use the hash that ignores spacing but
+keeps indentation. Each key is read from one file only; lint warns when it sits in the other.
 `decisions.md` files without the `Confirm at` column are not linted for it.
 
 ## Rollback Plan

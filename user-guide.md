@@ -744,22 +744,25 @@ compliance, the security level):
 `specs/merge-checklist.md` and `specs/git-conventions.md`, after showing them as one table. Every
 key is optional: a project that does not have it behaves as before.
 
-| Key | What it decides | mvp / standard / regulated |
-|---|---|---|
-| `acceptance_run` | `after-review`: final review → one fix batch → ONE acceptance round on the final code commit | after-review (all) |
-| `review_max_rounds` | review rounds before a person decides; the cap escalates, it never passes a review | 1 / 2 / 2 |
-| `final_review` | `self-check` · `fresh` · `other-agent`; the round header names the model | fresh / fresh / other-agent |
-| `premerge_findings` | `tasks`: a final-review finding is a `BF-###` task and a row in the round, not a bug entry | tasks (all) |
-| `test_freeze` | `hash` (whitespace ignored) · `diff` (the reviewer reads the change) · `off` | off / diff / hash |
-| `demo_checkpoint` | a `[DEMO]` task ends the first implement phase; assumptions marked `Confirm at: demo` are confirmed there | ui (all) |
-| `lanes` | name → paths → commands; a commit re-runs and stales only the lanes it touches; docs never stale a round | — / when detected / set |
-| `trigger_paths` | security / seam / ui / migration paths the diff scan checks against what the spec declared | — / — / set, blocking |
-| `sync_before_review`, `regen` | implement ends by taking in the base branch and regenerating derived files; drift is not a bug | merge (all) |
-| `ci_before_pr` | the pipeline passes on the branch before the PR is opened | optional / required with CI / required |
-| `evidence_images` | screenshots in git, or linked | external / external / commit what a manual AC cites |
+| Key | What it decides |
+|---|---|
+| `acceptance_run` | `after-review`: final review → one fix batch → ONE acceptance round on the final code commit |
+| `review_max_rounds` | review rounds before a person decides; the cap escalates, it never passes a review |
+| `final_review` | `self-check` · `fresh` · `other-agent`; the round header names the model |
+| `premerge_findings` | `tasks`: a final-review finding is a `BF-###` task and a row in the round, not a bug entry |
+| `test_freeze` | `hash` (whitespace ignored) · `diff` (the reviewer reads the change) · `off` |
+| `demo_checkpoint` | a `[DEMO]` task ends the first implement phase; assumptions marked `Confirm at: demo` are confirmed there |
+| `lanes` | name → paths → commands; a commit re-runs and stales only the lanes it touches; docs never stale a round |
+| `trigger_paths` | security / seam / ui / migration paths the diff scan checks against what the spec declared |
+| `sync_before_review`, `regen` | implement ends by taking in the base branch and regenerating derived files; drift is not a bug |
+| `ci_before_pr` | the pipeline passes on the branch before the PR is opened |
+| `evidence_images` | screenshots in git, or linked |
 
-**Fewer questions.** Only blocking questions are asked at once (data model, external contract,
-security model, destructive operation, scope nobody asked for). Everything else is taken as the
+The value each rigor gets is in one place: the keys table of `references/rigor.md`
+(`project_status` reports it for your project, with what is unset or differs).
+
+**Fewer questions.** Only blocking questions are asked at once (the list is in
+`references/preflight.md`, check 6). Everything else is taken as the
 recommended option, recorded in `decisions.md` with `Confirm at: demo | final-review`, and
 confirmed in bulk at that checkpoint.
 

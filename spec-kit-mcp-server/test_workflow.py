@@ -1186,9 +1186,16 @@ async def test_freeze_modes(s, root):
     mc.write_text("```\ntest_freeze: hash\n```\n")
     d = await call(s, "acceptance_freeze", {"feature": "z2"})
     check("test_freeze: hash → frozen", d.get("success") and d["frozen"] == 1)
-    t2.write_text("def test_ac001_two():\n\n        assert two(1)  ==  2\n")
+    t2.write_text("def test_ac001_two():   \r\n\r\n    assert two(1)  ==  2\n\n")
     d = await call(s, "lint_artifacts", {"feature": "z2"})
-    check("  a formatter's whitespace change does not trip it", not any("frozen" in f["msg"] for f in d["findings"]), json.dumps(d["findings"]))
+    check("  a formatter's whitespace change (spacing, blank lines, line ends) does not trip it", not any("frozen" in f["msg"] for f in d["findings"]), json.dumps(d["findings"]))
+    t2.write_text("def test_ac001_two():\n    if False:\n        assert two(1) == 2\n")
+    await call(s, "acceptance_freeze", {"feature": "z2", "refreeze": True, "reason": "test setup"})
+    t2.write_text("def test_ac001_two():\n    if False:\n        pass\n    assert two(1) == 2\n".replace("        pass\n", ""))
+    d = await call(s, "lint_artifacts", {"feature": "z2"})
+    check("  an indentation-only change (the assert leaves its block) DOES trip it", any("frozen acceptance tests changed" in f["msg"] for f in d["findings"]), json.dumps(d["findings"]))
+    t2.write_text("def test_ac001_two():\n    assert two(1) == 2\n")
+    await call(s, "acceptance_freeze", {"feature": "z2", "refreeze": True, "reason": "test setup"})
     d = await call(s, "lint_artifacts", {"feature": "z1"})
     check("  a freeze written before the key keeps its byte hash (still valid, unchanged file)", not any("frozen" in f["msg"] for f in d["findings"]), json.dumps(d["findings"]))
     t2.write_text("def test_ac001_two():\n    assert two(1) == 3\n")
@@ -1464,6 +1471,33 @@ async def test_review_fixes(s, root):
     check("5: after a close the cap counts the reopen's rounds only (round 3 = 1, not 3)", st["state"]["final_review"]["code_rounds"] == 1 and not st["state"]["final_review"]["cap_decision_missing"], json.dumps(st["state"]["final_review"]))
 
 
+async def test_single_source(s, root):
+    print("\n═══ one source of truth: a key lives in one file; facts are pasted once; regulated finding rows ═══")
+    mc = Path(root) / "specs/merge-checklist.md"; conv = Path(root) / "specs/git-conventions.md"
+    write(root, "o1", "spec.md", "# Spec\n\n**Size**: M — x\n"); write(root, "o1", "plan.md", "# Plan\n")
+    write(root, "o1", "tasks.md", "# Tasks\n**Implemented-by**: claude\n- [x] T001 t — src/a.py\n- [x] BF-001 fix Q1 — src/a.py\n")
+    conv.write_text("rigor: standard\nacceptance_run: after-review\n"); mc.write_text("```\nci_before_pr: required\nrigor: mvp\n```\n")
+    d = await call(s, "get_feature_state", {"feature": "o1"}); k = d["state"]["keys"]
+    check("a key written in the other file is not applied", k["acceptance_run"] == "before-review" and k["ci_before_pr"] == "optional" and d["state"]["rigor"]["level"] == "standard", json.dumps(k))
+    d = await call(s, "lint_artifacts", {"feature": "o1"}); msgs = " | ".join(f["msg"] for f in d["findings"])
+    check("  and lint names the file that owns each one", "acceptance_run" in msgs and "specs/merge-checklist.md" in msgs and "ci_before_pr" in msgs and "rigor" in msgs and "specs/git-conventions.md" in msgs, msgs)
+    conv.write_text("rigor: standard\n"); mc.write_text("```\npremerge_findings: tasks\n```\n")
+    row = "| ID | Severity | Category | `path:line` | Finding | Fix | Task | Fix commit | Verified by |\n|---|---|---|---|---|---|---|---|---|\n| Q1 | HIGH | security | src/a.py:3 | tenant id unchecked | check it | BF-001 | | |\n"
+    write(root, "o1", "review-final.md", "# Final review\n" + FINAL.format(n=1, v="NOT READY", c="abc1234") + row + FINAL.format(n=2, v="READY", c="abc1235"))
+    d = await call(s, "lint_artifacts", {"feature": "o1"}); f = [f for f in d["findings"] if "fix commit" in f["msg"]]
+    check("a fixed finding without fix commit + Verified by: standard → warning", f and f[0]["severity"] == "warning")
+    conv.write_text("rigor: regulated\n"); write(root, "o1", "spec.md", "# Spec\n\n**Size**: M — x\n**Security**: none — x\n"); write(root, "o1", "history.md", "# Process History\n")
+    d = await call(s, "lint_artifacts", {"feature": "o1"}); f = [f for f in d["findings"] if "fix commit" in f["msg"]]
+    check("  regulated → error: the change record of a finding must be complete", f and f[0]["severity"] == "error")
+    write(root, "o1", "close.md", "# Close\n\n## Facts\n\n## Architecture Decisions\nnone\n"); write(root, "o1", "change-record.md", "# CR\n")
+    rf = Path(root) / "specs/o1/review-final.md"; rf.write_text(rf.read_text() + row.replace("| BF-001 | | |", "| BF-001 | 9f8e7d6 | review:codex |"))
+    d = await call(s, "close_feature", {"feature": "o1"})
+    check("facts_md carries no second copy of the health figure (close.md's header has it)", d.get("success") and "Health" not in d["facts_md"] and isinstance(d["facts"]["health"], int), json.dumps(d)[:400])
+    tm = Path(__file__).resolve().parent.parent / "src/templates"
+    check("templates: the Facts block lives in close.md; the change record points at it", "## Facts" in (tm / "close-template.md").read_text() and "## Facts" not in (tm / "change-record-template.md").read_text() and "close.md" in (tm / "change-record-template.md").read_text())
+    check("templates: the constitution does not restate rigor or branch settings", "Rigor: [mvp" not in (tm / "constitution-template.md").read_text() and "merge style**" not in (tm / "constitution-template.md").read_text())
+
+
 async def run_in_tmp(test_fn):
     root = tempfile.mkdtemp(prefix="spec-kit-test-")
     try:
@@ -1488,7 +1522,7 @@ async def main():
               test_tail_acceptance_after_review, test_tail_review_cap, test_tail_lanes, test_tail_findings_and_sync,
               test_framing_review_by_risk_and_chain, test_missed_triggers, test_questions_demo_fixtures,
               test_freeze_modes, test_reviewer_ci_evidence, test_close_facts_and_pr_gate,
-              test_epic_alignment, test_constitution_status, test_review_fixes]:
+              test_epic_alignment, test_constitution_status, test_review_fixes, test_single_source]:
         try:
             await run_in_tmp(t)
         except Exception as e:
