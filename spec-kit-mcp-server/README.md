@@ -96,6 +96,7 @@ The state carries them as `keys` (with `set` and `invalid`), the phase card list
 | `trigger_paths`, `sync_before_review` | `diff_scan`: `missed-trigger`, `behind-base` |
 | `ci_before_pr` | `close_feature` |
 | `regen` | shown on the phase card; the implement tail runs it |
+| `e2e_env`, `run_local`, `deploy` | `project_status.delivery` (what the constitution still has to ask); lint: an e2e AC nothing can run |
 
 `project_status.profile` returns the values the constitution writes for the project's rigor
 (`PROFILE_TEMPLATE` — the same table as `src/references/rigor.md`; `test_skills.py` checks they

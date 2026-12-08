@@ -497,8 +497,11 @@ def test_profile_keys_in_sync():
     keys = list(ns["KEY_SPECS"]) + ["lanes", "trigger_paths"]
     rows = {m.group(1): [c.strip() for c in m.group(0).strip().strip("|").split("|")]
             for m in re.finditer(r"^\| `([a-z_]+)`[^\n]*$", rigor, re.M)}
-    missing = [k for k in keys if k not in rows]
-    check("every server key has a row in rigor.md's keys table", not missing, f"missing: {missing}")
+    acc = (REFERENCES_DIR / "acceptance.md").read_text()
+    missing = [k for k in keys if k not in rows and f"`{k}" not in acc and f"\n{k}:" not in acc]
+    check("every server key is documented once: rigor.md's keys table, or acceptance.md for the delivery keys", not missing, f"missing: {missing}")
+    both = [k for k in keys if k in rows and (f"\n{k}:" in acc)]
+    check("  and not in both", not both, f"in both: {both}")
     for key in keys:
         where = ns["KEY_SPECS"].get(key, ("merge-checklist",))[0]
         tmpl = mc if where == "merge-checklist" else gc

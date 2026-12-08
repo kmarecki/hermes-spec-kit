@@ -34,6 +34,8 @@ acceptance_e2e:           [ONE feature's specs only — {specs} is replaced, e.g
 acceptance_e2e_results:   [e.g. test-results/e2e-*.xml]
 acceptance_e2e_ready:     [exit 0 when the stack is up, e.g. curl -sf http://localhost:4200 >/dev/null]
 acceptance_max_rounds:    5
+# e2e_env:            local              # local | preview | none — where the running product is exercised before merge — absent: local
+# run_local:          [the command that starts the product for e2e and the demo, e.g. docker compose up -d --wait | npm run dev | the game in batch / play mode]
 
 # Profile keys — the values per rigor are in spec-kit/references/rigor.md (the one table); the lines
 # below only show the format. The constitution uncomments the set for the project's rigor; a commented

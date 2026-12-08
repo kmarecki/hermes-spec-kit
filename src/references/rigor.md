@@ -14,7 +14,7 @@ always carries `compliance: baseline`.
 | hobby · learning · experiment | **mvp** | small | none |
 | indie / solo product · a product before launch (lifecycle prototype) | **mvp** — `graduation:` in the constitution says what moves it to standard (paying users, production data) | small; the MVP may be one light epic | none · baseline with personal data |
 | startup / small team (2–5) | **standard** | small or platform | baseline with personal data |
-| established product / platform (6+, several deployables) | **standard** | platform | baseline |
+| established product / platform / a team inside an enterprise (6+, several deployables) — the organisation's own policy (branch protection, required reviewers, release process, tracker) is recorded as it is, never replaced | **standard** | platform | baseline |
 | regulated / safety-critical / audited changes (trait) | **regulated** — forced | platform | baseline — forced |
 
 A rigor change applies to features specified after it; a spec may pin its own.

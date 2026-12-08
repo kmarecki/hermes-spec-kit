@@ -69,11 +69,8 @@ procedure's trait rules):
 **Level 2 — architecture** (tables below) → **Level 3 — technology** (brackets below), 3 options
 per bracket (language · frameworks · pros · cons), the ⭐ option first.
 
-**Delivery — asked once, both greenfield modes** (instead of "TBD" that every feature then asks
-about): CI provider or none · the base branch · the merge style (squash / merge / rebase). They
-fill the Tech Stack lines and decide `review_run`, `ci_before_pr`, `branch_source` and
-`sync_before_review` (full procedure Step 7). No CI → the checks run locally and the floor's
-oracle is the user's quoted words; say so, do not invent a pipeline.
+**Delivery** — after Level 3, ask the four delivery questions of the full procedure's Step 6.5
+(pipeline, branches, deployment, end to end) instead of leaving "TBD" for every feature to ask.
 
 **MVP** (rigor mvp): do not steer to "small, no epics" by default — offer the light epic (the MVP
 is one epic; EACs = its success criteria) and name the first feature: the walking slice, the

@@ -759,6 +759,12 @@ key is optional: a project that does not have it behaves as before.
 | `ci_before_pr` | the pipeline passes on the branch before the PR is opened |
 | `evidence_images` | screenshots in git, or linked |
 
+**Delivery.** The constitution also asks, once, how the project is built, merged, deployed and
+tested end to end — by project kind, so a game, a library or a firmware image is not given a web
+shape. The answers (`review_run`, `branch_source`, `deploy`, `environments`, `e2e_env`,
+`run_local`, `acceptance_e2e`) are what plan, implement and accept read instead of asking you in
+every feature; `project_status` lists what is still unanswered.
+
 The value each rigor gets is in one place: the keys table of `references/rigor.md`
 (`project_status` reports it for your project, with what is unset or differs).
 

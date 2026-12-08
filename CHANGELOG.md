@@ -27,6 +27,10 @@ Design and evidence: `research/lean-profiles-design-2026-12.md`. No skill, artif
   bug, deferred findings, unconfirmed assumptions) for the `## Facts` block of close.md; the change record points at it.
 - **`demo_walk: human | e2e`**: an e2e run of the slice (`acceptance_e2e`, saved as `evidence/<TASK>-demo-e2e.txt`)
   may stand in for the human walk at the `[DEMO]` task; assumptions then wait for the final review.
+- **Delivery answered once**: the constitution asks about the pipeline, branches, deployment and end-to-end
+  testing by project purpose (web, mobile, library, CLI, game, embedded, …) and writes `deploy`, `environments`
+  (git-conventions), `e2e_env`, `run_local` (merge-checklist) beside the existing CI and acceptance keys;
+  `project_status.delivery` lists what is unanswered; lint warns on an e2e AC nothing can run.
 - **One source of truth**: a key is read from one file (lint warns when it is in the other); `regulated` implies
   baseline without a second key; the constitution does not restate rigor or branch settings; a finding is written
   once and cited by id.

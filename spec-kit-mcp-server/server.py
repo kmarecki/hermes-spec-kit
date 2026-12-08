@@ -730,6 +730,10 @@ KEY_SPECS = {
     "demo_walk":          ("merge-checklist", ("human", "e2e"), "human"),
     "evidence_images":    ("merge-checklist", ("commit", "external"), "commit"),
     "regen":              ("merge-checklist", str, None),
+    # delivery — asked once by the constitution (references/acceptance.md §5), any rigor
+    "e2e_env":            ("merge-checklist", ("local", "preview", "none"), "local"),
+    "run_local":          ("merge-checklist", str, None),
+    "deploy":             ("git-conventions", ("none", "on-merge", "on-tag", "manual", "store", "registry"), None),
     "sync_before_review": ("git-conventions", ("none", "merge", "rebase"), "none"),
     "ci_before_pr":       ("git-conventions", ("optional", "required"), "optional"),
 }
@@ -766,6 +770,22 @@ def _constitution_state():
             "missing": [f"{i} {PRINCIPLE_NAMES[i - 1]}" for i in range(1, 13) if i not in present],
             "rigor_key": bool(_rigor_name(_conventions().get("rigor"))),
             "graduation": None if not grad or grad.startswith("[") else grad}
+
+
+def _delivery():
+    """How the project is built, merged, deployed and exercised end to end — answered once, by the
+    constitution, so no feature has to ask: the pipeline (`review_run`), the base branch
+    (`branch_source`), deployment (`deploy`, `environments`) and e2e (`e2e_env`, `acceptance_e2e`,
+    `run_local`). `unanswered` lists what nobody has written yet."""
+    values, _ = _checklist()
+    conv, keys = _conventions(), _keys()
+    out = {"pipeline": values.get("review_run", "").split()[0].lower() if values.get("review_run") else None,
+           "base_branch": conv.get("branch_source"), "deploy": keys["deploy"], "environments": bool(conv.get("environments")),
+           "e2e_env": keys["e2e_env"] if "e2e_env" in keys["set"] else None,
+           "e2e_command": bool(values.get("acceptance_e2e")), "run_local": bool(keys["run_local"])}
+    out["unanswered"] = [name for name, ok in (("pipeline", out["pipeline"]), ("base branch", out["base_branch"]), ("deployment", out["deploy"]),
+                                               ("e2e", out["e2e_env"] or out["e2e_command"])) if not ok]
+    return out
 
 
 def _profile():
@@ -885,8 +905,8 @@ def _keys_segment(keys):
     for k in keys["set"]:
         if k in ("lanes", "trigger_paths"):
             parts.append(f"{k} {', '.join(keys[k])}")
-        elif k == "regen":
-            parts.append("regen set")
+        elif KEY_SPECS.get(k, (None, None))[1] is str:
+            parts.append(f"{k} set")
         else:
             parts.append(f"{k} {keys[k]}")
     return (" · keys: " + " · ".join(parts)) if parts else ""
@@ -1325,8 +1345,12 @@ def project_status() -> str:
                      f"'spec-kit constitution' can amend it, asking only what is missing ({', '.join(cstate['missing'][:12]) or 'the rigor'}); nothing is rewritten")
     if cstate and _project_rigor() == "mvp" and cstate["rigor_key"] and not cstate["graduation"]:
         hints.append("rigor mvp — record 'Graduation:' in the constitution: what moves the project to standard (paying users, production data); the change applies to features specified after it")
+    delivery = _delivery()
+    if cstate and delivery["unanswered"]:
+        hints.append(f"delivery questions unanswered ({', '.join(delivery['unanswered'])}) — 'spec-kit constitution' asks them once (pipeline, base branch and merge, deployment, how the running product is tested end to end) so no feature has to")
     return _json({
         "version": 3,
+        "delivery": delivery,
         "constitution_state": cstate,
         "profile": _profile(),
         "epics": epics,
@@ -1915,6 +1939,12 @@ def lint_artifacts(feature: str) -> str:
                 findings.append({"file": "evidence/", "severity": "warning", "msg": f"evidence_images: commit — rigor regulated commits only what a manual AC cites; not cited in acceptance.md / review-final.md: {', '.join(loose[:5])}"})
     if regulated and any((fd / c).exists() for c in CLOSE_DOCS) and "## Facts" not in "".join((fd / c).read_text(errors="replace") for c in CLOSE_DOCS if (fd / c).exists()):
         findings.append({"file": "close.md", "severity": "warning", "msg": "close document has no '## Facts' block — paste facts_md from mcp_spec_kit_close_feature (CI id, reviewer and model per round, who verified each bug, follow-ups, unconfirmed assumptions)"})
+    e2e_acs = [a["id"] for a in _parse_acs(fd) if a["level"] == "e2e"]
+    if e2e_acs and not any((fd / c).exists() for c in CLOSE_DOCS):
+        if "e2e_env" in state["keys"]["set"] and state["keys"]["e2e_env"] == "none":
+            findings.append({"file": "spec.md", "severity": "warning", "msg": f"{', '.join(e2e_acs)} are Verify: e2e but e2e_env: none — the project has no end-to-end harness: prove them at a lower level, or `manual` with the user's words"})
+        elif not _checklist()[0].get("acceptance_e2e"):
+            findings.append({"file": "specs/merge-checklist.md", "severity": "warning", "msg": f"{', '.join(e2e_acs)} are Verify: e2e but the merge checklist has no acceptance_e2e command — nothing can run them (spec-kit constitution: delivery questions; references/acceptance.md §5)"})
     pending = _assumptions(fd)
     if _decisions(fd)[1] and pending["unset"]:
         findings.append({"file": "decisions.md", "severity": "warning", "msg": f"assumption(s) {pending['unset']} without 'Confirm at' (demo | final-review) — a blocking question is asked now; everything else names the checkpoint that confirms it (references/preflight.md 6)"})

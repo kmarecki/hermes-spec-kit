@@ -38,8 +38,11 @@ produced (JUnit XML / TRX path, or the command). The plan decides where each tes
 implement does not.
 
 **Deployed-environment ACs** are settled here — one PR (`commits.md`), and shared environments
-deploy after the merge: pre-merge run (branch deploy — ASK — or a local stack) · a lower level
-in the PR · or a post-deploy SC on the ticket (never a task). A whole-suite AC is `command`.
+deploy after the merge. The project already answered where e2e runs (`e2e_env`, §5) and how it
+deploys (`deploy:` in git-conventions: none · on-merge · on-tag · manual · store · registry), so
+the plan does not ask: `local` → the local stack · `preview` → the branch's preview deployment ·
+`none`, or a criterion only a shared environment can show → a lower level in the PR, or a
+post-deploy SC on the ticket (never a task). A whole-suite AC is `command`.
 
 ## 3. Tasks: tag the tests
 
@@ -87,11 +90,21 @@ acceptance_e2e:           npx cypress run --spec {specs} --reporter junit --repo
 acceptance_e2e_results:   test-results/e2e-*.xml
 acceptance_e2e_ready:     curl -sf http://localhost:4200 >/dev/null     # exit 0 = the stack is up
 acceptance_max_rounds:    5
+e2e_env:                  local        # local | preview | none — where the running product is exercised before merge
+run_local:                docker compose up -d --wait                   # starts the product for e2e and the demo
 ```
+
+These are the project's delivery answers, asked once by the constitution (its full procedure,
+*Delivery*) and read from here only. `e2e_env: local` (also when absent): `acceptance_e2e_ready`
+fails → run `run_local`, wait, check again; still down → deferred. `preview`: the pipeline deploys
+the branch and runs the e2e job there — read its result from CI (`review_run`), run locally only
+when `run_local` exists. `none`: the project has no end-to-end harness (a library, a CLI, a
+firmware image): no AC is `e2e`; lint warns when one is. "e2e" means whatever drives the real
+product from outside: a browser, a device, the game in play mode, the CLI in a shell.
 
 1. **Fast** — the FULL unit + integration + component suites (this is also the regression run).
 2. **e2e** — only this feature's specs (`{specs}` = the files named on its `[TEST] [AC-###]`
-   e2e tasks), only when `acceptance_e2e_ready` exits 0. Never the full e2e suite. Stack down →
+   e2e tasks), only when `acceptance_e2e_ready` exits 0 (after `run_local`). Never the full e2e suite. Stack down →
    those ACs are `deferred`, not failing; the final review lists them for a targeted run or the user.
 3. **command / probe** — run each, save `evidence/acceptance-r<N>-AC-###.txt` whose first
    line is `RESULT: PASS` or `RESULT: FAIL`, then the command and its output.

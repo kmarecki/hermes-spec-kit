@@ -44,7 +44,8 @@ IF specs/constitution.md EXISTS:
   LOAD existing constitution
   mcp_spec_kit_project_status → constitution_state {principles n of 12, missing, rigor_key,
     graduation} and profile {template, unset, differs}
-  IF principles ≥ 11 (Database may be skipped) AND rigor_key AND profile.unset is empty:
+  IF principles ≥ 11 (Database may be skipped) AND rigor_key AND profile.unset is empty
+     AND delivery.unanswered is empty:
     NOTE: "Constitution exists at v[VERSION]. Run 'amend constitution' to update."
     HALT — constitution is one-time setup, do not overwrite without user intent
   ELSE (a constitution older than the principles, or than the profiles):
@@ -54,6 +55,7 @@ IF specs/constitution.md EXISTS:
       Level 0 (Step 0.5) only if rigor_key is false
       Step 3 for the MISSING principles only — the project's own rules (non-negotiables,
         guidelines) stay where they are and are quoted beside the principle they answer
+      Step 6.5 for delivery.unanswered only
       Step 7 for profile.unset only; profile.differs is shown, never overridden
       APPEND the answered principles as new sections and a row in ## Amendments
         (MINOR version); never reorder, renumber or reword existing sections
@@ -276,6 +278,42 @@ ELSE (single project):
 - **PATCH** (x.x.1 → x.x.2): Clarifications
 
 
+### Step 6.5: Delivery — pipeline, branches, deployment, end-to-end testing (both modes, asked once)
+
+Every later phase depends on these answers: the final review needs the pipeline, the plan needs
+to know where a deployed-environment criterion can be shown, implement and accept need to start
+the product and drive it. Asked here they are four questions; left out they are asked in every
+feature. Brownfield: propose each answer from `constitution-detection.md` → *Workflow proposals*
+and ask only what the repository does not show. Greenfield: ask, recommendation first. An
+organisation's existing policy is recorded as it is. `mcp_spec_kit_project_status` → `delivery`
+shows what is already written and `unanswered` what is left — an amendment asks only those.
+
+| Ask | Writes (one home each) |
+|---|---|
+| **Pipeline** — which CI, or none; what runs on a PR, what on merge; required checks and approvals | merge-checklist `review_run` (`local` · `ci` · `pr`), `ci_jobs`, `ci_queue`, `ci_status`, `pr_checks`; git-conventions `ci_before_pr` |
+| **Branches** — base branch, protected branches, merge style (squash / merge / rebase), who may merge | git-conventions `branch_source`, `blocked_branches`, `sync_before_review` |
+| **Deployment** — how a merged change reaches users, the shared environments, whether a branch gets a preview | git-conventions `deploy` (`none` · `on-merge` · `on-tag` · `manual` · `store` · `registry`), `environments`; Tech Stack names the platform only |
+| **End to end** — what drives the real product from outside, how the product is started for it, where it runs before merge | merge-checklist `e2e_env` (`local` · `preview` · `none`), `run_local`, `acceptance_e2e`, `acceptance_e2e_results`, `acceptance_e2e_ready` (`spec-kit/references/acceptance.md` §5); then the `demo_walk` question below |
+
+What "end to end" and "deployed" mean differs by purpose — recommend from this table, never force
+a web shape on something else:
+
+| Purpose | Drives the product end to end | Started by (`run_local`) | Typical `deploy` |
+|---|---|---|---|
+| A app / service, B site | browser automation (Playwright, Cypress); for an API an HTTP suite against the running stack | compose / dev server | `on-merge` or `manual`, environments |
+| C native / desktop client | UI automation (XCUITest, Espresso, Maestro, Appium, WinAppDriver) on a simulator | simulator build + launch | `store` |
+| D library / SDK | a consumer example or contract suite built against the packed artifact | — (`e2e_env: none` is common) | `registry`, `on-tag` |
+| E CLI / infra | the binary in a shell (bats, golden output); IaC: plan against an ephemeral or sandbox account | build the binary | `on-tag`, `registry`; IaC `manual` |
+| F game / XR | engine play-mode / automation tests (Unity Test Framework, Unreal Automation, Godot GUT), input replay, a headless smoke run; feel and fun stay `manual` | the game in batch / play mode | `store`; a playable build per branch as `preview` |
+| G extension / integration | the host driven with the extension loaded (browser automation, the IDE's test host) | host + extension build | `store` |
+| H data / ML | the pipeline on a sample dataset; evals for a model | local runner / container | `manual`, `on-merge` |
+| I embedded / IoT | simulator or hardware-in-the-loop (QEMU, Renode, a bench rig) | flash the simulator | `manual` (OTA), often `none` before release |
+| J systems | integration and conformance suites, fuzzing as a `command` criterion | build | `on-tag` |
+| K business platform | the vendor's test runner in a scratch org / sandbox | scratch org creation | `manual` through the vendor's release |
+
+No harness today → say what it costs (every UI criterion becomes `manual`) and offer a Setup task
+in the first feature; `e2e_env: none` is a valid answer and is written, so nobody asks again.
+
 ### Step 7: Project documents — scale, conventions, AGENTS.md
 
 The constitution decides the rules; this step decides which living documents the project keeps
@@ -290,13 +328,11 @@ PROFILE KEYS  mcp_spec_kit_project_status → profile.template (the values for t
   proposals confirmed in Step 1. PRESENT one table — key · value · what changes compared with
   leaving it out — WAIT for "all good" or per-key changes, then uncomment / write exactly those
   lines in specs/merge-checklist.md and specs/git-conventions.md (create both from the templates).
-  No CI (Step 1 / the CI question) → ci_before_pr: optional and review_run: local whatever the
+  No CI (Step 6.5) → ci_before_pr: optional and review_run: local whatever the
   rigor; the floor's oracle is then the user's quoted words. regulated without lanes or
   trigger_paths → ask for them now; they are not optional there.
-DEMO WALK  an e2e platform detected or chosen (Playwright, Cypress, …) → record it in the Tech
-  Stack and ASK once: "At the demo checkpoint, should the e2e run stand in for your own walk of
-  the running slice?" yes → demo_walk: e2e + acceptance_e2e / acceptance_e2e_ready filled;
-  no or no platform → the key is not written (human walk).
+DEMO WALK  an e2e harness answered in Step 6.5 (e2e_env local | preview) → ASK once: "At the demo checkpoint, should the e2e run stand in for your own walk of
+  the running slice?" yes → demo_walk: e2e; no, or e2e_env: none → the key is not written (human walk).
 MVP   rigor mvp → OFFER a light epic (spec-kit-epic, epics_dir: specs/epics): the MVP is one
   epic, its EACs are the MVP's success criteria, row #1 is the walking slice — the thinnest
   thing that runs end to end and can be shown. Declined → small scale, no epics_dir.

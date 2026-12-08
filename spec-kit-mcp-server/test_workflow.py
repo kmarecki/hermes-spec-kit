@@ -1526,6 +1526,39 @@ async def test_demo_walk_e2e(s, root):
     check("  phase card shows the key", "demo_walk e2e" in st["phase_card"])
 
 
+async def test_delivery(s, root):
+    print("\n═══ delivery: pipeline, base branch, deployment and e2e are answered once, at the constitution ═══")
+    mc = Path(root) / "specs/merge-checklist.md"; conv = Path(root) / "specs/git-conventions.md"
+    d = await call(s, "project_status")
+    check("no constitution → delivery reported, no hint yet", d["delivery"]["unanswered"] == ["pipeline", "base branch", "deployment", "e2e"] and not any("delivery" in h for h in d["hints"]), json.dumps(d["delivery"]))
+    (Path(root) / "specs/constitution.md").write_text((Path(__file__).resolve().parent.parent / "src/templates/constitution-template.md").read_text())
+    conv.write_text("rigor: standard\n")
+    d = await call(s, "project_status")
+    check("constitution without the delivery answers → hint naming what is unanswered", any("delivery" in h and "pipeline" in h and "e2e" in h for h in d["hints"]), json.dumps(d["hints"]))
+    conv.write_text("rigor: standard\nbranch_source: develop\ndeploy: on-merge\nenvironments: dev, staging, prod\n")
+    mc.write_text("```\nreview_run: ci\ne2e_env: preview\nrun_local: docker compose up -d --wait   # the stack\nacceptance_e2e: npx playwright test {specs}\n```\n")
+    d = await call(s, "project_status"); dl = d["delivery"]
+    check("answered: values reported from their one file each", dl == {"pipeline": "ci", "base_branch": "develop", "deploy": "on-merge", "environments": True, "e2e_env": "preview", "e2e_command": True, "run_local": True, "unanswered": []} and not any("delivery" in h for h in d["hints"]), json.dumps(dl))
+    st = await call(s, "get_feature_state", {"feature": "nope"})
+    write(root, "dv", "spec.md", "# Spec\n\n**Size**: M — x\n\n- **AC-001** (FR-001) Given a, When b, Then c — Verify: e2e (needs the login redirect)\n")
+    st = await call(s, "get_feature_state", {"feature": "dv"}); k = st["state"]["keys"]
+    check("keys: e2e_env, run_local (whole command), deploy", k["e2e_env"] == "preview" and k["run_local"] == "docker compose up -d --wait" and k["deploy"] == "on-merge" and "run_local set" in st["phase_card"], json.dumps(k))
+    e2e = lambda d: [f for f in d["findings"] if "e2e" in f["msg"] and "AC-001" in f["msg"]]
+    d = await call(s, "lint_artifacts", {"feature": "dv"})
+    check("an e2e AC with an e2e command configured → quiet", not e2e(d), json.dumps(d["findings"]))
+    mc.write_text("```\nreview_run: ci\n```\n")
+    d = await call(s, "lint_artifacts", {"feature": "dv"})
+    check("an e2e AC but no acceptance_e2e command → warning: nothing can run it", e2e(d) and "acceptance_e2e" in e2e(d)[0]["msg"], json.dumps(d["findings"]))
+    mc.write_text("```\ne2e_env: none\n```\n")
+    d = await call(s, "lint_artifacts", {"feature": "dv"})
+    check("e2e_env: none + an e2e AC → warning: use a lower level or manual", e2e(d) and "e2e_env: none" in e2e(d)[0]["msg"], json.dumps(d["findings"]))
+    d = await call(s, "project_status")
+    check("e2e_env: none is an answer (a library, a CLI): e2e not listed as unanswered", "e2e" not in d["delivery"]["unanswered"], json.dumps(d["delivery"]))
+    mc.write_text("```\ne2e_env: cloud\n```\n"); conv.write_text("deploy: sometimes\n")
+    d = await call(s, "lint_artifacts", {"feature": "dv"}); msgs = " | ".join(f["msg"] for f in d["findings"])
+    check("unknown e2e_env / deploy values → lint warnings", "e2e_env: cloud" in msgs and "deploy: sometimes" in msgs, msgs)
+
+
 async def run_in_tmp(test_fn):
     root = tempfile.mkdtemp(prefix="spec-kit-test-")
     try:
@@ -1550,7 +1583,7 @@ async def main():
               test_tail_acceptance_after_review, test_tail_review_cap, test_tail_lanes, test_tail_findings_and_sync,
               test_framing_review_by_risk_and_chain, test_missed_triggers, test_questions_demo_fixtures,
               test_freeze_modes, test_reviewer_ci_evidence, test_close_facts_and_pr_gate,
-              test_epic_alignment, test_constitution_status, test_review_fixes, test_single_source, test_demo_walk_e2e]:
+              test_epic_alignment, test_constitution_status, test_review_fixes, test_single_source, test_demo_walk_e2e, test_delivery]:
         try:
             await run_in_tmp(t)
         except Exception as e:

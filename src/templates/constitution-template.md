@@ -23,7 +23,7 @@
 - **Package Manager**: [PACKAGE_MANAGER]
 - **CI/CD**: [CI_PLATFORM | none — checks run locally, the oracle is the user's quoted words]
 - **Database**: [DATABASE]
-- **Deployment**: [DEPLOYMENT_TARGET] *(base branch, merge style, CI commands: `specs/git-conventions.md` and `specs/merge-checklist.md` — not repeated here)*
+- **Deployment**: [DEPLOYMENT_TARGET — the platform only (e.g. Azure Container Apps, App Store, npm, Steam)] *(how it deploys, branches, pipeline and e2e commands: the delivery keys in `specs/git-conventions.md` and `specs/merge-checklist.md` — not repeated here)*
 - **Traits**: runs [multi-tenant SaaS | single-tenant | on-prem | local-first | edge] · regulated [none | personal data | finance | health | safety-critical | AI Act high-risk] · lifecycle [prototype | product | modernization]
 
 ## Core Principles
