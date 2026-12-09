@@ -40,10 +40,11 @@ The driver never reads prose and never decides the order. A new kind of work add
 |---|---|
 | The run loop over one typed next step from `speckit/`, with the no-progress check | The global config file (`~/.config/speckit/config.yaml`) |
 | Two runner adapters: `claude`, `hermes` (start, resume, attach) | Global build slots (`max_heavy_builds`) and the LLM session cap |
-| Role → runner/model from the project file, with built-in defaults | Cost caps |
+| Role → runner/model from the project file, with built-in defaults | Cost figures and cost caps |
 | `new` (branch + worktree + the specify session), `run` (`--bg`, `--resume`, `--plan interactive`), `reply`, `attach`, `stop`, `clean`, `logs` | Fallback runners and automatic failover |
 | `ps` and `ps --watch` — the live monitor | Per-task model routing (the V1 unit is the role, per project or per run) |
-| Desktop notification (`notify-send`) | |
+| Desktop notification (`notify-send`) | Messages through `hermes send` (Slack, WhatsApp) |
+| The usage log: model, tokens and run time for **every phase** of the workflow (§3, Step 2) — no cost figures | |
 | Named resource locks: `speckit lock <name> -- <cmd>` | |
 | The extended `final_review` values, checked by the close gate (§2.4) | |
 | The hook installer: `speckit hooks install` — one guard script, the Claude Code and Hermes adapters, the git hook, per repository | |
@@ -69,7 +70,7 @@ Settings resolve from most specific to most general:
 | Scope | Owned Settings |
 |---|---|
 | **Global (machine-wide, shared by Claude & Hermes)** — *V2, except named resource locks, which are V1* | Global build/Docker concurrency limits (**Hazard 2**), global concurrent LLM session cap, named machine resource pools (e.g., `aspire-stack`, `docker-sql`), registered runner definitions (`claude`, `hermes` paths, hook policies, read-only tool profiles), notification backends (`notify-send`, `hermes send`), global fallback role-to-model routing, default timeouts and cost ceilings. |
-| **Project (repository-level)** | Rigor profile (`mvp \| standard \| regulated`), compliance setting (`baseline \| none`), git/CI/delivery topology, path-scoped lanes and project `checks:`, resource lock requirements per lane/step (e.g., `[SEAM]` probes or E2E require `aspire-stack`), **project-default role-to-model split** (**Hazard 3**), and project cost/turn budgets. |
+| **Project (repository-level)** | Rigor profile (`mvp \| standard \| regulated`), compliance setting (`baseline \| none`), git/CI/delivery topology, path-scoped lanes and project `checks:`, resource lock requirements per lane/step (e.g., `[SEAM]` probes or E2E require `aspire-stack`), **project-default role-to-model split** (**Hazard 3**), and project turn budgets *(cost budgets: V2)*. |
 | **Feature** *(a single task: V2)* | Optional model/runner override for the whole feature or, in V2, for a **single task** (e.g., routine UI wiring on a fast model, complex concurrency or authorization task on a flagship reasoning model). |
 
 ### 2.3 Fail-Closed Governance Rule
@@ -124,14 +125,19 @@ speckit run 003-stripe-mvp --repo ~/projects/side-mvp --bg
 ### Step 2 — Watch All Runs in One Terminal (`speckit ps --watch`)
 
 ```text
-RUN                  PROJECT    STAGE          RUNNER          STATUS                  TIME   COST
-463-task-overview    oesgpoint  final_review   hermes/gpt-5    RUNNING                 11m    $1.42
-464-board-view       oesgpoint  implement      claude/opus     WAITING_HUMAN (2 Qs)    18m    $2.10
-003-stripe-mvp       side-mvp   ci_wait        ci:1241         RUNNING                  4m    $0.38
-012-runner-v1        spec-kit   close          —               DONE (PR #42)           22m    $0.95
+RUN                  PROJECT    STAGE          RUNNER          STATUS                  TIME   TOKENS
+463-task-overview    oesgpoint  final_review   hermes/gpt-5    RUNNING                 11m    412k
+464-board-view       oesgpoint  implement      claude/opus     WAITING_HUMAN (2 Qs)    18m    655k
+003-stripe-mvp       side-mvp   ci_wait        ci:1241         RUNNING                  4m    98k
+012-runner-v1        spec-kit   close          —               DONE (PR #42)           22m    301k
 ```
 
-- Whenever any run enters `WAITING_HUMAN`, `DONE`, or `FAILED`, the worker fires a desktop notification (`notify-send`) and/or an optional `hermes send` message (Slack/WhatsApp), eliminating manual terminal polling.
+- Whenever any run enters `WAITING_HUMAN`, `DONE`, or `FAILED`, the worker fires a desktop notification (`notify-send`), eliminating manual terminal polling. *(V2: a message through `hermes send`.)*
+- **The usage log — every phase, no cost**: the run record keeps one entry per phase of the workflow, from specify to close: the phase (and the round or implement phase number), the runner, the **model**, the **tokens** in and out, the start time and the **run time**. `speckit ps` shows the run's totals; `speckit logs <run> --usage` prints the table per phase.
+  - *Headless turns*: the adapter reads the model and the token counts from the runner's own end-of-turn output.
+  - *Interactive phases* (specify, clarify, an interactive plan, an `attach`): the driver starts the session, so it measures the time itself and reads the tokens from the session's usage record after the user leaves. A phase run in a session the driver did not start is not in the log.
+  - *Driver steps* (the mechanical tail, CI wait, acceptance): run time only, zero tokens.
+  - A runner that does not state its tokens gets `—`, never an estimate. No prices and no cost in V1 (V2).
 
 ### Step 3 — Unblock Only the Run That Needs You
 While the other 3 runs keep working uninterrupted:
@@ -162,7 +168,7 @@ The driver executes **all mechanical steps directly** (zero LLM tokens), invokin
 | **3. Implementation Slices** | Configured Implementer runner | **Persistent feature session** (reused across phases) | Executes `[SEAM]` probes first (acquiring named resource lock if needed), then slices/tasks. Pauses at `[DEMO]` when `demo_walk: human` (or runs E2E automatically when `demo_walk: e2e`). Commits per phase per rigor rules. |
 | **4. Mechanical Tail** | Driver (deterministic, **0 tokens**) | — | Executes `sync_before_review` by **merge** (a project that sets `rebase` is refused at start — Hazard 5), `regen` (derived contracts/clients), path-scoped local lane checks, project `checks:`, and `diff_scan`. |
 | **5. Final Review & Convergence Loop** | Configured Final Reviewer + optional Devil's Advocate (**review turn** — §7, item 1) | **Fresh session every round** (a reviewer that satisfies `final_review`, §2.4) | Runs Round 1 review. Non-blocking findings default to `defer`. If blocking (`CRITICAL`/`HIGH`), invokes **one batched Fix turn** on the Implementer runner, re-runs mechanical tail, then runs Round 2 delta review. Hard-capped at `review_max_rounds`; escalates to `WAITING_HUMAN` if a blocker survives the cap. |
-| **6. Acceptance & CI Oracle** | Driver (deterministic, **0 tokens**) | — | Follows the project's keys, in their order: `always_push: false` → pauses as `WAITING_HUMAN` before any push; `review_run: pr` → opens the **draft** pull request first and reads its checks; `review_run: ci` → pushes and queues `ci_jobs`; `review_run: local` → runs the checks locally. Runs E2E under its resource lock, records `ci:<id>` and the acceptance matrix. |
+| **6. Acceptance & CI Oracle** | Driver (deterministic, **0 tokens**) — plus the owner for a manual criterion | — | Follows the project's keys, in their order: `always_push: false` → pauses as `WAITING_HUMAN` before any push; `review_run: pr` → opens the **draft** pull request first and reads its checks; `review_run: ci` → pushes and queues `ci_jobs`; `review_run: local` → runs the checks locally. Runs E2E under its resource lock, records `ci:<id>` and the acceptance matrix. The pipeline commands are the project's own, read by the driver from `specs/merge-checklist.md` (`ci_jobs`, `ci_queue`, `ci_status`, `pr_checks`) — the same lines an agent runs today; the driver adds only the parsing of those keys, and a project without them cannot use `review_run: ci` or `pr` headless. A **manual** criterion (`ui_acceptance: manual`, or anything no tool can judge) is not automated: the run pauses as `WAITING_HUMAN`, the owner walks it and answers with `speckit reply`, and the driver records the quoted words in `acceptance.md`. |
 | **7. Close Preparation** | Driver + Close runner | Scoped session | Verifies the close gate passes and pauses once on `WAITING_HUMAN` for the single close approval list (ADRs, doc patches, the pull request). After the approval: the ADRs and doc patches are applied, then `close.md` and `change-record.md` (with `## Facts` and `ci:<id>`) are finalised — one `spec(phase-6)` commit, documents only, so it does not stale the recorded CI run. The pull request is opened, or the draft marked ready. |
 
 ### 4.2 Run State Machine
@@ -172,7 +178,7 @@ Every run moves through explicit persisted states:
 - **`QUEUED (<resource>)`** → waiting cleanly for a named local resource lock *(V2: or a global build slot)*.
 - **`WAITING_HUMAN`** → paused at zero token cost awaiting `speckit reply` or `speckit attach`.
 - **`DONE`** → feature closed and PR ready (or merged).
-- **`FAILED`** → unrecoverable error (exhausted retries, spend cap exceeded, broken build past fix cap); preserves logs and worktree for inspection or `--resume`.
+- **`FAILED`** → unrecoverable error (exhausted retries, broken build past fix cap; *V2: spend cap exceeded*); preserves logs and worktree for inspection or `--resume`.
 - **`STOPPED` / `CRASHED`** → user-halted or dead PID detected on `speckit ps`; safely resumable from the last committed checkpoint.
 
 ### 4.3 Plan: Headless by Default, Interactive When Needed
@@ -188,7 +194,7 @@ Every run moves through explicit persisted states:
 Because headless sessions run with no interactive stdin, human interaction follows a strict **Yield → Persist → Resume** contract:
 
 1. **Minimized Interruptions**: Headless stage prompts enforce `spec-kit`'s assumption policy — reversible/logistical choices become assumptions (`Confirm at: demo | final-review`) so execution continues. Only genuine blockers (hard-to-reverse product/schema/security choices, `NEW — invented` scope, `[DEMO]`, `AWAITING-OWNER`, `review_max_rounds` cap, or unrecoverable environment/auth errors) pause the run.
-2. **Yield Through the Existing Artifacts**: When an agent hits a blocker, it writes the question where spec-kit already keeps it — an `AWAITING-OWNER` row in `decisions.md` (numbered options, the recommended one marked) or an `AWAITING-OWNER` verdict in `review-final.md` — and exits. The driver reads the pause from those files and from `get_next_actions`. No new file, and no new server tool: the MCP server stays stateless.
+2. **Yield Through the Existing Artifacts**: When an agent hits a blocker, it writes the question where spec-kit already keeps it — an `AWAITING-OWNER` row in `decisions.md` (numbered options, the recommended one marked) or an `AWAITING-OWNER` verdict in `review-final.md` — and exits. The driver reads the pause from the typed next step (`wait_human`, with the open questions in its payload — V1 Scope), which the server derives from those files. No new file, and no stored state: the MCP server stays stateless.
 3. **No-Progress Safety Net**: Exit code `0` alone is never trusted. After every agent exit, the driver compares before/after repository and `spec-kit` state. If an agent exited cleanly without advancing tasks, commits, review rounds, or leaving a question in the artifacts, the driver halts into `WAITING_HUMAN` and surfaces the agent's final output rather than blindly looping or advancing.
 4. **SSOT-First Persistence**: `speckit reply` writes the user's **exact quoted words** directly into `decisions.md`, `review-final.md`, or `acceptance.md` *before* resuming the agent. This guarantees:
    - **Audit integrity**: human rulings and approvals are captured verbatim by the driver, never paraphrased by an LLM.
@@ -204,7 +210,7 @@ Two worktrees of the same repository (e.g., `oesgpoint` `463` and `464`) cannot 
 - **Solution — Named OS-level exclusive locks** (`~/.local/state/speckit/locks/<resource>.lock`):
   - Editing code, running unit tests (Vitest/jsdom, `Bff.UnitTests`), static linting, diff scans, and `final_review` acquire **no lock** → all 4 runs execute 100% in parallel.
   - Any lane, probe, `[DEMO]`, or E2E step tagged with a shared resource in `merge-checklist.md` (e.g., `lock: aspire-stack`) acquires that lock only for the duration of that step; the OS automatically releases the lock if a worker dies.
-  - Contending runs cleanly show `QUEUED (aspire-stack)` in `speckit ps` and proceed in FIFO order with zero port collisions.
+  - Contending runs cleanly show `QUEUED (aspire-stack)` in `speckit ps` and proceed one at a time with zero port collisions. The order among waiting runs is whatever the operating system grants — not guaranteed first-come-first-served in V1, which is acceptable with three or four runs.
 
 ### Hazard 2: CPU, RAM & Container Saturation Across All Projects — V2
 *Not built in V1. With three or four runs, V1 relies on named locks (Hazard 1) for the heavy shared stack; the caps below come with the global config file.*
@@ -217,8 +223,8 @@ Four simultaneous full builds, Testcontainers SQL instances, or bundler runs can
 
 #### Scope of Hazards 1 and 2: driver-run steps by default, agent-run steps by opt-in
 The driver sees only the steps it runs itself (the mechanical tail, CI, E2E under stage 6). Seam probes, the `[DEMO]` walk, builds and unit tests inside an implement turn are the agent's own shell calls, which the driver cannot see.
-- **Default (V1)**: locks and slots cover driver-run steps only. Two implement turns that both boot the shared stack can still collide; the agent reports the failed step and the run yields.
-- **Optional — wrapper commands**: `speckit lock <resource> -- <cmd>` and `speckit slot -- <cmd>` take the same locks from inside an agent turn. A project opts in by writing them into its `lanes` / `checks` / probe commands.
+- **Default (V1)**: locks cover driver-run steps only *(slots are V2)*. Two implement turns that both boot the shared stack can still collide; the agent reports the failed step and the run yields.
+- **Optional — wrapper commands**: `speckit lock <resource> -- <cmd>` takes the same lock from inside an agent turn *(V2: `speckit slot -- <cmd>` for a build slot)*. A project opts in by writing them into its `lanes` / `checks` / probe commands.
 - **Optional — enforcement**: a project may add a pre-tool hook (Claude Code `PreToolUse`, the Hermes equivalent) that refuses a listed heavy command run without the wrapper. Off unless the project configures it.
 
 ### Hazard 3: Provider Rate Limits, Spend Control & Granular Model Splitting
@@ -231,7 +237,7 @@ Multiple concurrent sessions hitting one provider trigger 429s and risk silent q
   - Cross-provider role splitting spreads load across provider quotas naturally.
   - Transient provider failures (429 / 529 / network drops) trigger exponential backoff *(V1)*; an optional fallback runner/model is *V2*.
   - A project file may name concrete runners and models. When the named runner is not installed on this machine, the run uses the built-in default for that role and says so at start — unless that would break `final_review`, which stops the run.
-  - A per-stage wall-clock timeout pauses cleanly into `WAITING_HUMAN` *(V1, a fixed default)*; turn caps and per-run cost caps are *V2*.
+  - A per-stage wall-clock timeout pauses cleanly into `WAITING_HUMAN` *(V1, a fixed default)*; turn caps, cost figures and per-run cost caps are *V2*.
 
 ### Hazard 4: Crashed Workers, Orphans & Worktree Hygiene
 - Each `~/.local/state/speckit/runs/<id>.json` records its OS PID, worktree path, branch, active stage, and CLI session IDs.
@@ -254,7 +260,11 @@ Each worktree allocates ids from its own checkout (`next_id` scans the local ADR
    - **Reviewer & Devil's Advocate runners — a review turn has three limits**:
      - *Allowed writes, per stage*: pre-implement review → `review.md` and the accepted fixes to `spec.md` / `plan.md` / `tasks.md` / `decisions.md`; final review → `review-final.md` and `evidence/final-*`. Nothing else in the feature folder, and no source file.
      - *The guard denies mutating commands during a review turn*: `git push`, `git commit` outside the allowed files, cloud and pipeline CLIs (`az`, `gh pr merge`, …), database writes, and any write outside the worktree. The driver marks the turn as a review (an environment variable the guard reads). A deny list cannot catch every command — it is a second layer, not a sandbox.
-     - *The tree check is the backstop*: after the turn, a change outside the allowed files rejects the round and restores the tree. It sees file edits only, which is why the guard comes first.
+     - *The tree check is the backstop*: after the turn, the driver looks at what the reviewer changed. A change outside the allowed files means the reviewer **broke its limits** (for example it edited a source file to fix a finding itself) — the turn is **invalid**, whatever verdict it wrote. This is not a review that found problems: a verdict of NOT READY is a normal result and goes to the fix path (stage 2: the accepted fixes to spec / plan / tasks; stage 5: one fix batch by the implementer, or the bugfix chain).
+       - An invalid turn does not count as a round. Nothing is thrown away: the driver saves the stray changes into the run's state directory (a patch of the tracked files, a copy of the new untracked ones) and puts back **only those paths** — never a whole-tree reset or clean. The saved patch is shown with the run, so a useful stray fix can be handed to the implementer.
+       - The review is then run once more in a fresh session. A second invalid turn stops the run as `WAITING_HUMAN`.
+       - If the reviewer made a **commit** that touches other files, the driver does not rewrite history: the run stops as `WAITING_HUMAN` and names the commit.
+       - The check sees file edits only, which is why the guard comes first.
    - **Implementer & Fixer runners** run with scoped edit/build/test permissions and explicit **hard-deny boundaries** (no writes to protected environments like `prod`, no force-push, no destructive git resets).
 2. **Hook Parity Across Claude and Hermes — Installed Per Repository**:
    - The driver never invokes flags that bypass repository safety hooks.
@@ -277,7 +287,7 @@ V1 is considered complete when all nine behaviors are demonstrated end-to-end:
 3. **Model routing per role**: a feature is implemented by one runner/model and its `final_review` runs in a fresh session of a reviewer that satisfies the project's `final_review` value, reflected accurately in the `tasks.md` `**Implemented-by**:` line and the `review-final.md` round header; a reviewer that does not satisfy it is refused by the close gate.
 4. **HITL round-trip**: A headless pause triggers a notification; `speckit reply` writes exact quoted rulings into SSOT and auto-resumes to completion; `speckit attach` opens the live session in the worktree and hands back cleanly to `--resume`.
 5. **Crash & no-progress recovery**: Terminating a worker mid-run surfaces as `CRASHED` in `speckit ps` and resumes without repeating completed stages; an agent exiting `0` with an inline unanswered question is caught as `WAITING_HUMAN`.
-6. **Same gate, measured saving**: a headless close passes the same `close_feature` gate and `lint_artifacts` as a manual close of a comparable feature, and the run reports tokens and wall-clock time against that manual baseline.
+6. **Same gate, measured saving**: a headless close passes the same `close_feature` gate and `lint_artifacts` as a manual close of a comparable feature, and the usage log shows the model, the tokens and the run time of every phase, compared against that manual baseline.
 7. **Fail-closed separation**: under `regulated`, a run whose reviewer does not satisfy `final_review` is refused before the reviewer starts, and the close gate refuses the same feature when it is closed by hand.
 8. **Guards on both runtimes**: in a repository that declares protected paths, a **read** of a read-protected path and a **write** to a write-protected path are each refused before the tool runs, under Claude Code and under headless Hermes; a mutating command in a review turn is refused; and a run is refused when an adapter is missing.
 9. **The workspace comes first**: two size-M features started with `speckit new` in one repository are specified, run and closed in their own worktrees, with the main checkout left on the base branch.
@@ -288,7 +298,7 @@ V1 is considered complete when all nine behaviors are demonstrated end-to-end:
 
 ### V2 — Hardened Unattended & Async Operations
 Evolves the local V1 workstation CLI into an unattended, remote-friendly workflow runner:
-- **Moved from V1 (2026-12-09)**: the global config file shared by both runtimes, global build slots and the LLM session cap, cost caps, fallback runners, per-task model routing.
+- **Moved from V1 (2026-12-09)**: the global config file shared by both runtimes, global build slots and the LLM session cap, cost figures and cost caps, fallback runners, per-task model routing.
 - **Two-Way Async Notifications (Hermes Gateway)**: Push structured `WAITING_HUMAN` prompts to Slack, WhatsApp, or Telegram via Hermes and accept direct replies (e.g., `"464: 1A, 2 defer"`) that persist rulings to SSOT and automatically resume the run away from the desk.
 - **Draft PR Review & Approval Bridge**: Open a Draft PR before final review, post `AWAITING-OWNER` questions and review findings as PR comments, and ingest human PR comments and approvals (`**Approved-by**: <name> — pr:<id>`) directly into `spec-kit` gates.
 - **Managed Local-Stack Lifecycle**: Extend named resource locks (such as `aspire-stack`) with optional `start`, `healthcheck`, and `teardown` commands so the driver boots the shared stack on demand for queued probes or Playwright runs and shuts it down once the queue drains.
