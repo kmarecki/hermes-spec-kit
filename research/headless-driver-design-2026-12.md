@@ -44,6 +44,7 @@ The driver never reads prose and never decides the order. A new kind of work add
 | `new` (branch + worktree + the specify session), `run` (`--bg`, `--resume`, `--plan interactive`), `reply`, `attach`, `stop`, `clean`, `logs` | Fallback runners and automatic failover |
 | `ps` and `ps --watch` — the live monitor | Per-task model routing (the V1 unit is the role, per project or per run) |
 | Desktop notification (`notify-send`) | Messages through `hermes send` (Slack, WhatsApp) |
+| Claude login and usage limits: preflight, wait for the reset, resume (Hazard 3) | |
 | The usage log: model, tokens and run time for **every phase** of the workflow (§3, Step 2) — no cost figures | |
 | Named resource locks: `speckit lock <name> -- <cmd>` | |
 | The extended `final_review` values, checked by the close gate (§2.4) | |
@@ -239,6 +240,24 @@ Multiple concurrent sessions hitting one provider trigger 429s and risk silent q
   - Transient provider failures (429 / 529 / network drops) trigger exponential backoff *(V1)*; an optional fallback runner/model is *V2*.
   - A project file may name concrete runners and models. When the named runner is not installed on this machine, the run uses the built-in default for that role and says so at start — unless that would break `final_review`, which stops the run.
   - A per-stage wall-clock timeout pauses cleanly into `WAITING_HUMAN` *(V1, a fixed default)*; turn caps, cost figures and per-run cost caps are *V2*.
+
+#### Claude Code login and usage limits (V1)
+Hermes runs local models here and needs no login. Claude Code runs on the user's subscription; facts below were checked on this machine (Claude Code 2.1.340, a Team seat) and in the Claude Code documentation (`authentication`, `headless`, `errors`, `env-vars` pages, 2026-12-10).
+
+- **One login serves every run**: `/login` stores the credentials once per config directory (`~/.claude/.credentials.json` on Linux), so every `claude` process of the user — headless or interactive, in any worktree — uses it. The driver therefore:
+  - never sets a different `CLAUDE_CONFIG_DIR` and never passes `--bare` (bare mode ignores the subscription login);
+  - removes `ANTHROPIC_API_KEY` from the runner's environment unless the project asks for API billing — with the key present, `claude -p` always uses it and the subscription is silently bypassed.
+- **The login has an end date**, and using Claude Code does not extend it (here: 2026-12-31). At `speckit run` the driver reads it (`claude auth status`, or `credential_expires_at` in every turn's result) and refuses to start a Claude run once it has passed. With under 10 days left it says so at start and in a notification.
+- **Login expired mid-run** (`authentication_failed`, "OAuth session expired and could not be refreshed"): every Claude run goes to `WAITING_HUMAN` with one instruction — log in again (`claude`, then `/login`) — and continues with `speckit run <run> --resume` afterwards. Hermes runs are not affected.
+- **Refresh race** ("another Claude Code process is refreshing it"): transient by the documentation; the driver retries the turn after a minute, at most three times.
+- **Usage limits** — the 5-hour and the weekly window of the plan, shared by all Claude runs on the seat (and by the user's own chat):
+  - The adapter runs turns with `--output-format stream-json`. Every turn reports a `rate_limit_event` with both windows' utilization and reset time as a Unix timestamp (measured: `five_hour` 0.39, `seven_day` 0.63, each with `resetsAt`).
+  - The driver keeps the last report in one shared file (`~/.local/state/speckit/limits/claude.json`).
+  - **A turn that hits the limit** does not fail the run. The run goes to `QUEUED (claude limit, resets 01:20)`; the run's state keeps the session id; at the reset time (plus a small margin) the driver resumes the **same session** with a "continue" prompt — no human needed. The no-progress check still runs on the resumed turn.
+  - **Other Claude runs** read the shared file before starting a turn and queue for the same reset instead of failing one after another. Hermes runs continue.
+  - **A weekly limit** can be days away: the run queues the same way, and the notification names the date and the alternative — resume with another implementer runner (`speckit run <run> --resume --implementer hermes/<model>`), which the `final_review` check (§2.4) still governs.
+- **Retries are layered**: Claude Code itself retries 429 and 529 (up to 10 times, `CLAUDE_CODE_MAX_RETRIES`) and reports each retry as a `system/api_retry` event; the driver's own backoff applies only after Claude Code gives up.
+- **Not yet verified** (spike 9): the exact output of a `claude -p` turn that hits the limit — the exit code, the result fields (`is_error`, `api_error_status`), and whether the `rate_limit_event` then says `rejected`. The documentation does not describe it. Until it is seen, the adapter treats any of these as a limit hit: a `rate_limit_event` whose status is not `allowed`, a final `api_retry` with `error: rate_limit`, or an error result with status 429 or the text "hit your … limit".
 
 ### Hazard 4: Crashed Workers, Orphans & Worktree Hygiene
 - Each `~/.local/state/speckit/runs/<id>.json` records its OS PID, worktree path, branch, active stage, and CLI session IDs.
@@ -553,14 +572,19 @@ Sources: <https://github.com/stablyai/orca> · <https://github.com/VirtusLab/orc
 | Launch | Server's working directory | Result |
 |---|---|---|
 | `claude -p` started in the worktree | the worktree | `list_features` returned `002-wt-only` — correct |
-| `hermes -z` started in the worktree | the worktree | correct directory; no model answer (see below) |
-| `hermes --in <worktree> -z` started in the main checkout | **the main checkout** | wrong checkout |
+| `claude -p --resume <worktree session>` started in the main checkout | **the main checkout** | only `001-main-only` — wrong checkout, no error |
+| `hermes -z` started in the worktree | the worktree | `list_features` returned `002-wt-only` — correct |
+| `hermes --in <worktree> -z` started in the main checkout | **the main checkout** | only `001-main-only` — wrong checkout, no error |
+| `hermes --resume <worktree session> -z` started in the main checkout | **the main checkout** | only `001-main-only` — wrong checkout, no error |
 
-- **Why `--in` fails**: Hermes starts its MCP servers at CLI startup (`hermes_cli/main.py`, `discover_mcp_tools()`), and `--in` changes directory later, in `cmd_chat`. The server keeps the launch directory. Resuming a session restores its recorded directory at the same late point, so a resume launched elsewhere has the same problem (read in the code, not run).
+Hermes ran on the `spark3` provider (`deepseek-v4.1-flash`; `~/.hermes/config.yaml` still names `RadixArk/Qwen3.8-27B-NVFP4` for it, which that server no longer serves, so the model was passed with `-m`).
+
+- **Why `--in` and resume fail**: Hermes starts its MCP servers at CLI startup (`hermes_cli/main.py`, `discover_mcp_tools()`); `--in` and the recorded-directory restore of a resume change directory later, in `cmd_chat`. Claude Code resumes a session from any directory but starts the server in the launch directory. The failure is **silent** in every case: the tools answer, from the wrong checkout.
 - **Git inside a worktree** (where `.git` is a file): `get_feature_state`, `diff_scan` (merge base, changed files, secrets on added lines), `history_guard` and `next_id` gave correct results with the worktree as the working directory.
 - **Consequence** (written into §3, Step 1): the driver starts every runner process with `cwd=` the worktree. No change to the server or to the global registration is needed.
-- **Not covered**: Hermes's model servers (`192.168.50.220:8000`, `192.168.50.83:8000`) were down, so no Hermes model turn ran. The working directory was measured without one, since Hermes starts MCP servers before the first model call. A Hermes `list_features` round trip is still to be run.
+- **Guard in the driver**: because the failure is silent, the adapter checks it — before a turn, the run's worktree must be the runner process's working directory, and the driver refuses to pass `--in` or `--worktree`.
+- **For spike 4**: `hermes --resume <id> -z` recorded a new session id under the launch directory. Whether that continues the conversation or forks it is still open.
 
 **Found on the way**:
-- A failed Hermes turn exits `0`: `hermes -z` printed `API call failed after 3 retries: Connection error.` and returned exit code 0. The adapter cannot use the exit code to detect a failed turn; the no-progress check (§5.3) catches it, and the adapter should also recognise the error line so the run reports a provider failure, not a stalled agent.
+- A failed Hermes turn exits `0`: `hermes -z` printed `API call failed after 3 retries: Connection error.` and returned exit code 0 (seen while both local model servers were down). The adapter cannot use the exit code to detect a failed turn; the no-progress check (§5.3) catches it, and the adapter should also recognise the error line so the run reports a provider failure, not a stalled agent.
 - `diff_scan`'s `secret-assignment` pattern does not match `AWS_SECRET_ACCESS_KEY="…"`: `\bsecret` needs a word boundary, and `_` is a word character. An `AKIA…` key id and a plain `secret = "…"` are caught.
