@@ -8,6 +8,20 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — `spec-kit-research`: a design worked out and spiked before an epic
+- New optional workflow, a sibling of specify and epic, for projects that set `research_dir` in
+  `specs/git-conventions.md`: **R1 frame** (`brief.md`) → **R2 design ⇄ devil's advocate**
+  (`design.md`, `review.md`, `decisions.md`) → **R3 spike plan** (`spikes.md`) → **R4 spikes**
+  (`spikes/SP-###-name.md`) → **R5 reconcile** (readiness verdict) → **R6 hand-off** to an epic.
+- High-level design only: no code-level design in the document, and spike code is never committed.
+- Every devil's advocate finding is verified against its source before it gets an outcome; the
+  owner's rulings are quoted as `RD-###`. Who attacks the design is the new key `research_da`
+  (`fresh` · `other-model` · `other-family` · `other-agent`; absent → by rigor).
+- `spec-kit-epic` reads a research named in `**Research**:` and does not decide its rulings again.
+- Five templates (`research-brief`, `research-design`, `research-review`, `research-spikes`,
+  `research-spike`). No server change: the stage is read from the files; `research_dir` and
+  `research_da` are read by the skill only.
+
 ### Added — duplicate ADR numbers are caught
 - `lint_artifacts` reports **"ADR files share a number"** as an error on every open feature, and
   `project_status` hints at it. Two features closed on parallel branches each take the next ADR

@@ -33,6 +33,7 @@ Constitution → Specify (size S/M/L, ACs, Security & Privacy) → [Clarify] →
 | 5 | `spec-kit-test` | `bugs.md`; accept mode → `acceptance.md` rounds |
 | 6 | `spec-kit-summarize` | `close.md`, **`change-record.md`**, ADRs, AGENTS.md patches |
 | — | `spec-kit-refresh` | spec/plan reconciled with the code mid-stream |
+| — | `spec-kit-research` | optional, only when `research_dir` is set: before an epic — a high-level design document worked out with another model as devil's advocate (R2), its risky assumptions tested by spikes (R3–R4), reconciled (R5) and handed to `spec-kit-epic` (R6); no code-level design |
 | — | `spec-kit-epic` · `spec-kit-design` | optional, only when `epics_dir` / `design_dir` are set: an epic (many features, one goal — **time**) run as E1 specify → E2 plan → E3 breakdown into features → E3.5 review + devil's advocate → build → E6 close · a living module design doc (how a part works now — **space**); feature closes patch both |
 
 **Mandatory**: constitution once per project; a size set at specify (when it is asked: `spec-kit/references/sizing.md`); the final review; the close.

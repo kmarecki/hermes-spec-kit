@@ -127,6 +127,7 @@ The system has three operational layers plus an optional MCP state layer:
 | 5 | `spec-kit-test` | `specs/NNN-name/bugs.md` | Implement (or spec for bugfix) | ❌ | QA engineer |
 | 6 | `spec-kit-summarize` | `close.md` (+ `change-record.md` at P3, rigor regulated, Security high), patched spec/plan, ADRs + ADR index, AGENTS.md patches | The close gate (below) | ❌ | Auditor / archivist |
 | — | `spec-kit-refresh` | Patched spec/plan/data-model/contracts | Any (standalone) | ❌ | Archivist |
+| — | `spec-kit-research` | `[research_dir]/<research>/{brief,design,review,decisions,spikes}.md` + `spikes/SP-###-name.md` — R1 frame → R2 design ⇄ devil's advocate → R3 spike plan → R4 spikes → R5 reconcile → R6 hand-off to an epic (optional: `research_dir` set; high-level design only) | — |
 | — | `spec-kit-epic` | `[epics_dir]/<epic>/{epic,plan,features,review}.md` — E1 specify → E2 plan → E3 breakdown → E3.5 review (+ devil's advocate) → build → E6 close (optional: `epics_dir` set) | — | ❌ | Delivery lead + architect |
 | — | `spec-kit-design` | `[design_dir]/<module>.md` — living module design doc (optional: `design_dir` set) | — | ❌ | Architect describing what is built |
 
@@ -310,6 +311,7 @@ hermes-spec-kit/
 │   │   ├── spec-kit-test.md          # Phase 5 — bug tracking
 │   │   ├── spec-kit-summarize.md     # Phase 6 — close/summary
 │   │   ├── spec-kit-refresh.md       # Standalone — artifact reconciliation
+│   │   ├── spec-kit-research.md      # Standalone — research before an epic (design ⇄ devil's advocate, spikes); optional research_dir
 │   │   ├── spec-kit-epic.md          # Standalone — epic plan (time: many features, one goal); optional epics_dir
 │   │   ├── spec-kit-design.md        # Standalone — module design doc + `design map` (system view, module split, docs, ADRs); optional design_dir
 │   │   └── spec-kit/
@@ -322,6 +324,7 @@ hermes-spec-kit/
 │   │   ├── bugs-template.md
 │   │   ├── close-template.md
 │   │   ├── change-record-template.md       # the auditor's one page, written at close
+│   │   ├── research-brief-template.md · research-design-template.md · research-review-template.md · research-spikes-template.md · research-spike-template.md
 │   │   ├── epic-template.md · epic-plan-template.md · epic-features-template.md · epic-review-template.md · epics-index-template.md
 │   │   ├── design-doc-template.md          # optional document types (epics_dir / design_dir)
 │   │   ├── data-model-template.md
