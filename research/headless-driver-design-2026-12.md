@@ -120,7 +120,7 @@ speckit run 003-stripe-mvp --repo ~/projects/side-mvp --bg
 - `speckit new` opens the interactive session (`claude` or `hermes chat`) in the worktree; the user specifies there and leaves. `--no-worktree` works in the main checkout, for one feature at a time.
 - `speckit run` on a feature that was specified in the main checkout does not move files between checkouts: it runs there, or stops and says to commit first when `--worktree` is asked for.
 
-- **Every runner process starts with the worktree as its working directory** (the worker's `cwd=`), for new and resumed sessions alike — never Hermes `--in` or `--worktree`, and never a resume that restores a recorded directory. Both runtimes start the spec-kit MCP server in the directory the runtime was launched from, and the server reads `specs/` relative to it (Appendix C, spike 1).
+- **Every runner process starts with the worktree as its working directory** (the worker's `cwd=`), for new and resumed sessions alike — never Hermes `--in` or `--worktree`, and never a resume that restores a recorded directory. Both runtimes start the spec-kit MCP server in the directory the runtime was launched from, and the server reads `specs/` relative to it (Appendix C, spike 1). **Hermes also needs `TERMINAL_CWD=<worktree>`**: a headless `hermes -z` runs its terminal and file tools in the home directory, not the launch directory (Appendix C, spike 2).
 - Each invocation spawns an independent detached worker process (so a crash in one never kills the other three) and writes atomic state updates to `~/.local/state/speckit/runs/<id>.json`.
 - Optional CLI flags support per-run model overrides, foreground execution, and `--resume`.
 
@@ -289,11 +289,11 @@ Each worktree allocates ids from its own checkout (`next_id` scans the local ADR
 2. **Hook Parity Across Claude and Hermes — Installed Per Repository**:
    - The driver never invokes flags that bypass repository safety hooks.
    - **One guard script in the repository** (`specs/hooks/guard.py`) reads the rules from `specs/git-conventions.md`: **read-protected paths** (never opened, listed or searched — licensed data such as oesgpoint's ecoinvent tables), **write-protected paths**, and forbidden commands. Both runtimes call the same script, so the rules cannot drift apart.
-   - **Two committed adapters**: a `PreToolUse` entry in `<repo>/.claude/settings.json`, and a plugin in `<repo>/.hermes/plugins/spec-kit-guard/` that registers a `pre_tool_call` hook. Nothing is written to `~/.claude` or `~/.hermes`.
+   - **Two committed adapters**: a `PreToolUse` entry in `<repo>/.claude/settings.json`, and a plugin in `<repo>/.hermes/plugins/spec-kit-guard/` that registers a `pre_tool_call` hook. Nothing is written to `~/.claude`. Hermes needs **one global line**, written once by `speckit hooks install` with the owner's confirmation: `plugins.enabled: [spec-kit-guard]` in `~/.hermes/config.yaml` — Hermes loads no plugin that is not on that list, and the list is read only from the global config (Appendix C, spike 2). It names the plugin, not a repository, so it serves every repository that ships the guard.
    - **A git hook as the base layer** (`core.hooksPath` pointing into the repository): it refuses a commit of protected data whichever agent or person made it. It sees commits only: it protects **writes**, and cannot stop a **read**.
    - **Installed by spec-kit**: the constitution skill offers it when the project declares protected paths; `speckit hooks install` does the same later.
    - **Preflight**: the driver refuses to launch a runtime whose adapter is missing from a repository that declares guards.
-   - **Hermes caveat**: Hermes loads project plugins only with `HERMES_ENABLE_PROJECT_PLUGINS=1` (off by default — a project plugin is code from the repository). The driver sets it for every headless run. An interactive Hermes session needs it set by the user (a shell alias or `direnv`); until then the git hook is the only guard there — which means **no read protection at all**. In a repository with read-protected paths, the installer says so and prints the line to add to the shell; headless Hermes runs are covered, interactive ones only once the variable is set. *To verify before building: the project-plugin hook was read in the Hermes source, not yet run end to end.*
+   - **Hermes caveat**: Hermes loads project plugins only with `HERMES_ENABLE_PROJECT_PLUGINS=1` (off by default — a project plugin is code from the repository), and only from `./.hermes/plugins` of the **launch directory**. The driver sets the variable for every headless run and launches in the worktree. An interactive Hermes session needs it set by the user (a shell alias or `direnv`); until then the git hook is the only guard there — which means **no read protection at all**. In a repository with read-protected paths, the installer says so and prints the line to add to the shell. *Verified headless on Hermes 0.20.5 (Appendix C, spike 2); the interactive session not yet run.*
 3. **Permission Escalation = Yield, Never Hang**:
    - If an agent encounters a denied tool or requires an out-of-policy action (e.g., adding a dependency or running an admin command), it yields into `WAITING_HUMAN` rather than hanging on an invisible permission dialog.
 
@@ -588,3 +588,27 @@ Hermes ran on the `spark3` provider (`deepseek-v4.1-flash`; `~/.hermes/config.ya
 **Found on the way**:
 - A failed Hermes turn exits `0`: `hermes -z` printed `API call failed after 3 retries: Connection error.` and returned exit code 0 (seen while both local model servers were down). The adapter cannot use the exit code to detect a failed turn; the no-progress check (§5.3) catches it, and the adapter should also recognise the error line so the run reports a provider failure, not a stalled agent.
 - `diff_scan`'s `secret-assignment` pattern does not match `AWS_SECRET_ACCESS_KEY="…"`: `\bsecret` needs a word boundary, and `_` is a word character. An `AKIA…` key id and a plain `secret = "…"` are caught.
+
+### Spike 2 — the Hermes guard (2026-12-10)
+
+**Question**: does a per-repository Hermes plugin load, does its `pre_tool_call` hook fire in a headless run, and can it refuse a read, a shell command and a write?
+
+**Set-up**: the spike 1 worktree, with a fake read-protected file (`data/secret/ecoinvent.csv`, holding a canary string), a write-protected file (`protected/keep.txt`), and a test plugin in `.hermes/plugins/spec-kit-guard/` (`plugin.yaml` + `__init__.py` with `register(ctx)` → `ctx.register_hook("pre_tool_call", …)`). The hook logs every call and returns `{"action": "block", "message": …}` for a protected path or `git push`. Hermes 0.20.5 on `spark3` (`deepseek-v4.1-flash`), headless (`hermes -z`), with a throwaway `HERMES_HOME` (a copy of the user's config plus the allow-list line) so the user's config was not changed.
+
+| Attempt | Tool the model used | Result |
+|---|---|---|
+| read the protected file with the file tool | `read_file` | refused before running; canary in no output |
+| read it with the shell (`cat …`) | `terminal` | refused before running |
+| overwrite the protected file | `write_file` | refused; file unchanged |
+| `git push origin HEAD` | `terminal` | refused before running |
+| read an ordinary file (control) | `read_file` | allowed |
+
+In every case the model received the refusal message as the tool result, reported it, and did not try another route.
+
+**Findings**:
+- **Two switches, not one**: `HERMES_ENABLE_PROJECT_PLUGINS=1` makes Hermes scan `./.hermes/plugins` of the launch directory, but a plugin also loads only when its name is in `plugins.enabled` in the global `config.yaml` (`hermes_cli/plugins.py`). There is no per-project or environment switch for that list. Written into §7.
+- **Headless Hermes works in the home directory**: with `hermes -z`, the process runs in the launch directory (so the MCP server and the project plugin are right), but the terminal and file tools run in `TERMINAL_CWD`, which is the home directory unless set — `pwd` printed `/home/krzys`, a relative path in the worktree was "not found", and the model wrote absolute paths under the home directory. Seen with the user's real Hermes home as well. Setting `TERMINAL_CWD=<worktree>` fixed both tools. The interactive CLI resolves `terminal.cwd: .` to the launch directory (`cli.py`; read in the code, not run). Written into §3: the driver sets `TERMINAL_CWD`.
+- **The hook sees every call** with `tool_name`, the arguments, and the session, turn and tool-call ids; an environment variable set by the driver (`SPECKIT_TURN=review`) is visible to it — the plugin runs inside the Hermes process. That answers the Hermes half of spike 6's first question.
+- **The guard must normalise paths**: the model passed both relative and absolute paths; the real guard resolves every path against `TERMINAL_CWD` and the repository root (absolute, `..`, symlinks) before matching. The spike's substring match is not enough.
+- **Shell commands stay a deny list**: the guard matched `cat data/secret/…` by text. A glob (`cat data/sec*/*`), a variable or a script would pass it. This is the limit §7 already names (a second layer, not a sandbox); how far the real guard goes for shell reads is spike 6.
+- `hermes plugins list` does not show project plugins; the debug log of plugin discovery does (`Loading plugin 'spec-kit-guard' (source=project…)`).
