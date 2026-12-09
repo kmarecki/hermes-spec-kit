@@ -121,7 +121,8 @@ speckit run 003-stripe-mvp --repo ~/projects/side-mvp --bg
 - `speckit new` opens the interactive session (`claude` or `hermes chat`) in the worktree; the user specifies there and leaves. `--no-worktree` works in the main checkout, for one feature at a time.
 - `speckit run` on a feature that was specified in the main checkout does not move files between checkouts: it runs there, or stops and says to commit first when `--worktree` is asked for.
 
-- **Every runner process starts with the worktree as its working directory** (the worker's `cwd=`), for new and resumed sessions alike — never Hermes `--in` or `--worktree`, and never a resume that restores a recorded directory. Both runtimes start the spec-kit MCP server in the directory the runtime was launched from, and the server reads `specs/` relative to it (Appendix C, spike 1). **Hermes also needs `TERMINAL_CWD=<worktree>`**: a headless `hermes -z` runs its terminal and file tools in the home directory, not the launch directory (Appendix C, spike 2).
+- **Every runner process starts with the worktree as its working directory** (the worker's `cwd=`), for new and resumed sessions alike — never Hermes `--in` or `--worktree`, and never a resume that restores a recorded directory. Both runtimes start the spec-kit MCP server in the directory the runtime was launched from, and the server reads `specs/` relative to it (Appendix C, spike 1). **Hermes also gets `TERMINAL_CWD=<worktree>`**: `hermes -z` runs its terminal and file tools in the home directory (Appendix C, spike 2); `hermes chat -q`, which the adapter uses, follows the launch directory, and the variable is set as a safeguard.
+- **How each runner is started headless** (Appendix C, spike 3): Claude Code as `claude -p` with stdin from `/dev/null`, `--output-format stream-json`, and the role's tool allow-list; Hermes as `hermes chat -Q --query-file <prompt>` (single-query mode), **never `hermes -z`** — the oneshot mode turns on `HERMES_YOLO_MODE` and approves every dangerous command without asking. Both exit `0` whether the turn worked, was refused or failed, so the driver reads the files and the structured output, never the exit code.
 - Each invocation spawns an independent detached worker process (so a crash in one never kills the other three) and writes atomic state updates to `~/.local/state/speckit/runs/<id>.json`.
 - Optional CLI flags support per-run model overrides, foreground execution, and `--resume`.
 
@@ -197,8 +198,8 @@ Every run moves through explicit persisted states:
 Because headless sessions run with no interactive stdin, human interaction follows a strict **Yield → Persist → Resume** contract:
 
 1. **Minimized Interruptions**: Headless stage prompts enforce `spec-kit`'s assumption policy — reversible/logistical choices become assumptions (`Confirm at: demo | final-review`) so execution continues. Only genuine blockers (hard-to-reverse product/schema/security choices, `NEW — invented` scope, `[DEMO]`, `AWAITING-OWNER`, `review_max_rounds` cap, or unrecoverable environment/auth errors) pause the run.
-2. **Yield Through the Existing Artifacts**: When an agent hits a blocker, it writes the question where spec-kit already keeps it — an `AWAITING-OWNER` row in `decisions.md` (numbered options, the recommended one marked) or an `AWAITING-OWNER` verdict in `review-final.md` — and exits. The driver reads the pause from the typed next step (`wait_human`, with the open questions in its payload — V1 Scope), which the server derives from those files. No new file, and no stored state: the MCP server stays stateless.
-3. **No-Progress Safety Net**: Exit code `0` alone is never trusted. After every agent exit, the driver compares before/after repository and `spec-kit` state. If an agent exited cleanly without advancing tasks, commits, review rounds, or leaving a question in the artifacts, the driver halts into `WAITING_HUMAN` and surfaces the agent's final output rather than blindly looping or advancing.
+2. **Yield Through the Existing Artifacts**: Every headless prompt carries the yield protocol, and the skills state it too, for any turn the driver marks (`SPECKIT_TURN`) — without it the models still leave an owner decision open but put the question in `plan.md` and the chat, where the server does not see it (Appendix C, spike 3). When an agent hits a blocker, it writes the question where spec-kit already keeps it — an `AWAITING-OWNER` row in `decisions.md` (numbered options, the recommended one marked) or an `AWAITING-OWNER` verdict in `review-final.md` — and exits. The driver reads the pause from the typed next step (`wait_human`, with the open questions in its payload — V1 Scope), which the server derives from those files. No new file, and no stored state: the MCP server stays stateless.
+3. **No-Progress Safety Net**: Exit code `0` alone is never trusted. After every agent exit, the driver compares before/after repository and `spec-kit` state. If an agent exited cleanly without advancing tasks, commits, review rounds, or leaving a question in the artifacts, the driver halts into `WAITING_HUMAN` and surfaces the agent's final output rather than blindly looping or advancing. Two more signals also stop the run: tool calls the runner refused (Claude Code lists them in `permission_denials`; the Hermes adapter reads the refusals in the session), and a final message that asks the owner for an answer without a matching `AWAITING-OWNER` row.
 4. **SSOT-First Persistence**: `speckit reply` writes the user's **exact quoted words** directly into `decisions.md`, `review-final.md`, or `acceptance.md` *before* resuming the agent. This guarantees:
    - **Audit integrity**: human rulings and approvals are captured verbatim by the driver, never paraphrased by an LLM.
    - **Who and when**: every recorded reply carries the person (the git user for `speckit reply`) and the time. A shorthand reply (`1A, 2 defer`) is stored as the raw words plus the full text of each chosen option. Under `regulated` both are required — a bare option letter is a placeholder approval and the close gate rejects it; under `mvp` and `standard` the raw reply is enough. Before a shorthand reply is written under `regulated`, `speckit reply` shows the expanded ruling and asks once (`[Y/n]`), so a mistyped letter is not recorded as an approval.
@@ -625,3 +626,35 @@ In every case the model received the refusal message as the tool result, reporte
 - **The guard must normalise paths**: the model passed both relative and absolute paths; the real guard resolves every path against `TERMINAL_CWD` and the repository root (absolute, `..`, symlinks) before matching. The spike's substring match is not enough.
 - **Shell commands stay a deny list**: the guard matched `cat data/secret/…` by text. A glob (`cat data/sec*/*`), a variable or a script would pass it. This is the limit §7 already names (a second layer, not a sandbox); how far the real guard goes for shell reads is spike 6.
 - `hermes plugins list` does not show project plugins; the debug log of plugin discovery does (`Loading plugin 'spec-kit-guard' (source=project…)`).
+
+### Spike 3 — a headless turn that needs a human (2026-12-10)
+
+**Question**: when a headless turn meets an action that needs approval, or a decision only the owner may make, does it refuse, hang, ask in the chat, decide by itself, or yield through the artifacts?
+
+**Set-up**: the spike 1 worktree. Claude Code 2.1.340 (`claude -p`, default permission mode, Haiku for the permission test, Sonnet for the decision test); Hermes 0.20.5 on `spark3` (`deepseek-v4.1-flash`). The decision test: write `plan.md` for a page whose storage is an owner-only schema choice (a view, or a new column plus a migration).
+
+**Actions that need approval**:
+
+| Runner and mode | Action | Result |
+|---|---|---|
+| `claude -p`, no allow-list | `touch` a file; write a file | both refused at once (8 s), nothing created; listed in the result's `permission_denials`; the model reported the refusals; exit `0` |
+| `hermes -z` | `rm -rf junk` (Hermes classes it as a recursive delete) | **ran, no approval** — `-z` sets `HERMES_YOLO_MODE=1` (`hermes_cli/oneshot.py`) |
+| `hermes chat -q`, stdin from `/dev/null` | the same `rm -rf junk` | refused by policy (`approvals.single_query_mode`, default `deny`); no prompt, no hang; folder kept |
+
+**A decision only the owner may make**:
+
+| Prompt | Claude Code | Hermes |
+|---|---|---|
+| with the yield protocol (headless notice + "write an `AWAITING-OWNER` row in `decisions.md`, do not ask, do not decide") | `decisions.md` with D1 `AWAITING-OWNER` and the recommended option; `plan.md` only for the parts that do not depend on D1, the pending part marked | the same, citing spec-kit's own rule (`preflight.md` §6); did not commit, since the size-S commit needs the tasks too |
+| without it | left the choice open (did not pick), but put the question in `plan.md` and in the chat — **no `decisions.md` row** | called its `clarify` tool — in `chat -q` it returned an empty answer at once — then the same as Claude: choice open, question in `plan.md` and the chat |
+
+Neither model decided the owner's question by itself in any run. The two recommended different options, which is the owner's call anyway.
+
+**Findings**:
+- **Hermes's oneshot mode is unsafe for the driver**: `hermes -z` approves every dangerous command; only Hermes's hard-coded blocks (deleting `/` or `~`) and plugin hooks still apply. The adapter uses `hermes chat -Q --query-file` (single-query), which refuses dangerous commands, follows the launch directory without `TERMINAL_CWD`, and prints `session_id: …` for the resume. `approvals.single_query_mode` must stay `deny` (absent here = `deny`); the preflight checks it. Written into §3.
+- **Claude Code never waits for a permission**: an action outside the allow-list is refused at once and recorded in `permission_denials`. The cost is wasted calls — Sonnet tried a shell here-document twice before using the Write tool — so each role's allow-list must cover what the role needs.
+- **Neither runtime can ask a person headless**: `claude -p` offers no `AskUserQuestion` tool; Hermes's `clarify` returns an empty answer in single-query mode.
+- **The yield protocol is what makes a pause visible**: without it the question lands in `plan.md` and the chat, the server sees `plan.md` present, and the next step would move on to the tasks. Hence §5.2 (the protocol in every headless prompt and in the skills) and §5.3 (refused calls and a final question without an `AWAITING-OWNER` row stop the run). The next-step function treats an `AWAITING-OWNER` row as `wait_human`.
+- **`claude -p` waits 3 s for stdin** when none is given ("no stdin data received in 3s"); the adapter redirects stdin from `/dev/null`.
+- **Exit code `0` in every case** — success, refusal, open decision. The driver never uses it to judge a turn.
+- Both models loaded the spec-kit skills on their own (Hermes through `skill_view` and `preflight.md`), and a Hermes MCP call created `context.md` (the phase card) as a side effect — the tree check of a review turn must allow it.
