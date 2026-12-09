@@ -1,49 +1,29 @@
 # spec-kit-constitution — full procedure
 
-**Task Persona**: Adopt the mindset of a project founder setting ground rules.
-Constitutions should be principled but practical — they guide decisions without
-being bureaucratic. Every rule must have a clear purpose. Always offer choice
-with tradeoffs explained.
-
-**Phase**: 0 (Project Foundation)
-
-**Purpose**: Create or update the project constitution at `specs/constitution.md`.
-
-Three input modes:
-1. **Brownfield** (existing code): Auto-detects stack from project files —
-   60+ detection patterns for language, framework, test runner, CI, database,
-   and linting. Pre-fills ⭐-marked defaults.
-2. **Free-text description** (new project): User describes the project in
-   natural language (e.g. "React Native mobile app for fitness, small team,
-   ship fast"). Agent maps description to purpose → architecture → tech →
-   principle defaults automatically. User reviews and adjusts.
-3. **Wizard** (guided, new project): Interactive 3-level decision tree
-   (11 purposes × 44 architecture options + project traits). User picks at each level.
-   Always presents 3 options per principle with pros and cons.
-
-**When NOT to use**: This is a one-time setup per project. Do NOT re-run for
-every feature — principles are project-wide.
-
-**Prerequisites**: None. This is the first skill — run first for a new project.
-
-**Artifacts**: `specs/constitution.md`
-
-**Routing**: Load this skill when the user says "create constitution" or
-"create project principles". If loaded directly (not via spec-kit-workflow),
-consider loading the workflow first for prerequisite checks.
-
-## Pre-flight
-Load and follow `spec-kit/references/preflight.md` before any action in this skill.
-
-## Execution
+> **Loaded on demand** — the one-screen SKILL.md is the entry point; this file holds only what it leaves out. Read the step you are on.
 
 ### Step 0: Check for existing constitution
 
 ```
 IF specs/constitution.md EXISTS:
   LOAD existing constitution
-  NOTE: "Constitution exists at v[VERSION]. Run 'amend constitution' to update."
-  HALT — constitution is one-time setup, do not overwrite without user intent
+  mcp_spec_kit_project_status → constitution_state {principles n of 12, missing, rigor_key,
+    graduation} and profile {template, unset, differs}
+  IF principles ≥ 11 (Database may be skipped) AND rigor_key AND profile.unset is empty
+     AND delivery.unanswered is empty:
+    NOTE: "Constitution exists at v[VERSION]. Run 'amend constitution' to update."
+    HALT — constitution is one-time setup, do not overwrite without user intent
+  ELSE (a constitution older than the principles, or than the profiles):
+    OFFER an amendment: "Your constitution answers n of 12 principles[, has no rigor][, k profile
+      keys are unset]. I will ask only those; nothing already written is changed."
+    declined → HALT.  accepted →
+      Level 0 (Step 0.5) only if rigor_key is false
+      Step 3 for the MISSING principles only — the project's own rules (non-negotiables,
+        guidelines) stay where they are and are quoted beside the principle they answer
+      Step 6.5 for delivery.unanswered only
+      Step 7 for profile.unset only; profile.differs is shown, never overridden
+      APPEND the answered principles as new sections and a row in ## Amendments
+        (MINOR version); never reorder, renumber or reword existing sections
 ```
 
 ### Step 0.5: Level 0 — context and rigor (both modes, asked first)
@@ -51,8 +31,12 @@ IF specs/constitution.md EXISTS:
 ASK who the project is for and what is at stake — hobby / learning · indie or solo product ·
 startup or small team · established product or platform · regulated or safety-critical. Recommend
 the rigor, doc scale and compliance from the Level 0 table in `spec-kit/references/rigor.md`
-(recommendation first); a regulated / safety-critical trait found later forces strict. RECORD
-rigor (written to git-conventions in Step 7). The rigor changes the principle defaults (Step 2c),
+(recommendation first); a regulated / safety-critical trait found later forces `regulated`, which carries
+`compliance: baseline` unless the owner switches the security profile off (Step 7). RECORD
+rigor (written to git-conventions in Step 7). Lifecycle prototype, or a product before launch →
+`mvp`, and ASK "what graduates it?" (first paying user, production data, a second team) → the
+constitution's `Graduation:` line. A rigor change — at graduation or later — is an amendment; it
+applies to features specified after it, and a spec may pin its own `**Rigor**:`. The rigor changes the principle defaults (Step 2c),
 how many principles are asked (Step 3) and the engineering guidelines (Step 5).
 
 ### Step 1: Detect mode — brownfield vs greenfield
@@ -103,8 +87,8 @@ technology; "Other" when nothing fits). Brownfield never loads that file.
 #### Step 2c: Default Mapping — Purpose to Principle Weights
 
 Once purpose + architecture are chosen (or inferred by brownfield detection), pre-fill the 12
-principles from this matrix (A/B/C = the option in `constitution-principles.md`; the user still
-picks in Step 3). Architecture is always the Level 2 choice; `—` = skip (no database).
+principles from this matrix (A/B/C = the option in `constitution-principles.md`; the user confirms
+or changes them in Step 3). Architecture is always the Level 2 choice; `—` = skip (no database).
 
 | Principle | A App | B Site | C Client | D Library | E Infra | F Game | G Ext. | H Data/ML | I Embedded | J Systems | K Platform |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -135,21 +119,7 @@ tests) · **B** no business logic, ship content fast · **C** crashes and store 
 playtesting dominates · **G** privileged APIs on every page · **H** exploration first, reproducibility
 second · **I** no hotfix once flashed, hard memory limits · **J** memory safety, fuzzing, performance as a gate · **K** the vendor's limits and release cadence decide.
 
-Present these as a summary table to the user:
-
-```
-  Based on your choices (Purpose: [name], Architecture: [name]), here are
-  the recommended defaults for each principle:
-
-  | Principle | Recommended | Why |
-  |-----------|-------------|-----|
-  | Testing   | ⭐ [option] | [reason] |
-  | Linting   | ⭐ [option] | [reason] |
-  | ...       |             |      |
-
-```
-
-Then proceed to Step 3 to let the user confirm or adjust each principle.
+These defaults are not shown on their own: they fill the one table of Step 3.
 
 ---
 
@@ -171,44 +141,48 @@ FOR each principle:
     TAG the recommended option with ⭐ "recommended for [purpose]"
 ```
 
-### Step 3: Present each principle with choice
+### Step 3: Principles — one table, one confirmation
 
-**For each principle, present the 3 options as a formatted table.**
-Always show pros and cons. Never skip the choice — even if a detected default
-exists, the user may disagree. **Rigor lean**: present only Testing, Architecture, Git workflow
-and Config / secrets; list the other 8 with their defaults in one table and open any the user
-names — the rest are recorded as "default (lean)".
+All principles are shown at once as the overview, each row with its recommended option. Every
+principle remains the owner's choice; what is gone is the separate "any rationale?" question
+after each one. How much is then walked through one by one: DEFAULT BY RIGOR below.
 
 ```
-PRESENT for each principle:
+PRESENT ONE table:
 
-  ## Principle N: [Name]
+  | # | Principle | Choice | Why | Other options |
+  |---|-----------|--------|-----|---------------|
+  | 1 | Testing | ⭐ B — Pragmatic TDD *(detected)* | [reason] | A — … · C — … |
+  | 9 | Code review | A — fixed by rigor regulated | — | not asked |
+  | 10 | Database | skipped — no database (Step 4) | — | — |
 
-  | Option | Rule | Pros | Cons |
-  |--------|------|------|------|
-  | ⭐ A — [Name] *(detected)* | ... | ... | ... |
-  | B — [Name] | ... | ... | ... |
-  | C — [Name] | ... | ... | ... |
+  ⭐ = detected from the project files (brownfield) or recommended for the purpose (greenfield,
+      the Step 2c reason in the Why column).
+  FIXED rows — rigor regulated only: Testing, Linting, Git workflow and Code review, the four
+      the regulated column of the Principle defaults table (spec-kit/references/rigor.md) names
+      outright. They are shown with their rule and "fixed by rigor regulated"; loosening one
+      means lowering the rigor. Every other principle — also under regulated, where the default
+      is the stricter of the matrix and A — is a choice. mvp and standard fix nothing.
+  RIGOR MVP: the other 8 beside Testing, Architecture, Git workflow and Config / secrets are
+      rows marked "default (mvp)" unless the user opens them.
 
-  The ⭐ marker means this was auto-detected from your project files.
-  Pick A, B, or C (or type 'skip' to use detected default).
-
-  USER picks: [A | B | C | skip]
-  RECORD the chosen option
-  ASK: "Any notes or rationale for this choice?" → RECORD as rationale
-```
-
-In greenfield mode, after showing the 3 options, include the purpose-based
-recommendation from Step 2c instead of a generic guiding question:
-
-```
-  ⭐ This option is recommended for [purpose name] projects because
-     [reason from Step 2c mapping].
-  You can still pick A, B, or C — this is a recommendation, not a requirement.
-
-  USER picks: [A | B | C]
-  RECORD the chosen option
-  ASK: "Any notes or rationale for this choice?" → RECORD as rationale
+DEFAULT BY RIGOR  standard and regulated: after the table, go straight into the WALK THROUGH of
+  every row that is not fixed — the table is the overview, and the user may cut it short at any
+  point with "confirm the rest". mvp: the WALK THROUGH of Testing, Architecture, Git workflow
+  and Config / secrets, then the prompt below for the other 8.
+ASK ONCE (for the rows not walked through), offering all three answers: "Confirm · name the rows to change — e.g. '2 → A, 7 → C
+  because …' · or say 'walk through' (all, or the rows you name) to see each principle's three
+  options with pros and cons before deciding."
+  WALK THROUGH — the detailed setup, always available, never skipped when asked for: per
+      principle the full table from constitution-principles.md
+        | Option | Rule | Pros | Cons |   with the ⭐ row marked and its reason
+      the user picks A | B | C (a note written beside the pick is the rationale — no separate
+      question); a row fixed by the rigor is shown with its rule and marked fixed, not asked.
+  a row the user names without an option → the same full table for that principle; the other
+      rows are not reopened
+  rationale is optional and inline: what the user writes beside a change is recorded as the
+      rationale; otherwise the rationale is the row's Why
+RECORD per row: the option, and "confirmed <date>" · "fixed by rigor <level>" · "default (mvp)"
 ```
 
 ### Step 4: Handle principle exceptions
@@ -225,13 +199,13 @@ IF project has no database (no DB config, no ORM, no schema files):
 COPY spec-kit/templates/constitution-template.md → specs/constitution.md
 
 ENGINEERING GUIDELINES (the template section) from stack + Level 2 option + rigor:
-  lean      one line — "framework defaults; <formatter> on save"
+  mvp       one line — "framework defaults; <formatter> on save"
   standard  layout and boundaries of the option (e.g. A2: modules own their data, no
             cross-module tables), the lint / format config to add, the testing shape of the
             purpose (A integration + Testcontainers · D unit + property · A5 evals · H4 data
             tests · G e2e in the host), coverage on changed core logic; each MUST → a P-item
             in specs/merge-checklist.md (create from the template) — WAIT
-  strict    standard + architecture tests (ArchUnitNET / dependency-cruiser / import-linter),
+  regulated standard + architecture tests (ArchUnitNET / dependency-cruiser / import-linter),
             coverage ≥ 80 %, mutation testing optional
 
 FILL each section with:
@@ -254,10 +228,47 @@ ELSE (single project):
 ```
 
 ### Step 6: Version management
+A new constitution is **Version 1.0.0**; an amendment bumps it:
 - **MAJOR** (1.x.x → 2.0.0): Backward-incompatible governance changes
 - **MINOR** (x.1.x → x.2.0): New principles
 - **PATCH** (x.x.1 → x.x.2): Clarifications
 
+
+### Step 6.5: Delivery — pipeline, branches, deployment, end-to-end testing (both modes, asked once)
+
+Every later phase depends on these answers: the final review needs the pipeline, the plan needs
+to know where a deployed-environment criterion can be shown, implement and accept need to start
+the product and drive it. Asked here they are four questions; left out they are asked in every
+feature. Brownfield: propose each answer from `constitution-detection.md` → *Workflow proposals*
+and ask only what the repository does not show. Greenfield: ask, recommendation first. An
+organisation's existing policy is recorded as it is. `mcp_spec_kit_project_status` → `delivery`
+shows what is already written and `unanswered` what is left — an amendment asks only those.
+
+| Ask | Writes (one home each) |
+|---|---|
+| **Pipeline** — which CI, or none; what runs on a PR, what on merge; required checks and approvals | merge-checklist `review_run`, `ci_jobs`, `ci_queue`, `ci_status`, `pr_checks`; git-conventions `ci_before_pr` |
+| **Branches** — base branch, protected branches, merge style (squash / merge / rebase), who may merge | git-conventions `branch_source`, `blocked_branches`, `sync_before_review` |
+| **Deployment** — how a merged change reaches users, the shared environments, whether a branch gets a preview | git-conventions `deploy`, `environments` (values: the template's comment); Tech Stack names the platform only |
+| **End to end** — what drives the real product from outside, how the product is started for it, where it runs before merge | merge-checklist `e2e_env`, `run_local`, `acceptance_e2e`, `acceptance_e2e_results`, `acceptance_e2e_ready` (`spec-kit/references/acceptance.md` §5); then the `demo_walk` question below |
+
+What "end to end" and "deployed" mean differs by purpose — recommend from this table, never force
+a web shape on something else:
+
+| Purpose | Drives the product end to end | Started by (`run_local`) | Typical `deploy` |
+|---|---|---|---|
+| A app / service, B site | browser automation (Playwright, Cypress); for an API an HTTP suite against the running stack | compose / dev server | `on-merge` or `manual`, environments |
+| C native / desktop client | UI automation (XCUITest, Espresso, Maestro, Appium, WinAppDriver) on a simulator | simulator build + launch | `store` |
+| D library / SDK | a consumer example or contract suite built against the packed artifact | — (`e2e_env: none` is common) | `registry`, `on-tag` |
+| E CLI / infra | the binary in a shell (bats, golden output); IaC: plan against an ephemeral or sandbox account | build the binary | `on-tag`, `registry`; IaC `manual` |
+| F game / XR | engine play-mode / automation tests (Unity Test Framework, Unreal Automation, Godot GUT), input replay, a headless smoke run; feel and fun stay `manual` | the game in batch / play mode | `store`; a playable build per branch as `preview` |
+| G extension / integration | the host driven with the extension loaded (browser automation, the IDE's test host) | host + extension build | `store` |
+| H data / ML | the pipeline on a sample dataset; evals for a model | local runner / container | `manual`, `on-merge` |
+| I embedded / IoT | simulator or hardware-in-the-loop (QEMU, Renode, a bench rig) | flash the simulator | `manual` (OTA), often `none` before release |
+| J systems | integration and conformance suites, fuzzing as a `command` criterion | build | `on-tag` |
+| K business platform | the vendor's test runner in a scratch org / sandbox | scratch org creation | `manual` through the vendor's release |
+
+No harness today → say what it costs (every UI criterion becomes `manual`) and offer a Setup task
+in the first feature; `e2e_env: none` is a valid answer and is written, so nobody asks again.
 
 ### Step 7: Project documents — scale, conventions, AGENTS.md
 
@@ -265,7 +276,40 @@ The constitution decides the rules; this step decides which living documents the
 (document roles: ADR = why · design doc = how it works now · epic = what, in what order).
 
 ```
-WRITE rigor: <lean|standard|strict>; lean + Principle 5 = A → blocked_branches: none (trunk).
+WRITE rigor: <mvp|standard|regulated>; mvp + Principle 5 = A → blocked_branches: none (trunk);
+  regulated implies compliance: baseline — do NOT also write the compliance key (one setting,
+  one place). The security profile can be switched off under regulated: ASK once (recommendation:
+  keep it) "Keep the security profile — a security level per feature, threat model for high,
+  [SEC] tasks, scans, a security approver?" — no → write compliance: none and record the ruling in
+  the constitution; an existing "compliance: none" line is the owner's earlier answer: keep it, say so.
+PROFILE KEYS  mcp_spec_kit_project_status → profile.template (the values for this rigor; the
+  table in spec-kit/references/rigor.md) + profile.also_set (lanes, trigger_paths) + the
+  proposals confirmed in Step 1. PRESENT one table — key · value · what changes compared with
+  leaving it out — WAIT for "all good" or per-key changes, then uncomment / write exactly those
+  lines in specs/merge-checklist.md and specs/git-conventions.md (create both from the templates).
+  No CI (Step 6.5) → ci_before_pr: optional and review_run: local whatever the
+  rigor; the floor's oracle is then the user's quoted words. regulated without lanes or
+  trigger_paths → ask for them now; they are not optional there.
+TEST AUTHOR  rigor standard or regulated, and a sub-agent or a second agent is available → ASK once
+  (recommendation: fresh for regulated, leave out otherwise): "Should the acceptance and security
+  tests be written by an agent that sees only the spec, not the implementation? It costs one
+  sub-agent run per phase and stops tests from mirroring the code." yes → test_author: fresh
+  (other-agent when a second agent reviews anyway); no, or rigor mvp → the key is not written.
+CHECKS  PROPOSE the `checks:` block from what Step 1 detected and what the principles chose —
+  formatter, linter, type checker, architecture tests, a schema or licence check, anything the
+  project can run as one command — one row each: name · command · when (phase | tail | review)
+  · block or warn · optional paths. Defaults: fast and local (format, types) → phase; whole-repo
+  (lint, architecture tests) → tail or review; mvp → warn, regulated → block. The owner edits the
+  table once (WAIT); nothing detected and nothing wanted → the block is not written.
+UI ACCEPTANCE  an e2e harness answered in Step 6.5 and the product has a UI → ASK once
+  (recommendation: yes): "Should UI acceptance criteria be accepted by the e2e platform
+  (e.g. Playwright) instead of your manual check? Manual stays only for what no tool can judge."
+  yes → ui_acceptance: e2e; no, or e2e_env: none → the key is not written.
+DEMO WALK  an e2e harness answered in Step 6.5 (e2e_env local | preview) → ASK once: "At the demo checkpoint, should the e2e run stand in for your own walk of
+  the running slice?" yes → demo_walk: e2e; no, or e2e_env: none → the key is not written (human walk).
+MVP   rigor mvp → OFFER a light epic (spec-kit-epic, epics_dir: specs/epics): the MVP is one
+  epic, its EACs are the MVP's success criteria, row #1 is the walking slice — the thinnest
+  thing that runs end to end and can be shown. Declined → small scale, no epics_dir.
 SCALE follows Level 0 (hobby / indie / small team → small; platform / regulated → platform);
 ASK only when Level 0 left it unclear (recommendation first):
   small     — one deployable, one team: no adr_dir / design_dir / epics_dir; the plan's
@@ -305,13 +349,13 @@ The constitution is project-level: commit directly per `spec-kit/references/comm
 
 
 ## Common Pitfalls
-1. **Skipping the choice dialog**: Always present ALL 3 options with pros/cons.
-   The user needs to understand tradeoffs to make an informed decision.
-2. **Burying detected defaults**: In brownfield mode, show ⭐ clearly but let the
+0. **Hiding the options**: the table is the short path, not the only one — always offer the
+   walk-through, and give the full options with pros and cons for any principle the user asks about.
+1. **Burying detected defaults**: In brownfield mode, show ⭐ clearly but let the
    user override. Detection is guidance, not dictation.
-3. **Assuming all 12 principles apply**: Skip Database principle for stateless
+2. **Assuming all 12 principles apply**: Skip Database principle for stateless
    projects. Skip Code Review for solo projects (but mentioning it is still useful).
-4. **Overwriting an existing constitution**: Always check first. Constitution is
+3. **Overwriting an existing constitution**: Always check first. Constitution is
    one-time setup. If the user wants to amend, offer to add principles with
    version bump.
 

@@ -2,6 +2,7 @@
 
 **Id**: [NNN-short-name — NNN = the tracker's epic number (ADO / Jira) when one exists, else the next free number] · **Tracker**: [ADO Epic #NNN / link / none] · **Status**: specified | planned | broken-down | reviewed | building | closed · **Owner**: [name] · **Opened**: [DATE]
 **Goal**: [one sentence — the outcome, not the feature list]
+**Feature defaults**: [optional — size ≤ M · security ≥ low · history: on — what every feature of this epic starts from; delete otherwise]
 
 > Stage E1 of `spec-kit-epic`. An epic is a body of work in *time*: many single-spec features
 > towards one goal. This file is the epic's spec: WHAT and WHY. HOW across features is
@@ -40,7 +41,7 @@ Rules every feature in this epic must obey — the reviews check them like const
 
 - [e.g. "No new reader rollup without a golden file"] · [e.g. "V1 is frozen — ADR 0012"]
 
-## Security & Privacy at epic level *("None — because …" is valid)*
+## Security & Privacy at epic level *("None — because …" is valid; with `compliance: baseline` no answer may stay empty — ISO/IEC 27001 A.5.8)*
 
 | Question | Answer |
 |----------|--------|

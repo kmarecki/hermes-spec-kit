@@ -8,6 +8,120 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — duplicate ADR numbers are caught
+- `lint_artifacts` reports **"ADR files share a number"** as an error on every open feature, and
+  `project_status` hints at it. Two features closed on parallel branches each take the next ADR
+  number; the two files have different names, so git merges them without a conflict. A closed
+  feature is not asked to renumber.
+
+### Changed — the close gate, test integrity and a leaner dialogue (read `migration.md` before upgrading a project with features in flight)
+- **One close gate** behind `advance_phase(5→6)`, `close_feature`, `get_next_actions` and the derived status:
+  every task done, every bug `claimed | verified | superseded`, the acceptance tests frozen (unless
+  `test_freeze: off`), no test that passed in the failing run, one recorded acceptance round **at every level**
+  (the lightest level no longer closes on the user's word alone), the final review, `ci_before_pr`, and under
+  `regulated` a clean lint. `acceptance_run: after-review`: a `deferred` criterion or an unconfirmed `manual`
+  one keeps the round from passing. `regulated` needs `change-record.md` at every size.
+- **Status `close-blocked`**: a close document whose gate is shut does not close the feature. `close_feature`
+  hands out `- Gate: passed <time> at <commit>` with `facts_md`; a close that carries it stays closed when
+  settings change later. Closes made before the `## Facts` block are untouched.
+- **`regulated` cannot be weakened quietly**: a spec's lower `**Rigor**:` needs a `ruling` row naming Rigor;
+  `final_review` or `ci_before_pr` written weaker than the regulated value, `test_freeze: off` (`diff` is allowed), a missing
+  `**Security**:` line and requirements without acceptance criteria are lint errors. Header lines are read
+  fail-closed (`**Size:** L`, unfilled template lines, an empty `**Approved-by**:`).
+- **Tests are checked, not trusted**: `diff_scan` reports `skipped-test`, `tests-removed`, `test-file-deleted`;
+  lint reads the `*-red*` file (no failing test in it is reported — an error under `regulated`) and asks for the `*-green*` file;
+  `acceptance_freeze(red_results=…)` records the failing run per AC from JUnit / TRX — taken before the
+  implementation or with it reverted, so test-after work, refactors and bugfixes can prove a test can fail;
+  a test that passed there blocks the close.
+- **`test_author: self | fresh | other-agent`** (optional; the constitution asks once): acceptance and security
+  tests written by an agent that sees the spec, not the implementation; `**Tests-by**:` in tasks.md.
+- **`checks:`** (merge checklist) — the project's own quality commands, whatever the language or tool:
+  `name: phase | tail | review → command [→ block | warn] [→ paths=…]`. The output is saved with
+  `RESULT: PASS | FAIL` on its first line; a failed or never-run `block` check keeps the close gate shut,
+  a `warn` check is a lint warning, a path-scoped one is asked for by `diff_scan` when the diff touches it.
+  The constitution proposes the block from the detected toolchain and the chosen principles.
+- **`regulated` without the security profile**: a written `compliance: none` is honoured under `rigor: regulated`
+  (it used to be ignored with a warning) — regulated change control without the per-feature security level,
+  threat model, `[SEC]` tasks, scans and security approver. `project_status` and the phase card state it.
+- **Epic skill split** into an index and `references/skills/spec-kit-epic.md`, like the phase skills.
+- **Five gaps found against a real project**: `regulated` allows `test_freeze: diff` (only `off` is refused);
+  a run's result file is read by the server, not committed — lint warns on a result file over 100 KB in
+  `evidence/`, and the committed `final-ci.txt` stands for the passing run; for an HTTP / JSON seam the
+  sanitised probe capture is the fixture; **`regulated` × size M is P2** (P3 is for size L; Security
+  medium / high brings the full pre-implement review); under `regulated` the facts block lives in
+  `change-record.md`, and the close's health figure is optional.
+- **`ui_acceptance: e2e`**: UI criteria are accepted by the project's e2e platform (Playwright, Cypress) —
+  `Verify: e2e` without a per-criterion reason or the limit of two; `manual` stays for what no tool can
+  judge. Playwright example in the merge-checklist template.
+- **Smaller evidence** (`references/evidence.md`): a JUnit / TRX result file is the proof — no text log beside
+  it, and lint reads a RED result file; sizes S and M keep one RED and one GREEN for the whole feature;
+  a text evidence file is a summary (lint warns above 20 KB; probes exempt).
+- **The change record is drafted by the server** (`change_record_md` from `advance_phase(5→6)` and
+  `close_feature`): fields the files answer are filled, the rest are `[FILL: …]` blanks.
+- **Fewer turns**: the constitution shows its principles in one table and walks through the options
+  (standard / regulated: every open row; mvp: the four key ones) without a separate rationale question;
+  specify asks size and security in one prompt before writing the spec; the test skill infers its mode and
+  logs bugs in one pass; the close has one approval list; a Not Done gap blocks the close instead of
+  creating a bug that then blocks it; `adr_dir: none` records that no ADR directory is wanted.
+- **PR timing** (`references/commits.md`): a draft PR opens at the end of implement when `review_run: pr` or
+  the approval is a PR approval; otherwise after the close.
+- **Server**: the logic lives in the `speckit/` package (`server.py` holds the tools); `test_units.py` added;
+  the diff scan no longer misses non-ASCII paths or a `diff.noprefix` configuration; a tool crash returns
+  an error with a hint.
+
+### Changed — profiles `mvp` / `standard` / `regulated`; leanness from defaults, chaining and gates that fire on a trigger
+Design and evidence: `research/lean-profiles-design-2026-12.md`. No skill, artifact or MCP tool was removed.
+- **Names**: `rigor: mvp | standard | regulated`; `lean` and `strict` are read as aliases (also in `**Rigor**:`).
+  `regulated` always carries `compliance: baseline`. Size budget of the skill set raised to 350 KB.
+- **Keys, each optional — absent keeps the previous behaviour, except the close gate above** (`references/rigor.md`, templates carry them
+  commented): `acceptance_run` (one acceptance round after the final review), `review_max_rounds` (the cap
+  escalates to a person: `owner_decision`, `**Cap-decision**:`), `final_review` (+ the model in the round header),
+  `premerge_findings: tasks` (findings as `BF-###` tasks with fix commit and Verified by), `test_freeze`
+  (`hash` whitespace-insensitive · `diff` · `off`), `demo_checkpoint` (`[DEMO]` task), `lanes` (staleness by
+  path), `trigger_paths` (`diff_scan` `missed-trigger`), `sync_before_review` + `regen` (implement tail;
+  `diff_scan` `behind-base`), `ci_before_pr`, `evidence_images`.
+- **Without a key**: sizes S and M chain specify → plan → tasks into one commit; with compliance the security
+  row no longer raises the size and a P1 feature with Security medium / high still gets the lite pre-implement
+  review; a `[SEAM]` fixture names its probe (lint); `decisions.md` gains `Confirm at` and only blocking
+  questions are asked at once; a constitution without Principle 1 is asked once, with an offer to amend it.
+- **Close**: `close_feature` returns `facts` / `facts_md` (CI ids, reviewer and model per round, who verified each
+  bug, deferred findings, unconfirmed assumptions) for the `## Facts` block of close.md; the change record points at it.
+- **`demo_walk: human | e2e`**: an e2e run of the slice (`acceptance_e2e`, saved as `evidence/<TASK>-demo-e2e.txt`)
+  may stand in for the human walk at the `[DEMO]` task; assumptions then wait for the final review.
+- **Delivery answered once**: the constitution asks about the pipeline, branches, deployment and end-to-end
+  testing by project purpose (web, mobile, library, CLI, game, embedded, …) and writes `deploy`, `environments`
+  (git-conventions), `e2e_env`, `run_local` (merge-checklist) beside the existing CI and acceptance keys;
+  `project_status.delivery` lists what is unanswered; lint warns on an e2e AC nothing can run.
+- **Contradictions removed** (audit of skills, references and templates): one base-branch key (`branch_source`;
+  `base_branch` dropped from the merge checklist), the close gate, the `history.md` default, who runs the devil's
+  advocate and that objections are not capped, when `**Approved-by**:` is required, the RED-file rule, the seam
+  probe at rigor mvp, commit messages (one table, in `commits.md`), evidence file formats. Copies of size,
+  security level, implementers and follow-ups in the review round, close and change record became pointers.
+- **Derived, not hand-kept**: new `bugs.md` files have no Summary table, counters or file-level status — a bug's
+  status lives in its entry and the counts come from the server (an existing table is still linted). The epics
+  index keeps one static row per epic; `project_status.epics` reports status and progress from the feature
+  folders; feature rows no longer copy PR, health and ADRs. The evidence per bug and per epic is unchanged.
+- **Commit messages stay the agent's**: `commits.md` fixes only the subject prefix and says what the subject and
+  body must carry (what and why, decision and alternative, how verified, what is left); nothing generates them.
+- **Server restructured**: `server.py` (2,500 lines) is now the tool definitions only (700 lines) over the
+  `speckit/` package — settings, artifact parsers, review gates, state, and `lint.py` / `scan.py` as registries
+  of one function per rule or check. Behaviour unchanged (every integration check passes unmodified).
+  `test_units.py` tests the package directly. Both installers copy and compare the package.
+- **Skills are indexes**: review, implement, workflow, summarize, test, tasks and constitution list their steps
+  in one line each and name the section of the full procedure that holds the detail; restated rules moved to
+  their one home (skill text 61 KB → 49 KB). The workflow skill routes from the server's `available_actions`.
+- **One source of truth**: a key is read from one file (lint warns when it is in the other); `regulated` implies
+  baseline without a second key; the constitution does not restate rigor or branch settings; a finding is written
+  once and cited by id.
+- **Epic**: rigor scaling (mvp: E1–E3 in one pass), light epic for an MVP, `**Feature defaults**:`, `## Follow-ups`
+  in features.md, compliance rows; `project_status` lists epics with open follow-ups.
+- **Constitution**: amends a constitution older than the principles instead of halting (`project_status`
+  `constitution_state`, `profile`); writes the profile's keys after one confirmation table; asks greenfield
+  projects once for CI, base branch and merge style; proposes CI keys, lanes and trigger paths from a brownfield
+  repository; records `Graduation:` for mvp.
+- **Server**: `_keys()` parser for both files, `keys` / `pre_implement_review` / `assumptions` / `facts` in the
+  state, the set keys on the phase card (still ten lines); `test_workflow.py` covers every key absent and present.
+
 ### Added — `context.md` per feature; the close makes the folder cold
 - `get_next_actions` generates `specs/<feature>/context.md` (≤ 2 KB, no timestamp: phase-card facts, FR list, AC
   outcomes from the latest acceptance round, open assumptions, "Read next" with open tasks / bugs, the cold files).
@@ -65,6 +179,21 @@ chased unrelated, load-induced timeouts.
 - Every spec-kit commit carries `Spec-Kit-Agent: <agent>`; Hermes also adds a `Co-Authored-By: Hermes Agent` line
   (Claude Code keeps its own). Git history now shows which agent wrote each commit, and `Implemented-by` also reads
   the trailers of the feature's `feat:`/`fix:` commits (`references/commits.md`, `evidence.md`).
+
+### Added — security compliance profile `baseline` (opt-in)
+
+- Security level scales evidence **on top of** the process level (`compliance.md` §6): medium → `[TEST] [SEC]` keeps
+  its RED file at every level, abuse cases in the final §4; high → the security pass of the devil's advocate by a
+  different agent even at P1 / P2, approver (may be the PR's), change record required (close gate). Budget 260 KB.
+- `compliance: baseline` in git-conventions turns on: a per-feature `**Security**: none | low |
+  medium | high` level asked at specify (`none` skips the assessment); four extended Security &
+  Privacy rows for medium/high; a `## Threat Model` (STRIDE) for high; `[SEC]` task marker with
+  negative tests per authorization row; merge-checklist security scans (S1–S5); a named human
+  `**Approved-by**:` for high, enforced by the close gate; `Security` field on bugs; security row in
+  the change record. New reference `references/compliance.md`; lint warnings for the missing pieces.
+- `docs/compliance.md` — ISO/IEC 27001:2022 Annex A, NIS2 Art. 21(2) and NIST SSDF mapping; the
+  `formal` profile documented as a future upgrade (not implemented).
+- Skill-set size budget raised from 250 KB to 256 KB (rigor + compliance together are ~255 KB).
 
 ### Added — project rigor (lean / standard / strict) and Hermes ↔ Claude Code parity checks
 

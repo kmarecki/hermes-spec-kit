@@ -296,6 +296,8 @@ use stock detection heuristics unless project-specific indicators override them.
    appveyor.yml          → AppVeyor
    wercker.yml           → Wercker
 
+   none of these         → no CI (full procedure Step 7)
+
                      DATABASE / STORAGE DETECTION
    Search for ORM configs, migration dirs, schema files:
 
@@ -344,3 +346,27 @@ use stock detection heuristics unless project-specific indicators override them.
    *.AppHost.csproj       → .NET Aspire (local orchestration)
    *.sqlproj              → SQL Server database project (SSDT / DACPAC)
 ```
+
+## Workflow proposals — from what the repository shows (each one waits for confirmation)
+
+Nothing here names a product in a skill: the proposals become keys in `specs/merge-checklist.md`
+and `specs/git-conventions.md`, and the skills read the keys.
+
+| Found | Propose |
+|---|---|
+| `.github/workflows/*.yml` | `review_run: ci` · `ci_queue: gh workflow run {pipeline} --ref {branch}` · `ci_status: gh run view {run} --json headSha,jobs` · `pr_checks: gh pr view {pr} --json headRefOid,statusCheckRollup,reviews` · `ci_jobs` candidates = each workflow's job names mapped to build / test / lint |
+| `azure-pipelines*.yml`, `.azuredevops/` | `review_run: ci` · `ci_queue: az pipelines run --name {pipeline} --branch {branch}` · `ci_status: az pipelines runs show --id {run}` · `pr_checks: az repos pr show --id {pr}` · `ci_jobs` candidates = stage / job names |
+| `.gitlab-ci.yml` | `review_run: ci` · `ci_queue: glab ci run -b {branch}` · `ci_status: glab ci get -b {branch} --output json` · `ci_jobs` candidates = job names per stage |
+| `Jenkinsfile` | `review_run: pr` when the forge shows the build as a PR check; else `local` with the Jenkins job URL noted — no portable CLI is assumed |
+| a pipeline that runs on PRs only | `review_run: pr` (nothing queued; the PR's checks are read) |
+| no pipeline file | no CI — the keys the full procedure's Step 7 names |
+| default branch (`git symbolic-ref refs/remotes/origin/HEAD`) | `branch_source` · `blocked_branches` = it (+ `master` / `develop` when they exist) |
+| merge history of the default branch (`git log --merges -20`, squash subjects `(#123)`) | squash or rebase merges → `sync_before_review: merge` (the branch is squashed anyway) · a linear history kept by rebasing → `rebase` · no shared base yet → `none` |
+| more than one deployable (project files, `apps/*`, `services/*`, `packages/*`) | `lanes`: one per deployable — its directory + its tests → its build / test / lint command |
+| migration directories (`**/migrations/**`, `**/Migrations/**`, `db/**`, `*.sql` under a schema dir) | `trigger_paths: migration` |
+| UI sources (`web/src/**`, `src/app/**`, `**/*.component.*`, `**/*.tsx`, `**/*.vue`, `**/Views/**`) | `trigger_paths: ui` |
+| authentication / authorization code (`**/Auth/**`, `**/auth/**`, `**/Policies/**`, `**/Permissions/**`, tenant filters, identity config) | `trigger_paths: security` |
+| clients of other systems, contracts, generated API code (`**/Clients/**`, `**/contracts/**`, `**/*.proto`, OpenAPI files) | `trigger_paths: seam` · the generator's command → `regen` |
+
+Present the proposals as one table beside the profile's keys (full procedure Step 7). A proposal
+the user declines is not written; `lanes` and `trigger_paths` are required only at rigor regulated.

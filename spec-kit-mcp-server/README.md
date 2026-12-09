@@ -20,16 +20,17 @@ The things an LLM agent does badly and a script does perfectly:
 | Which phase am I in, what may I write, what is the next gate (also after compaction) | `get_next_actions` → ten-line **phase card** |
 | Is this transition valid given the files on disk | `advance_phase`, `close_feature`, `update_artifact` |
 | Next BUG-NNN / T### / BF-### / project ADR number | `next_id` |
-| Is the branch mechanically mergeable (conflicts, secrets, forbidden files, focused tests, TODOs, unplanned files) | `diff_scan` |
+| Is the branch mechanically mergeable (conflicts, secrets, forbidden files, focused tests, TODOs, unplanned files), and were tests skipped, removed or deleted | `diff_scan` |
 | Has the final review said READY on the current code | `get_feature_state.final_review`, `close_feature` |
+| May this feature close — the one close gate | `advance_phase(5→6)`, `close_feature`; status `close-blocked` |
 | Which acceptance criteria pass, fail, are missing or deferred — from JUnit/TRX results | `acceptance_status` |
 | Have the acceptance tests been weakened since their RED run | `acceptance_freeze`, `acceptance_status.frozen_changed`, `lint_artifacts` |
+| Can each acceptance test fail at all (the failing run) | `acceptance_freeze(red_results=…)`, `lint_artifacts`, the close gate |
 | Are bugs.md / tasks.md / history.md / ACs / rounds well-formed (statuses, Verified-by, ids, probes, RED files) | `lint_artifacts` |
 | Is there a fresh history entry for this phase since the last commit | `history_guard` |
 | Append the history record with the real time and a word cap | `append_history` |
-| What time is it (never type a timestamp from memory) | `history_guard` | A history.md entry mentioning `phase` exists and is newer than the last commit touching the feature | ok / reason |
-| `append_history` | Append one fixed-field entry (timestamp \| phase \| skill \| agent; Artifacts, Tests, Evidence, Commit, Note ≤ 25 words) with the real UTC time | entry |
-| `timestamp` |
+| What time is it (never type a timestamp from memory) | `timestamp` |
+| Move what is closed out of the live files at close | `archive_feature` |
 
 ## Quick Start
 
@@ -41,27 +42,30 @@ The things an LLM agent does badly and a script does perfectly:
 Hermes: `/reload-mcp`, then `/toolsets` should list `mcp_spec_kit_*`.
 Claude Code: restart; tools appear as `mcp__spec-kit__*`.
 
-## MCP Tools (16)
+## MCP Tools (20)
 
 | Tool | Purpose | Writes |
 |------|---------|--------|
-| `init_feature` | Create `specs/<feature>/` with a history.md header; error if it exists | dir + history.md header |
-| `get_feature_state` | Derived phase, status, size tier (S/M/L from spec.md), artifacts, task/bug counts, final review (verdict, reviewed commit, stale), phase card | — |
-| `get_next_actions` | Available actions + phase card | — |
-| `advance_phase` | Validate leaving `from_phase`: derived phase is `from_phase` or already `from_phase+1`, named artifacts and next prerequisites exist; 5→6 also needs a fresh READY final review | — |
-| `project_status` | Constitution / git-conventions / merge-checklist present, ADR directory, feature count, legacy state file present? | — |
+| `init_feature` | Create `specs/<feature>/`; a history.md header only with `history: always` (otherwise specify creates it once the size is known); error if it exists | dir (+ history.md header) |
+| `get_feature_state` | Derived phase, status (with `close_blocked` — the gate's problems — when the status is `close-blocked`), size tier (S/M/L from spec.md), rigor and process level, `keys`, artifacts, task/bug counts, acceptance round, final review (verdict, reviewed commit, stale, cap), phase card | — |
+| `get_next_actions` | Available actions + phase card; refreshes `context.md` | context.md |
+| `advance_phase` | Validate leaving `from_phase`: derived phase is `from_phase` or already `from_phase+1`, named artifacts and next prerequisites exist; 5→6 is the close gate (below) | — |
+| `project_status` | Constitution / git-conventions / merge-checklist present, `constitution_state` (principles answered, rigor key, graduation), rigor and compliance, `profile` (the rigor's keys: template, unset, differs), `delivery` (what is unanswered), epics, hints, ADR directory, feature count, legacy state file present? | — |
 | `project_set_constitution` | Confirm `specs/constitution.md` matches the claimed status | — |
 | `list_features` | Every feature's derived state | — |
-| `reopen_feature` | Feature is closed on disk → branch hint; reopening is materialised by an open bug in bugs.md | — |
-| `close_feature` | Close doc exists with `## Architecture Decisions`; latest `acceptance.md` round PASS and fresh (when spec.md has ACs); latest `review-final.md` round is READY / READY-WITH-FOLLOWUPS and no code commit follows its Reviewed-commit; no open/in-progress bug; verified bugs carry Verified-by; returns claimed-unverified list | — |
+| `reopen_feature` | Feature is closed on disk → branch hint; reopening is materialised by an open bug in bugs.md. A `close-blocked` feature is refused with its `close_blocked` list — it is not a reopen | — |
+| `close_feature` | The close document's own checks (`_close_doc_problems`: a close doc with `## Architecture Decisions`; `change-record.md` at rigor regulated, P3 or Security high) plus the close gate (below). On success returns `facts`, the claimed-unverified list and `facts_md` — the `## Facts` block, ending in `- Gate: passed <time> at <commit>` | — |
 | `update_artifact` | Named artifact exists (present/verified) or does not (absent) | — |
 | `auto_detect_features` | Derived state of all features; flags legacy `state.json` | — |
-| `next_id` | Scan files, return next id for kind BUG / T / BF / AC; ADR → next 4-digit number in the project's ADR directory (`adr_dir` in git-conventions, else docs/adr, docs/decisions, …) | — |
-| `acceptance_freeze` | SHA-256 of every file named on a `[TEST] [AC-###]` task → `evidence/acceptance-freeze.json`; additive; a changed frozen file is an error unless `refreeze=true` with the user's reason | evidence/acceptance-freeze.json |
-| `acceptance_status` | AC matrix from spec.md (`**AC-###** … Verify: <level>`), tasks.md tags and JUnit/TRX result files (test names carry the id): pass / fail / missing / deferred (e2e) / manual, regressions (failing untagged tests), frozen tests changed → Result PASS / FAIL / STOPPED | — |
-| `diff_scan` | Branch diff vs base (`branch_source`): merge conflicts (`git merge-tree`), conflict markers, private keys, secret assignments, AWS keys, focused tests, debugger, TODO/FIXME, forbidden files (.pfx/.pem/.key/.bacpac/.env), files > 1 MB, changed files not named in spec/plan/tasks; specs/ excluded | — |
-| `lint_artifacts` | Schema lint: status vocabulary (open/in-progress/claimed/verified/superseded; legacy resolved/fixed = warning), Verified-by on verified, Evidence on claimed, ascending ids, summary rows and totals, history header, review-final.md rounds (Verdict + Reviewed-commit, numbering), spec.md Size line, close doc Architecture Decisions section | — |
+| `next_id` | Scan files (archives included), return next id for kind BUG / T / BF / AC; ADR → next 4-digit number in the project's ADR directory (`adr_dir` in git-conventions, else docs/adr, docs/decisions, …); EPIC → next number in `epics_dir` | — |
+| `acceptance_freeze` | SHA-256 of every file named on a `[TEST] [AC-###]` task → `evidence/acceptance-freeze.json`; additive; a changed frozen file is an error unless `refreeze=true` with the user's reason (`test_freeze: diff` reports instead of refusing; `off` freezes nothing). `red_results=<JUnit / TRX files or globs>` records the failing run per AC — the acceptance tests run without the implementation: before it is written, or with it reverted (`git stash` the implementation files, run, `git stash pop`). Read at every `test_freeze` value. A run in which no acceptance test of the feature fails is refused ("not a failing run"); a test that passes in the failing run is returned in `never_failed` and blocks the close until a run in which it fails is recorded | evidence/acceptance-freeze.json |
+| `acceptance_status` | AC matrix from spec.md (`**AC-###** … Verify: <level>`), tasks.md tags and JUnit/TRX result files (test names carry the id): pass / fail / missing / deferred (e2e) / manual, regressions (failing untagged tests; `flaky=` names the ones the owner ruled out), frozen tests changed → Result PASS / FAIL / STOPPED. With `acceptance_run: after-review` a deferred criterion also keeps the result from PASS | — |
+| `diff_scan` | Branch diff vs base (`branch_source`): merge conflicts (`git merge-tree`), conflict markers, private keys, secret assignments, AWS keys, focused tests, debugger, TODO/FIXME, forbidden files (.pfx/.pem/.key/.bacpac/.env), files > 1 MB, changed files not named in spec/plan/tasks; `behind-base` (`sync_before_review`), `missed-trigger` (`trigger_paths`). Checks about the tests themselves — `skipped-test` (a skip marker added in a test file), `tests-removed` (a file loses more test definitions than it gains), `test-file-deleted` (a deleted test file that was not moved): warnings, errors under rigor regulated. specs/ excluded; on trunk the scan starts at the feature's spec commit | — |
+| `lint_artifacts` | Schema lint: status vocabulary (open/in-progress/claimed/verified/superseded; legacy resolved/fixed = warning), Verified-by on verified, Evidence on claimed, ascending ids, summary rows and totals, history header, review-final.md rounds (Verdict + Reviewed-commit, numbering), acceptance.md rounds (Result + Commit), ACs (ids, Verify level, a `[TEST] [AC-###]` task each), spec.md Size line, close doc Architecture Decisions section and `## Facts` block. Tests: a done `[TEST]` without a recorded failing run (a `*-red*` file or `red_results`, by process level; a `[SEC]` test always) or without a `*-green*` file, a RED file that shows no failing test (error), a test that passed in the failing run (error), frozen tests changed, `**Tests-by**:` missing or naming an implementer with `test_author: fresh` / `other-agent`. Rigor: an unknown `rigor:` value, a spec lowering the rigor without a ruling, under regulated a key written weaker than the regulated value (`final_review`, `test_freeze`, `ci_before_pr`) and a spec without ACs. Also the profile keys' rules, security level (`compliance: baseline`), epic and design-doc links | — |
 | `timestamp` | UTC now, ISO 8601 | — |
+| `history_guard` | A history.md entry mentioning `phase` exists and is newer than the last commit touching the feature; history off → ok | — |
+| `append_history` | Append one fixed-field entry (timestamp \| phase \| skill \| agent; Artifacts, Tests, Evidence, Commit, Note ≤ 25 words) with the real UTC time | history.md |
+| `archive_feature` | Make the folder cold: history entries → `history-archive.md`, verified / superseded bugs → `bugs-archive.md`, review rounds before the latest → `review-archive.md`; moves, never deletes | the `*-archive.md` files, context.md |
 
 > Hermes prefixes tools with `mcp_spec_kit_`; Claude Code with `mcp__spec-kit__`.
 
@@ -76,6 +80,60 @@ Claude Code: restart; tools appear as `mcp__spec-kit__*`.
 | all tasks `[X]` or `bugs.md` present, no close doc | 5 test |
 | `close.md` (+ `change-record.md`), no open bug | 6 / `closed` |
 | close doc + `bugs.md` with open or in-progress bug | 5 / `reopened` |
+| close doc with a `## Facts` block but no `Gate: passed` line, and the close gate is shut | 5 / `close-blocked` — the close did not pass; `close_blocked` lists why. Not a reopen |
+
+A close document without `## Facts` (a feature closed before the gate existed) stays `closed`.
+
+## The close gate
+
+One list (`_gate_problems` in `speckit/review.py`) behind `advance_phase(5→6)`, `close_feature`,
+`get_next_actions` and the derived status:
+
+- every task done (a dropped task is marked `[X]` with its ruling);
+- no bug open, in-progress or with a status the parser does not know; a verified bug carries
+  Verified-by (a `claimed` bug may close and is listed as unverified);
+- the acceptance tests frozen, unless `test_freeze: off`;
+- no test that passed in the failing run;
+- the acceptance round, when spec.md has ACs — at every process level: present, PASS, with a
+  Commit, no code commit after it; with `acceptance_run: after-review` also no criterion
+  deferred and no manual criterion without the user's quoted confirmation in its row;
+- the final review: READY / READY-WITH-FOLLOWUPS, no code commit after its Reviewed-commit,
+  `**Approved-by**:` where required, inside `review_max_rounds`;
+- `ci_before_pr: required`: the latest review or acceptance round cites a `ci:<run>`;
+- rigor regulated: `lint_artifacts` has no error.
+
+With `acceptance_run: after-review` the review is checked before the acceptance round. A close
+that passes gets the `Gate: passed` line in the close document's `## Facts` block and stays
+closed: later changes of rigor or keys do not reopen it.
+
+## Profile keys
+
+Optional keys in `specs/merge-checklist.md` and `specs/git-conventions.md`, parsed by `_keys()`
+(`KEY_SPECS`, plus the `lanes` and `trigger_paths` blocks). An absent, commented or placeholder key
+reads as its absent value (the third field of its `KEY_SPECS` entry, the **Absent** column of
+`src/references/rigor.md`); an unreadable value is a lint warning.
+The state carries them as `keys` (with `set` and `invalid`), the phase card lists the ones written.
+
+| Key | Read by |
+|---|---|
+| `acceptance_run` | `get_next_actions` (review before acceptance), the 5→6 gate's order, the phase card |
+| `review_max_rounds` | `final_review.code_rounds / cap / at_cap`; action `owner_decision`; `**Cap-decision**:` (lint; rigor regulated: the close gate) |
+| `lanes` | staleness of review and acceptance rounds (`stale_lanes`): docs in no lane stale nothing, code in no lane stales every lane; without the key any code commit outside `specs/` stales a round |
+| `premerge_findings` | lint of the review's finding rows against `BF-###` tasks |
+| `test_freeze` | `acceptance_freeze`, `acceptance_status.frozen_changed / changed_since_red`, lint, the close gate (tests never frozen) |
+| `test_author` | optional; `self` when absent. `fresh` / `other-agent`: the `[AC-###]` and `[SEC]` tests are written by an agent that sees the spec and the contracts, not the implementation — lint asks for `**Tests-by**: <agent>` in the tasks.md header and compares the name with the implementers (warning; error under rigor regulated) |
+| `ui_acceptance` | optional; `manual` when absent. `e2e`: UI acceptance criteria are run by the project's e2e platform (`acceptance_e2e`, e.g. Playwright) instead of walked by a person — no per-criterion reason, no limit of two; `manual` stays for what no tool can judge |
+| `checks` | optional block: the project's own quality commands in any language — `name: phase \| tail \| review → command [→ block \| warn] [→ paths=…]`. The output is saved as `evidence/<phase \| final>-check-<name>.txt` with `RESULT: PASS \| FAIL` first; a failed or never-run `block` check keeps the close gate shut, `warn` is a lint warning |
+| `final_review`, `evidence_images` | lint of the latest round header and of `evidence/` |
+| `demo_checkpoint`, `demo_walk` | lint: a `[DEMO]` task; assumptions still waiting for the demo (human) or the e2e run's evidence file (e2e) |
+| `trigger_paths`, `sync_before_review` | `diff_scan`: `missed-trigger`, `behind-base` |
+| `ci_before_pr` | the close gate |
+| `regen` | shown on the phase card; the implement tail runs it |
+| `e2e_env`, `run_local`, `deploy` | `project_status.delivery` (what the constitution still has to ask); lint: an e2e AC nothing can run |
+
+`project_status.profile` returns the values the constitution writes for the project's rigor
+(`PROFILE_TEMPLATE` — the same table as `src/references/rigor.md`; `test_skills.py` checks they
+agree), which of them are unset and which differ. `close_feature` returns `facts` and `facts_md`.
 
 ## Bug tracking
 
@@ -90,10 +148,16 @@ exists — delete it and add `specs/.spec-kit/` to `.gitignore` (the gitignore t
 
 ## Tests
 
+Three suites. Run them with the Python that has the mcp SDK (`mcp<2`) and `pyyaml` —
+`~/.hermes-venv/bin/python3`, the venv `install.sh` creates:
+
 ```bash
 cd spec-kit-mcp-server
-python3 test_workflow.py   # derivation, validation, close/reopen, next_id, lint, timestamp, history_guard, acceptance — in temp projects with real files
-python3 test_skills.py     # skill/template/reference consistency, tool-name drift
+~/.hermes-venv/bin/python3 test_units.py      # the speckit package imported directly: settings, parsers, lint rules, diff checks — under a second
+~/.hermes-venv/bin/python3 test_workflow.py   # through the MCP tools: derivation, validation, close/reopen, next_id, lint, timestamp, history_guard, acceptance — in temp projects with real files
+~/.hermes-venv/bin/python3 test_skills.py     # skill/template/reference consistency, tool-name drift
 ```
 
-Requires a Python with `mcp<2` and `pyyaml` (the repo's `.venv`).
+`test_units.py` also starts under a Python without the mcp SDK, but then skips its tool-level
+checks (it prints "skipped: the mcp SDK is not installed for this Python") — a green run there
+has not exercised the tools. `test_server.py` runs `test_units.py` and `test_workflow.py`.

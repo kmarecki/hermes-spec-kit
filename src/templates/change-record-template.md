@@ -8,18 +8,23 @@
 |-------|-------|
 | **Feature / ticket** | specs/[###-feature-name]/ · [ADO/Jira id] |
 | **Branch → base** | [feat/NNN-name] → [dev] · PR [link / pending] |
-| **Size / risk tier** | S | M | L — [reason from spec.md] |
+| **Size / security level** | spec.md header (`**Size**:`, `**Security**:`) — not repeated here |
 | **What changed** | [2–3 sentences; layers touched; the seams] |
 | **Why** | [the requirement, in one line] |
 | **Security & Privacy impact** | [from spec.md § Security & Privacy — authorization, personal data, new surface, secrets; "none — because …"] |
+| **Security scans / approval** | [`compliance: baseline`: `final-security_*` results · approver: the latest review round's `**Approved-by**:` — else delete the row] |
 | **Data / schema / config changes** | [migrations, settings, infra; reversible?] |
-| **Implemented by** | [agents / humans — history.md entries, or the tasks.md `**Implemented-by**:` line] |
-| **Reviewed by** | review:<agent> / self-review (fresh context) · human PR reviewer: [name / pending] |
-| **Verification** | acceptance round N PASS @ <sha> · `ci:<id>` · probes: [n] · manual checks: [who, what, quoted] |
-| **Decisions** | rulings D-… (by [user]) · assumptions still unconfirmed: [ids / none] · ADRs: [NNNN / none] |
+| **Implemented by** | `close.md` § Facts (agents) · humans: [names / none] |
+| **Reviewed by** | agent rounds, models and CI runs: `close.md` § Facts (not repeated here) · human PR reviewer: [name / pending] |
+| **Verification** | acceptance round N PASS @ <sha> · probes: [n] · manual checks: [who, what, quoted] |
+| **Decisions** | rulings D-… (by [user]) · ADRs: [NNNN / none] · unconfirmed assumptions: `close.md` § Facts |
 | **Deployment approval** | [who / pipeline run / pending] |
 | **Rollback** | [revert PR / redeploy previous artefact / data rollback steps; "forward-only because …"] |
-| **Known follow-ups** | [MEDIUM findings, deferred ACs, open bugs by id / none] |
+| **Known follow-ups** | deferred findings: `close.md` § Facts, tracked in the epic's `## Follow-ups` or [tracker ids] · deferred ACs, open bugs: [ids / none] |
+
+## Facts
+
+[rigor regulated only — the facts block (`facts_md`: CI runs, who implemented, reviewer and model per round, who verified each bug, deferred findings, unconfirmed assumptions) lives HERE, so this is the one page an auditor reads; `close.md` § Facts then holds a pointer and the gate's line. Other rigors: delete this section — the facts stay in `close.md`.]
 
 ## Timeline
 

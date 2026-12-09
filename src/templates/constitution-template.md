@@ -1,6 +1,7 @@
 # [PROJECT_NAME] Constitution
 
-> Ratified: [DATE] | Version: [VERSION] | Rigor: [lean | standard | strict] (`spec-kit/references/rigor.md`)
+> Ratified: [DATE] | Version: [VERSION] | Rigor: the `rigor:` key in `specs/git-conventions.md` — set there only (`spec-kit/references/rigor.md`)
+> Graduation: [what moves this project from mvp to standard — e.g. first paying user, production data; delete when rigor is not mvp]
 > Auto-detected from: [brownfield detected sources] *(remove if greenfield)*
 > *[If monorepo: Multi-project constitution — see Projects section]*
 
@@ -20,9 +21,9 @@
 - **Framework**: [FRAMEWORK]
 - **Test Framework**: [TEST_FRAMEWORK]
 - **Package Manager**: [PACKAGE_MANAGER]
-- **CI/CD**: [CI_PLATFORM]
+- **CI/CD**: [CI_PLATFORM | none — checks run locally, the oracle is the user's quoted words]
 - **Database**: [DATABASE]
-- **Deployment**: [DEPLOYMENT_TARGET]
+- **Deployment**: [DEPLOYMENT_TARGET — the platform only (e.g. Azure Container Apps, App Store, npm, Steam)] *(how it deploys, branches, pipeline and e2e commands: the delivery keys in `specs/git-conventions.md` and `specs/merge-checklist.md` — not repeated here)*
 - **Traits**: runs [multi-tenant SaaS | single-tenant | on-prem | local-first | edge] · regulated [none | personal data | finance | health | safety-critical | AI Act high-risk] · lifecycle [prototype | product | modernization]
 
 ## Core Principles
@@ -116,9 +117,9 @@
 
 ## Engineering Guidelines
 
-*(lean: one line. standard / strict: layout and module boundaries, lint / format config, testing shape, coverage target; every MUST also appears as a P-item in `specs/merge-checklist.md`.)*
+*(mvp: one line. standard / regulated: layout and module boundaries, lint / format config, testing shape, coverage target; a MUST is written once, as a P-item in `specs/merge-checklist.md` — here only its number.)*
 
-- [e.g., "Modules own their tables; no cross-module SQL" — MUST — P3]
+- [e.g., modules own their tables — MUST: P3] · [non-MUST guidance in a line]
 
 ## Rejected Alternatives
 

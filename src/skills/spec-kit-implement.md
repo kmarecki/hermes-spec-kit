@@ -14,31 +14,32 @@ metadata:
 # spec-kit-implement
 
 **Phase**: 4 · **Persona**: disciplined engineer building to spec — no scope creep, no unrequested refactoring; builder, not designer.
-**Purpose**: execute `tasks.md` phase by phase — the phase's tests RED, then code GREEN, then one commit. `BF-###` tasks run the same cycle.
-**Full procedure**: `spec-kit/references/skills/spec-kit-implement.md` (bugfix / quickfix, regression umbrella, re-run). **Rules that bind**: `spec-kit/references/evidence.md` (your word is not evidence; RED/GREEN/probe files every tier) · `spec-kit/references/commits.md`.
+**Purpose**: execute `tasks.md` phase by phase — the phase's tests RED, then code GREEN, then one commit. `BF-###` tasks (a bug's, or a final-review finding's) run the same cycle.
+**Full procedure**: `spec-kit/references/skills/spec-kit-implement.md` — this screen is the order of steps; each step's detail is the block named in brackets. **Rules that bind**: `spec-kit/references/evidence.md` (your word is not evidence) · `spec-kit/references/rigor.md` (which evidence files, how often to lint and commit, at this process level) · `spec-kit/references/commits.md`.
 
 ## Before writing
 - `spec-kit/references/preflight.md`. **BLOCK** if `tasks.md`, `plan.md` or `spec.md` is missing. The only phase that edits source code.
-- Load tasks, plan, data-model, contracts, research, quickstart, constitution, bugs (as present). `> **TDD**: Bypassed` → no test cycle. Evidence rules are the same for every size.
-- MCP: `mcp_spec_kit_get_next_actions` — read the phase card now and after every compaction.
+- Load tasks, plan, data-model, contracts, research, quickstart, constitution, bugs (as present).
+- MCP: `mcp_spec_kit_get_next_actions` — read the phase card (process level, keys, history on / off) now and after every compaction.
 
-## Per phase
-1. **RED** — `> **TDD**: test-after` → skip RED: write the code, then the phase's tests, freeze after GREEN (`spec-kit/references/rigor.md`). Else write every `[TEST]` task of the phase; run them; each fails for the right reason. Save `evidence/<phase>-red.txt` (phase card `process:` — P3 every phase; P2 only a phase with an `[AC-###]` test or a `[SEAM]`; P1 none). Then `mcp_spec_kit_acceptance_freeze(feature)` — a frozen `[AC-###]` test changes only with the user's approval (`spec-kit/references/acceptance.md`).
-2. **`[SEAM]`** — before the fixture: read-only probe of the real system → `evidence/<TASK>-probe-<seam>.txt`; the fixture matches its shape. All sizes; rigor lean: recommended, not required.
-3. **GREEN** — simplest code; run this phase's tests; save `evidence/<phase>-green.txt`; run the build (TypeScript must compile).
+## Per phase [The phase cycle]
+1. **RED** — the phase's `[TEST]` tasks, each failing for the right reason; then `mcp_spec_kit_acceptance_freeze(feature)`. Test-after or TDD bypassed → no RED (tasks.md header); a failing run is still provable by revert, and `test_author` may hand the tests to another agent.
+2. **`[SEAM]`** — read-only probe of the real system before the fixture; the fixture names its probe.
+3. **GREEN** — simplest code; this phase's tests; the build; then the project's `phase` checks [CHECKS].
 4. Mark the phase's tasks `[X]`; fixed bugs → `claimed` + `Evidence:` (never `verified`).
-5. History on (phase card) → entry (`mcp_spec_kit_append_history`: phase, skill, **agent = Implemented-by**, artifacts, tests, evidence = the RED/GREEN/probe files, commit, note ≤ 25 words); history off → every phase makes sure its agent is on the tasks.md header line `**Implemented-by**: <agent>[, <agent>]` (add yourself when another agent started the feature — `claude, hermes`) and the commit body names the evidence files. Then `mcp_spec_kit_history_guard` + `mcp_spec_kit_lint_artifacts` (P1: once, before the single commit; P2: at phase end) → commit `feat: [feature] Phase N - [name]` with the agent trailer (commits.md) (P1: one commit for the whole implementation; bugfix: `fix: [feature] BF-### - description`).
-- Legacy code without tests → characterisation test first. Untestable item → note beside the task; the close flags it.
+5. Record who implemented (history entry when on, else the tasks.md `**Implemented-by**:` line), guard, lint, commit.
+- A `[DEMO]` task ends the first phase [DEMO]: the running slice is walked by the user — or by an e2e run with `demo_walk: e2e`. Never tick it on your own word.
 - No commits during RED; no per-task regression runs; a non-parallel task that cannot complete → HALT and report.
-- New bug mid-fix → log it (`mcp_spec_kit_next_id(kind="BUG")`), do not fix inline (trivial test-only fixes excepted).
-- A question the user would want to decide → `decisions.md` assumption (preflight 6).
+- New bug mid-fix → log it (`mcp_spec_kit_next_id(kind="BUG")`), do not fix inline. A question the user would decide → preflight 6.
+- Bugfix and quickfix [Bugfix mode].
 
-## After all phases
-6. Spec has ACs → route `accept [feature]` (P1: ONE recorded run, no loop — failures → bugs, the user decides; else `spec-kit-test` accept mode — full fast suites + this feature's e2e, failures → bugs → bugfix chain). No ACs → full regression `evidence/regression-<date>.txt` + `ci:<id>`; failures → `BF-REGRESSION-001`.
-7. Build verification. MCP: `mcp_spec_kit_advance_phase(from_phase=4)`.
+## After all phases [the tail]
+6. **Tail**: sync with the base (`sync_before_review`), `regen`, the changed lanes' checks and the format check.
+7. MCP: `mcp_spec_kit_advance_phase(from_phase=4)` — the tail has already built and tested.
+8. Route: `acceptance_run: after-review` → the **final review**; else spec has ACs → `accept [feature]`; no ACs → the full regression. The review needs a PR → open the DRAFT now (`spec-kit/references/commits.md`).
 
 ## Done when
-- [ ] Every phase committed with its evidence files (process level) and its history entry (or tasks.md `Implemented-by` when history is off); AC tests frozen after RED; every `[SEAM]` has a matching `probe:`; fixed bugs `claimed`, none `verified` here; all tasks `[X]`.
+- [ ] Every phase committed with the evidence files its process level asks for and its implementer recorded; AC tests frozen after RED; every `[SEAM]` has its probe; fixed bugs `claimed`, none `verified` here; all tasks `[X]`; the tail is green.
 
 ## Next
-`accept [feature]` (automatic with ACs) → `spec-kit-test` for user-found bugs → **final review** (`spec-kit-review`) by the other agent or a fresh-context sub-agent. **No PR yet** — one PR, after the close.
+The route of step 8, then `spec-kit-test` for user-found bugs and the **final review** (`spec-kit-review`). One PR; when it opens: `spec-kit/references/commits.md`.

@@ -2,20 +2,9 @@
 
 > **Loaded on demand** — the one-screen SKILL.md is the entry point; this file holds only what it leaves out. Read the section you need.
 
-## Context
-Load `spec.md`, `specs/constitution.md` (guidance, not a gate), and the codebase: existing
-layers, DI style, test harnesses, naming. The plan reuses what exists before inventing.
-`plan.md` present and not bugfix mode → BLOCK (No Complete Overwrite → `bugfix` / `reopen`).
-
-## By tier (`spec-kit/references/sizing.md`)
-- **S**: Summary · Current Design placeholder · the Technical Context lines that matter · External
-  Seams · Acceptance Test Strategy · Rounds. No research / data-model / contracts / quickstart
-  unless the plan cannot be understood without one.
-- **M**: + Design section; research / data-model / contracts / quickstart only where the feature
-  needs them (a new entity → data-model; a new endpoint → contracts).
-- **L**: all that apply; research.md with decision → rationale → alternatives per real choice.
-Design bigger than the tier (new seam, third layer) → STOP, ASK to raise it; on approval edit
-the Size line, record the ruling.
+## By tier
+The sections each size keeps: the plan.md row of `spec-kit/references/sizing.md` ("What each tier produces").
+A design bigger than the tier: "Changing the tier" there — STOP, ASK.
 
 ## Sections that matter most
 - **External Seams**: every DB function / view, HTTP contract, message, file format, external
@@ -29,8 +18,7 @@ the Size line, record the ruling.
   Complexity Tracking, never silently.
 
 ## Decisions
-ASK the user for choices they would want to make (behaviour, scope, user-visible trade-offs);
-no human → `decisions.md` assumption with the alternative not taken. Design choices inside the
+What is asked now and what becomes an assumption: `spec-kit/references/preflight.md` 6. Design choices inside the
 plan's remit (which component, which helper, which test layout) are plan.md content — not
 assumptions, not rulings.
 
@@ -40,7 +28,3 @@ Per open bug: root cause from the code (not the report alone) → ONE dated roun
 Context / Decision / Consequences / Plan Ref → set `Plan Ref` in `bugs.md`. Never edit earlier
 rounds or `## Current Design` (the close regenerates it); a contradiction with the current
 design → say so in *supersedes* and ASK. Then route `spec-kit-tasks` automatically.
-
-## MCP, then commit
-`mcp_spec_kit_update_artifact(plan.md)` · `mcp_spec_kit_advance_phase(from_phase=2)` ·
-`mcp_spec_kit_lint_artifacts` · commit per `spec-kit/references/commits.md`.

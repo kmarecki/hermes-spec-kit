@@ -1,8 +1,12 @@
 # Close: [FEATURE NAME]
 
-**Feature**: specs/[###-feature-name]/ · **Date**: [DATE] · **Size**: S | M | L · **Mode**: close | summarize
-**Spec Health**: N% = (resolved + acknowledged) / total · **TDD**: active / bypassed
+**Feature**: specs/[###-feature-name]/ · **Date**: [DATE] · **Mode**: close | summarize
+**Spec Health**: [optional — N% from the gap table at P3; delete at P1 / P2: a count of finished items says little, `## Facts` is the record]
 **Change record**: `change-record.md` (the auditor's page — ticket, risk, approvals, rollback, timeline)
+
+## Facts
+
+[`facts_md` from `mcp_spec_kit_close_feature`, pasted once, here only — the change record points at this section: CI · review rounds (reviewer, model, verdict, commit) · bugs verified by · open follow-ups · unconfirmed assumptions]
 
 ## Evidence
 
@@ -10,8 +14,6 @@
 |------|--------|-----------|
 | Acceptance / regression | ci:<run-id> / output:evidence/acceptance-r<N>.txt | round N PASS @ <sha> / ❌ unverified |
 | External seams | probe:<path> per seam | [list] |
-| Bugs | Verified-by per bug | N verified · N claimed-unverified (listed below) |
-| Final review | READY / READY-WITH-FOLLOWUPS @ <sha> · review:<agent> / self-review | review-final.md Round N |
 
 ## Artifact State
 
@@ -21,13 +23,13 @@
 | `tasks.md` · `bugs.md` | ✅ all done · ✅ all verified / ⚠️ N claimed-unverified |
 | `plan.md` Current Design | regenerated |
 
-## Gaps *(M: exceptions only · L "summarize": every FR / story / entity / contract)*
+## Gaps *(which rows are written follows the process level — the Close row of `spec-kit/references/rigor.md`)*
 
 | Item | Planned | Actual | Verdict | Rationale / follow-up |
 |------|---------|--------|---------|------------------------|
-| [FR-00N] | | | ✅ resolved / ⚠️ acknowledged / ❌ not done → BUG-NNN | |
+| [FR-00N] | | | ✅ resolved / ⚠️ acknowledged (❌ not done never reaches a close: bugfix first) | |
 
-Unverified claims: [bug ids / none]. Open questions / future work: [follow-ups from the final review].
+Unverified claims: [bug ids / none]. Open questions: [what is still undecided — deferred findings are in Facts, not here].
 
 ## Architecture Decisions
 

@@ -3,13 +3,17 @@
 **Input**: plan.md, spec.md (+ data-model.md, contracts/ when present) · **TDD**: active
 *(or `> **TDD**: test-after (Principle 1 C)` — from the constitution, `spec-kit/references/rigor.md` · or `> **TDD**: Bypassed by user request`)*
 
+**Tests-by**: [only with `test_author: fresh | other-agent` — the agent that wrote the [AC-###] and [SEC] tests from the spec: `<agent>`, or `<agent> (fresh context: yes)` for a sub-agent of the implementer; delete otherwise]
+
 **Format**: `- [ ] T### [P] [US#] [TEST] [AC-###] [SEAM] Description — exact/file/path.ext`
 - `[P]` parallel (different files, no dependency) · `[US#]` user story
-- `[TEST]` written and run RED before the phase's code (RED and GREEN files saved under `evidence/`, every size — `spec-kit/references/evidence.md`)
+- `[TEST]` written and run RED before the phase's code (which evidence files are saved: the process level, `spec-kit/references/rigor.md`)
 - `[AC-###]` on a `[TEST]` task: the test proves that criterion; its NAME carries the id (`AC003_…` / `'AC-003 …'`); frozen after RED
-- `[SEAM]` touches an external seam — starts with a read-only probe saved as `evidence/<ID>-probe-<seam>.txt`; the fixture matches its shape
+- `[SEC]` implements or tests a Security & Privacy row / threat mitigation (`compliance: baseline`, `spec-kit/references/compliance.md`); tasks without it need no security assessment
+- `[SEAM]` touches an external seam — starts with a read-only probe saved as `evidence/<ID>-probe-<seam>.txt`; the fixture matches its shape and names that file
+- `[DEMO]` (`demo_checkpoint`) the last task of the first phase: the running slice is shown to the user, who confirms the assumptions marked `Confirm at: demo` — or (`demo_walk: e2e`) walked by an e2e run saved as `evidence/<ID>-demo-e2e.txt`
 
-> Size S: one flat list, tests first. M / L: phases below; every FR and AC maps to a task.
+> Size S: one flat list instead of the phases below (the tasks.md row of `spec-kit/references/sizing.md`).
 
 ## Phase 1: Setup / Foundational
 

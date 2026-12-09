@@ -16,7 +16,7 @@
 | AC-001 | FR-001 | integration | ✅ pass | RulesTests.AC001_rules_are_stored | — |
 | AC-002 | FR-002 | unit | ❌ fail | OverdueTests.AC002_… — `Expected true, got false` | BUG-004 (new) |
 | AC-003 | FR-001, FR-002 | e2e | ⏸ deferred | — (stack down) | — |
-| AC-005 | FR-001 | manual | 👤 manual | — | — |
+| AC-005 | FR-001 | manual | 👤 manual | user: "[the user's own words confirming it]" | — |
 
 **Regressions** (failing tests without an AC id): [names → BUG-NNN / none]
 **Frozen tests changed**: [paths → STOPPED / none]

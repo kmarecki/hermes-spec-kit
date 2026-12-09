@@ -82,6 +82,7 @@ EXPECTED_TEMPLATES = {
 EXPECTED_REFERENCES = {
     "acceptance.md",
     "commits.md",
+    "compliance.md",
     "constitution-principles.md",
     "constitution-detection.md",
     "constitution-greenfield.md",
@@ -93,7 +94,7 @@ EXPECTED_REFERENCES = {
 }
 
 # Skills whose one-screen SKILL.md is the whole procedure (no references/skills/ file).
-SELF_CONTAINED_SKILLS = {"spec-kit-clarify", "spec-kit-refresh", "spec-kit-epic"}
+SELF_CONTAINED_SKILLS = {"spec-kit-clarify", "spec-kit-refresh"}
 
 # ── Helpers ────────────────────────────────────────────────────────────────
 
@@ -368,7 +369,7 @@ def test_no_loose_reference_files():
     budget = sum(p.stat().st_size for p in SKILLS_DIR.rglob("*.md")) + sum(p.stat().st_size for p in REFERENCES_DIR.rglob("*.md")) + sum(p.stat().st_size for p in TEMPLATES_DIR.glob("*.md"))
     mc = (TEMPLATES_DIR / "merge-checklist-template.md").read_text()
     check("merge-checklist default review_run is local; ci keys present", re.search(r"^review_run:\s+local\b", mc, re.M) is not None and all(k in mc for k in ("ci_jobs:", "ci_queue:", "ci_status:")))
-    check("skills + references + templates stay under ~62k tokens (250 KB)", budget <= 250_000, f"{budget // 1024} KB")
+    check("skills + references + templates stay under ~86k tokens (350 KB)", budget <= 350_000, f"{budget // 1024} KB")
 
 
 def test_workflow_diagram_phases():
@@ -384,11 +385,11 @@ def test_workflow_diagram_phases():
 
 
 def _server_tool_names():
-    """Extract @mcp.tool(name=...) names from server.py via regex (no mcp import needed)."""
+    """Extract @tool(name=...) names from server.py via regex (no mcp import needed)."""
     server = REPO / "spec-kit-mcp-server" / "server.py"
     if not server.exists():
         return None
-    return set(re.findall(r'@mcp\.tool\(name="([^"]+)"\)', server.read_text()))
+    return set(re.findall(r'@tool\(name="([^"]+)"\)', server.read_text()))
 
 
 def test_mcp_tool_names_match_server():
@@ -474,13 +475,62 @@ def test_hermes_paths_resolve():
             if not (REPO / "src" / kind / rel).exists():
                 missing.add(f"{f.name} → spec-kit/{kind}/{rel}")
     check("every spec-kit/references|templates path exists", not missing, ", ".join(sorted(missing)))
-    # the server imports the mcp SDK; read its regex from the source instead of importing it
-    src = (REPO / "spec-kit-mcp-server" / "server.py").read_text()
-    line = next(l for l in src.splitlines() if l.startswith("_TEST_AFTER_RE = "))
-    test_after = eval(line.split("=", 1)[1].strip(), {"re": re})
+    # the speckit package never imports the mcp SDK, so the regex is imported, not copied
+    sys.path.insert(0, str(REPO / "spec-kit-mcp-server"))
+    from speckit.core import _TEST_AFTER_RE as test_after
     tmpl = (TEMPLATES_DIR / "tasks-template.md").read_text()
     check("tasks template example text does not trip the test-after regex", not test_after.search(tmpl))
     check("  a real test-after header does", bool(test_after.search("# T\n> **TDD**: test-after (Principle 1 C)\n")))
+
+
+def test_profile_keys_in_sync():
+    """The server's profile keys, the rigor.md table and the templates name the same keys and values."""
+    print("\n═══ Profile keys: server ↔ rigor.md ↔ templates ═══")
+    sys.path.insert(0, str(REPO / "spec-kit-mcp-server"))
+    from speckit import settings
+    ns = {k: getattr(settings, k) for k in ("KEY_SPECS", "PROFILE_TEMPLATE", "TRIGGER_KINDS")}
+    rigor = (REFERENCES_DIR / "rigor.md").read_text()
+    mc = (TEMPLATES_DIR / "merge-checklist-template.md").read_text()
+    gc = (TEMPLATES_DIR / "git-conventions-template.md").read_text()
+    keys = list(ns["KEY_SPECS"]) + ["lanes", "trigger_paths", "checks"]
+    rows = {m.group(1): [c.strip() for c in m.group(0).strip().strip("|").split("|")]
+            for m in re.finditer(r"^\| `([a-z_]+)`[^\n]*$", rigor, re.M)}
+    acc = (REFERENCES_DIR / "acceptance.md").read_text()
+    missing = [k for k in keys if k not in rows and f"`{k}" not in acc and f"\n{k}:" not in acc]
+    check("every server key is documented once: rigor.md's keys table, or acceptance.md for the delivery keys", not missing, f"missing: {missing}")
+    both = [k for k in keys if k in rows and (f"\n{k}:" in acc)]
+    check("  and not in both", not both, f"in both: {both}")
+    for key in keys:
+        where = ns["KEY_SPECS"].get(key, ("merge-checklist",))[0]
+        tmpl = mc if where == "merge-checklist" else gc
+        check(f"{key}: commented line in the {where} template", f"# {key}:" in tmpl)
+    bad = []
+    for col, name in ((2, "mvp"), (3, "standard"), (4, "regulated")):
+        for key, value in ns["PROFILE_TEMPLATE"][name].items():
+            cell = rows.get(key, [""] * 5)[col]
+            if f"`{value}`" not in cell and not re.match(rf"{re.escape(str(value))}\b", cell):
+                bad.append(f"{name}.{key}: server {value!r}, rigor.md {cell[:40]!r}")
+    check("PROFILE_TEMPLATE values match the rigor.md columns", not bad, "; ".join(bad))
+    check("rigor names: server levels and aliases are the ones rigor.md documents",
+          ns.get("TRIGGER_KINDS") == ("security", "seam", "ui", "migration") and all(n in rigor for n in ("mvp", "standard", "regulated", "`lean`", "`strict`")))
+
+
+def test_skill_pointers_resolve():
+    """A skill step names the section of its full procedure in brackets — "[Gate]", "[CI RUN]".
+    Every such name must exist in the reference, or the step's detail is in neither file."""
+    print("\n═══ Skill → full-procedure section pointers ═══")
+    markers = {"TEST", "SEAM", "SEC", "DEMO", "X", "P", "ASK", "WAIT"}
+    for name in sorted(ALL_SKILLS - {UMBRELLA_DIR} - SELF_CONTAINED_SKILLS):
+        body = (SKILLS_DIR / f"{name}.md").read_text().split("\n---", 1)[-1]
+        ref = (REFERENCES_DIR / "skills" / f"{name}.md").read_text().lower()
+        missing = []
+        for token in re.findall(r"\[([A-Z§][^\]\[`|]{1,50})\]", body):
+            if token in markers or "#" in token or token.isupper() and " " not in token and token not in ("VERDICT",):
+                continue
+            for part in [t.strip() for t in token.split(",")]:
+                if part.lower() not in ref:
+                    missing.append(part)
+        check(f"{name}: every bracketed section exists in its full procedure", not missing, f"missing: {missing}")
 
 
 def test_claude_edition_parity():
@@ -547,6 +597,8 @@ def main():
         test_workflow_diagram_phases,
         test_mcp_tool_names_match_server,
         test_hermes_paths_resolve,
+        test_profile_keys_in_sync,
+        test_skill_pointers_resolve,
         test_claude_edition_parity,
     ]
 

@@ -3,11 +3,11 @@
 **Feature Branch**: [###-feature-name] · **Created**: [DATE] · **Status**: Draft
 **Size**: [S | M | L] — [one-line reason; `spec-kit/references/sizing.md`]
 **Epic**: [NNN-epic-name — the epic directory under `epics_dir`; delete the line when the project keeps none]
-**History**: [on | off — only to override the project default (`history:` in git-conventions, default large = L only); delete otherwise]
+**Security**: [none | low | medium | high — reason; only with `compliance: baseline` (`spec-kit/references/compliance.md`); delete otherwise]
+**History**: [on | off — only to override the project default (`history:` in git-conventions); delete otherwise]
 **Input**: "[USER DESCRIPTION]"
 
-> Size S (a single bugfix or a small enhancement): **a few lines** — one sentence of intent,
-> 1–3 FRs, 1–2 ACs, one Security & Privacy line, 1 SC. Delete every other section.
+> Size S: keep only what the spec.md row of `spec-kit/references/sizing.md` lists; delete every other section.
 
 ## User Scenarios *(mandatory)*
 
@@ -45,6 +45,8 @@
 | Input reaching a sensitive operation — validated where? | |
 | Audit / logging — what must be recorded, what must never be logged? | |
 
+*`compliance: baseline`*: `**Security**: none` → delete the table (that line is the answer) · `medium` / `high` → append the rows Secrets & cryptography · Availability & recovery · Third parties & dependencies · Data lifecycle (`spec-kit/references/compliance.md` §2).
+
 The pre-implement review checks this table; the final review verdicts it under §2.
 
 ## Success Criteria *(mandatory)*
@@ -52,6 +54,6 @@ The pre-implement review checks this table; the final review verdicts it under �
 - **SC-001**: [measurable outcome, e.g. "a 1 000-row import completes in < 10 s"]
 - **SC-002**: [user or business metric]
 
-## Assumptions
+## Assumptions *(scope and environment only — a question the user would decide is a `decisions.md` assumption, not a line here)*
 
 - [target users, scope boundaries, environment, dependencies on existing services]

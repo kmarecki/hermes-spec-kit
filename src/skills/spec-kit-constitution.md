@@ -20,21 +20,22 @@ metadata:
 **Not for**: per-feature runs — principles are project-wide.
 
 ## Before writing
-- `spec-kit/references/preflight.md`. `specs/constitution.md` exists → report its version and **HALT** (amend only on explicit request).
+- `spec-kit/references/preflight.md`. `specs/constitution.md` exists → `mcp_spec_kit_project_status`: complete (principles, rigor, delivery, profile keys) → report its version and **HALT**; incomplete → offer an **amendment** that asks only what is missing and rewrites nothing [Step 0].
 
 ## Steps
-0. **Level 0 — context, ASK first** (`spec-kit/references/rigor.md`): hobby · indie · team · platform · regulated → recommend the **rigor** (lean / standard / strict), the doc scale and compliance; record `rigor:` (written in step 6).
-1. Detect mode: scan the project root with `constitution-detection.md`. Files found → brownfield summary ("Detected [language]/[framework]; tests …; CI …; DB …; lint …") + inferred purpose / option / traits for the user to correct. Nothing → **ASK**: free-text description or wizard (`constitution-greenfield.md`).
-2. Free-text: map description → purpose (A–K) → architecture → tech → traits → principle defaults; present the inference table; **WAIT** for "all good" or corrections.
-3. Wizard: Level 1 purpose (11, with what each weighs) → monorepo → Level 1.5 traits (runs where · regulated domain · lifecycle) → Level 2 architecture → Level 3 technology (3 options each); nothing fits → **Other** (closest purpose, own options, marked). Pre-fill the 12 principles: matrix → rigor → trait rules (stricter wins; lean may relax the matrix).
-4. For **each** of the 12 principles (lean: only Testing, Architecture, Git, Config / secrets — list the other 8 as defaults the user may open) present the 3 options (rule, pros, cons) with the ⭐ default marked; **WAIT** for A/B/C/skip and an optional rationale. Skip Database for stateless projects.
-5. Copy `spec-kit/templates/constitution-template.md` → `specs/constitution.md`: chosen option + rule text + rationale + rejected alternatives per principle; tech stack (or "TBD"); monorepo → Projects table; **Engineering guidelines** from the stack + option + rigor (lean: one line; standard / strict: each MUST → a `specs/merge-checklist.md` P-item, **WAIT**). Version 1.0.0 (MAJOR incompatible governance / MINOR new principle / PATCH clarification).
-6. **Project documents** (full procedure Step 7): write `rigor:`; lean + Principle 5 A → `blocked_branches: none` (trunk); the scale follows Level 0 (**ASK** only if unclear) — small (no ADR / design / epic dirs) or ⭐ platform (`adr_dir`, `design_dir`, `epics_dir`; brownfield with > 1 deployable ⇒ platform); write the keys into `specs/git-conventions.md`; existing doc dirs → point at them; AGENTS.md missing → `spec-kit/templates/AGENTS-template.md`, exists → patch the spec-kit block only (**WAIT**).
+0. **Context first** [Step 0.5]: who the project is for and what is at stake → recommend rigor, doc scale, compliance (Level 0 table, `spec-kit/references/rigor.md`); an mvp records what graduates it.
+1. **Mode** [Step 1]: project files found → brownfield (detected summary and proposals for the user to correct); none → **ASK**: free-text or wizard.
+2. Greenfield only [Step 2a / 2b]: free-text inference table, or the wizard's levels — purpose, traits, architecture, technology; **WAIT** for "all good" or corrections.
+3. Pre-fill the 12 principles [Step 2c]: purpose matrix → rigor → traits; the stricter wins.
+4. **Principles — ONE table, ONE confirmation** [Step 3]: options from the principles reference [Step 2d]; the recommended option per row, rows the rigor fixes marked and not asked, no database → Principle 10 skipped [Step 4]; then the walk-through — each principle's 3 options with pros and cons, the user picks ("confirm the rest" ends it): standard / regulated every open row, mvp the 4 key ones and the rest on request; regulated fixes 4 rows. Rationale optional, inline.
+5. Write `specs/constitution.md` from `spec-kit/templates/constitution-template.md` [Step 5]; version per [Step 6].
+6. **Delivery — asked once** [Step 6.5]: pipeline, branches, deployment, how the running product is tested end to end — by purpose, so a game, a library or a firmware image is not given a web shape; brownfield asks only what the repository does not show.
+7. **Project documents** [Step 7]: `rigor:`, the profile's keys shown as ONE table and confirmed, the demo walk, the doc scale (small / platform), a light epic offered to an mvp, AGENTS.md.
 
 ## Done when
-- [ ] Every principle chosen by the user (never silently) — lean: the 4 asked, the other 8 recorded as "default (lean)"; skipped ones listed with a reason.
-- [ ] MCP (optional): `mcp_spec_kit_project_set_constitution(status="present")` (checks the file exists).
-- [ ] Commit directly (`spec-kit/references/commits.md`): `spec(phase-0): constitution for [PROJECT]`.
+- [ ] Every principle confirmed by the user in the table, fixed by the rigor, or listed as a default — never silently; skipped ones listed with a reason.
+- [ ] `mcp_spec_kit_project_status` shows nothing unanswered: `delivery.unanswered` and `profile.unset` empty, or each left open by the user's word.
+- [ ] MCP (optional): `mcp_spec_kit_project_set_constitution(status="present")`. Commit directly (`spec-kit/references/commits.md`).
 
 ## Next
-Report mode, inferred items, chosen options, scale. Platform → `spec-kit-design` **map** (system.md, module split, module docs, initial / retroactive ADRs), then `spec-kit-specify`; small → `spec-kit-specify`.
+Report mode, inferred items, chosen options, scale. Platform → `spec-kit-design` **map**, then `spec-kit-specify`; small → `spec-kit-specify`.

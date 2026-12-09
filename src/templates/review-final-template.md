@@ -5,13 +5,15 @@
 > code commit after that sha makes the round stale. **Exceptions only**: the full AC → test
 > matrix is in acceptance.md, the FR → task map in tasks.md — do not repeat them here.
 
-> **Process level P1**: a self-check round ≤ 30 lines — Verdict, Reviewed-commit, one line per section, §5 results, the oracle (test output or the user's quoted words), §4 inline. P2 ≤ 80 lines, later rounds the delta only; P3 ≤ 150.
+> Who reviews: the `final_review` row of `spec-kit/references/rigor.md`. **Process level P1**: ≤ 30 lines — Verdict, Reviewed-commit, one line per section, §5 results, the oracle (test output or the user's quoted words), §4 inline. P2 ≤ 80 lines, later rounds the delta only; P3 ≤ 150.
 
-## Round 1 — [YYYY-MM-DD] — [review:<agent> | self-review by <agent> (fresh context: yes/no)]
+## Round 1 — [YYYY-MM-DD] — [review:<agent> | self-review by <agent> (fresh context: yes/no)] · model: [model id]
 
 **Verdict**: READY | READY-WITH-FOLLOWUPS | AWAITING-OWNER | NOT READY
 **Reviewed-commit**: [short sha of HEAD when the review ran]
-**Base**: [branch] @ [merge-base sha] · **Size**: S | M | L · **Implemented-by**: [agent, from the history.md implement entries]
+**Approved-by**: [only when required — rigor regulated + size L, or Security high (`spec-kit/references/compliance.md` §5 has the form); delete otherwise]
+**Cap-decision**: [only in a round past `review_max_rounds` — <human> — "<quoted words>"; delete otherwise]
+**Base**: [branch] @ [merge-base sha]
 **Counts**: CRITICAL N · HIGH N · MEDIUM N · checklist failures N · awaiting owner N
 
 ### 1. Spec conformance
@@ -33,20 +35,22 @@ Contracts / data model vs code: [matches / differs — how]. Unplanned behaviour
 
 ### 3. Findings (code quality, best practice, tests)
 
-| ID | Severity | Category | `path:line` | Finding | Fix |
-|----|----------|----------|-------------|---------|-----|
-| Q1 | CRITICAL / HIGH / MEDIUM | architecture / errors / security / data / concurrency / duplication / complexity / API / tests | | | |
+| ID | Severity | Category | `path:line` | Finding | Fix | Task | Fix commit | Verified by |
+|----|----------|----------|-------------|---------|-----|------|------------|-------------|
+| Q1 | CRITICAL / HIGH / MEDIUM | architecture / errors / security / data / concurrency / duplication / complexity / API / tests | | | | BUG-NNN · `premerge_findings: tasks`: BF-### · deferred | [delta round: sha] | [ci:<id> / review:<agent> / user] |
+
+Q ids continue across rounds; the delta round repeats a fixed finding's row with its fix commit and Verified by.
 
 Stack practice checked: [per framework the diff leans on — follows / deviates (source)] *(skip for S)*.
-Tests: [prove §1 behaviour, not implementation; fixtures match `probe:` files; RED + GREEN file per phase].
+Tests: [prove §1 behaviour, not implementation; fixtures match `probe:` files; the evidence files the process level asks for].
 
-### 4. Devil's advocate *(M: same reviewer, separate pass · L: separate sub-agent, code before decisions.md)*
+### 4. Devil's advocate *(whether and by whom: the Devil's advocate row of `spec-kit/references/rigor.md`)*
 
 | # | Objection (concrete input / scenario that breaks it) | Author's answer | Outcome |
 |---|------------------------------------------------------|-----------------|---------|
-| O1 | | | accepted → BUG-NNN / rebutted (evidence) / deferred (follow-up) |
+| O1 | | | accepted → BUG-NNN or BF-### (`premerge_findings`) / rebutted (evidence) / deferred (follow-up) |
 
-≤ 5 objections. An unanswered objection blocks READY for size L.
+Every objection is answered; an unanswered one blocks READY at P3.
 
 ### 5. Merge checklist
 
@@ -59,6 +63,6 @@ Tests: [prove §1 behaviour, not implementation; fixtures match `probe:` files; 
 
 ### 6. Outcome
 
-- Bugs logged (CRITICAL / HIGH / blocking): [BUG-NNN, … / none] · Follow-ups (MEDIUM): [list / none]
+- Bugs logged — or `BF-###` tasks (CRITICAL / HIGH / blocking): [ids / none] · Follow-ups (MEDIUM, the owner chose: defer / fix now / drop): [Q ids / none]
 - Awaiting the owner: [SC-00N manual check … / deviation FR-00N ruling … / none] → a specs-only Round N+1 turns AWAITING-OWNER into READY
 - PR description: what / why / how verified (evidence + ci) / risks / rollback / strongest objections and how they were answered

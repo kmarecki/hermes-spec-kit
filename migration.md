@@ -317,6 +317,72 @@ specs/006-multi-layered-visualizer/
 
 All existing specs are compatible with Hermes Agent skills.
 
+## Moving a project to the profiles (mvp / standard / regulated)
+
+`rigor: lean` and `rigor: strict` are read as `mvp` and `regulated`, and every new key is
+optional. Features that are already closed stay closed and are not held to the newer rules.
+A feature still **in flight** meets a stricter close gate, with or without a key:
+
+| What now blocks the close (`advance_phase` 5 → 6, `close_feature`) | What to do |
+|---|---|
+| A task that is not ticked | finish it; a dropped task is ticked with `dropped — D-###` naming its ruling |
+| A bug whose status is not `claimed`, `verified` or `superseded` (also `closed`, `done`, `wontfix`) | write one of the known statuses |
+| Acceptance criteria and no `acceptance.md` round — also at the lightest level, which used to close on the user's word | run `accept [feature]` once |
+| Done `[TEST] [AC-###]` tasks that were never frozen (an absent `test_freeze` means `hash`) | call `acceptance_freeze` once, or write `test_freeze: off` |
+| `acceptance_run: after-review` and a round with a `deferred` criterion, or a `manual` one without `user: "…"` in its row | run it, or ask the user, and append a round |
+| Rigor `regulated`: any lint **error** | run `lint_artifacts` and fix them |
+
+New lint findings on a feature in flight:
+
+- a `*-red*` evidence file that shows no failing test — warning; `regulated`: error. A file that points at the run's own file, or says the test is a characterisation that is green by design, is accepted. Closed features are not re-judged;
+- a done `[TEST]` task without a `*-green*` file — warning; `regulated`: error;
+- `regulated`: no `**Security**:` line, requirements without any `**AC-###**`, a review round
+  that is not another agent's or names no model, `final_review` /
+  `ci_before_pr` written weaker than the regulated value, `test_freeze: off` — errors. A feature closed before the
+  upgrade and reopened later gets these as warnings;
+- a spec that lowers the project's rigor (`**Rigor**: mvp` under `regulated`) is ignored until
+  `decisions.md` has a `ruling` row naming Rigor — the feature runs at the project's level.
+
+`diff_scan` also reports skip markers added to test files, test files deleted, and files where
+more tests are removed than added (warnings; `regulated`: errors). Quote the owner's ruling
+beside such a finding in the review when the change is intended.
+
+A close that passes gets a `- Gate: passed …` line in the `## Facts` block of `close.md`; keep
+it — it is what keeps the feature closed when the project's settings get stricter later. A
+`close.md` written while the gate is shut shows the status `close-blocked`, which is not a
+reopen: fix what is listed and close again.
+
+Three things also change in how the phases run, without a key:
+
+- `rigor: strict` (now `regulated`) always means `compliance: baseline`. Specs without a
+  `**Security**:` line get a lint warning; add `none | low | medium | high — reason`.
+- Sizes S **and** M commit spec + plan + tasks once (`spec(phase-1-3)`); only L commits per phase.
+- A done `[SEAM]` task that names a fixture file is asked (lint warning; regulated: error) to
+  name the probe file the fixture was built from.
+
+To adopt the rest, run `spec-kit constitution` on the existing project. It reads
+`project_status`: how many of the 12 principles the constitution answers, whether `rigor:` is
+set, and which profile keys are unset — and offers an amendment that asks only those. Existing
+text is never rewritten; a constitution that predates the principles keeps its own rules and
+gains the missing sections. Then confirm the proposed keys (one table):
+
+| Where | Keys |
+|---|---|
+| `specs/git-conventions.md` | `rigor: mvp \| standard \| regulated` · `sync_before_review` · `ci_before_pr` |
+| `specs/merge-checklist.md` | `acceptance_run` · `review_max_rounds` · `final_review` · `premerge_findings` · `test_freeze` · `demo_checkpoint` · `evidence_images` · `regen` · `lanes` · `trigger_paths` |
+
+Older artifacts keep working: a `bugs.md` that still has its `## Summary` table is linted for it
+until the table is gone (new files have none); epic index and feature tables with the former
+Status / PR / Health / ADRs columns are simply no longer updated — progress is read from
+`project_status`.
+
+Features already in flight: a key applies from the next phase gate. Switching
+`acceptance_run` to `after-review` mid-feature only changes the order of the remaining steps;
+existing acceptance and review rounds stay valid. An existing `acceptance-freeze.json` keeps its
+byte hashes; files frozen after `test_freeze` is written use the hash that ignores spacing but
+keeps indentation. Each key is read from one file only; lint warns when it sits in the other.
+`decisions.md` files without the `Confirm at` column are not linted for it.
+
 ## Rollback Plan
 
 If migration doesn't work:

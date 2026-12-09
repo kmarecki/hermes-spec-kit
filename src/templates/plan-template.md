@@ -1,11 +1,9 @@
 # Implementation Plan: [FEATURE]
 
-**Branch**: [###-feature-name] | **Date**: [DATE] | **Spec**: spec.md | **Size**: [S | M | L]
+**Branch**: [###-feature-name] | **Date**: [DATE] | **Spec**: spec.md (size and security level are read there)
 **Modules**: [module names as in `design_dir` — the design docs the close will patch; delete when the project keeps none]
 
-> Size S: keep Summary, Current Design, the Technical Context lines that matter, Seams,
-> Acceptance Test Strategy, Rounds — delete the rest; no research / data-model / contracts /
-> quickstart unless the plan cannot be understood without one.
+> Size S: keep only what the plan.md row of `spec-kit/references/sizing.md` lists; delete the rest.
 
 ## Summary
 
@@ -43,6 +41,11 @@ goals · constraints · scale — only the lines that matter; `NEEDS CLARIFICATI
 Architecture, data flow, module boundaries, error handling, project structure decision.
 Details in `research.md` (decision → rationale → alternatives), `data-model.md`, `contracts/`,
 `quickstart.md` — only those the feature needs.
+
+## Threat Model *(only `compliance: baseline` + `**Security**: high`)*
+
+| Boundary crossing | STRIDE | Threat | Mitigation (task / `path`) | Residual (accepted by — decisions.md) |
+|---|---|---|---|---|
 
 ## Complexity Tracking *(only if the Constitution Check has violations)*
 

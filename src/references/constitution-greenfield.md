@@ -69,6 +69,13 @@ procedure's trait rules):
 **Level 2 — architecture** (tables below) → **Level 3 — technology** (brackets below), 3 options
 per bracket (language · frameworks · pros · cons), the ⭐ option first.
 
+**Delivery** — after Level 3, ask the four delivery questions of the full procedure's Step 6.5
+(pipeline, branches, deployment, end to end) instead of leaving "TBD" for every feature to ask.
+
+**MVP** (rigor mvp): do not steer to "small, no epics" by default — offer the light epic (the MVP
+is one epic; EACs = its success criteria) and name the first feature: the walking slice, the
+thinnest path that runs end to end.
+
 **Other** — no purpose fits: take the closest purpose, write 3 options of your own with pros and
 cons, mark them *(not from the reference tables)* in the constitution's Architecture section.
 

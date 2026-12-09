@@ -1,24 +1,40 @@
 # Commits
 
-Process level P1 (`rigor.md`): spec + plan + tasks in one commit `spec(phase-1-3)`, the implementation in one `feat: [feature] - [summary]`, on `main` when `blocked_branches: none`. Otherwise every phase ends in ONE commit, preceded by its `history.md` entry when history is on for the
-feature (`history-tracking.md`: default size L only). Project overrides: `specs/git-conventions.md`.
+Size S and M (`sizing.md`): spec + plan + tasks (and clarify, when it ran) in one commit `spec(phase-1-3)`, made by the tasks skill — specify, clarify and plan do not commit; history on → ONE entry labelled `Phase 1-3` precedes it, not one per phase. Bugfix rounds commit per phase at every size. Process level P1 (`rigor.md`): the implementation in one `feat: [feature] - [summary]`, on `main` when `blocked_branches: none`. Otherwise every phase ends in ONE commit, preceded by its `history.md` entry when history is on for the
+feature (`history-tracking.md`). Project overrides: `specs/git-conventions.md`.
 
 ## Per-skill messages
 
 | Skill | Scope | Message |
 |-------|-------|---------|
 | constitution | `specs/constitution.md` | `spec(phase-0): constitution for [PROJECT]` |
-| specify | `spec.md`, `decisions.md`, `history.md` | `spec(phase-1): [feature] spec` — size S: `spec(phase-1-3): [feature] spec, plan, tasks` |
-| clarify | `clarify.md`, `spec.md` | `spec(phase-1.5): [feature] clarifications` |
-| plan | plan artifacts | `spec(phase-2): [feature] plan` · bugfix: `spec(phase-2): [feature] bugfix plan (BUG-NNN, …)` |
-| tasks | `tasks.md` | `spec(phase-3): [feature] tasks` · bugfix: `spec(phase-3): [feature] bugfix tasks (BUG-NNN, …)` |
+| specify | `spec.md`, `decisions.md`, `history.md` | size L: `spec(phase-1): [feature] spec` — size S / M: no commit here (the tasks row) |
+| clarify | `clarify.md`, `spec.md` | `spec(phase-1.5): [feature] clarifications` — size S / M: no commit here |
+| plan | plan artifacts | `spec(phase-2): [feature] plan` — size S / M: no commit here · bugfix: `spec(phase-2): [feature] bugfix plan (BUG-NNN, …)` |
+| tasks | `tasks.md` (S / M: + spec, clarify, plan artifacts) | size L: `spec(phase-3): [feature] tasks` — size S / M: `spec(phase-1-3): [feature] spec, plan, tasks` · bugfix: `spec(phase-3): [feature] bugfix tasks (BUG-NNN, …)` |
 | review (pre) | review report | `spec(review): [feature] review findings` |
-| implement | code + `tasks.md` `[X]` + evidence + history | `feat: [feature] Phase N - [name]` · bugfix: `fix: [feature] BF-### - description` · quickfix: `fix: [feature] BF-### - description (plan+tasks+fix)` · regression: `fix: [feature] BF-REGRESSION-001 - fix regressions` |
+| implement | code + `tasks.md` `[X]` + evidence + history | `feat: [feature] Phase N - [name]` · tail: `chore: [feature] sync with <base>` / `chore: [feature] regenerate` · bugfix: `fix: [feature] BF-### - description` · quickfix: `fix: [feature] BF-### - description (plan+tasks+fix)` · regression: `fix: [feature] BF-REGRESSION-001 - fix regressions` |
 | test | `bugs.md` | `spec(phase-5): [feature] bug log` |
 | test (accept) | `acceptance.md`, evidence, `bugs.md` | `spec(phase-5): [feature] acceptance round N (RESULT a/b)` |
 | review (final) | `review-final.md`, evidence, `bugs.md` | `spec(review): [feature] final review (verdict: X)` |
 | summarize / close | close doc, change record, patched spec/plan, ADRs, AGENTS.md | `spec(phase-6): [feature] close (health: N%)` |
 | refresh | patched artifacts | `spec(refresh): [feature] reconcile artifacts` |
+| epic | the epic's stage file | `spec(epic): [epic] specify` · `… plan` · `… breakdown` · `… review (verdict: X)` · `… close` — rigor mvp: `spec(epic): [epic] specify, plan, breakdown` |
+| design | design docs, ADRs | `docs(design): [module] design doc` · map: `docs(design): system view and module map` · `docs(design): <module>[, …] design docs` · `docs(adr): NNNN–NNNN retroactive decisions` (greenfield: `initial decisions`) |
+
+## What a message contains
+
+The table fixes only the **subject's prefix** — `type(scope): [feature]` — so people and tools can
+find a feature's commits. Everything after it is written by the agent that did the work, from what
+it knows at that moment; nothing generates it, and the server never returns a message.
+
+- **Subject**: the prefix, then what this commit actually did in the feature's own words
+  ("Phase 2 - tenant filter on the overdue query", not "Phase 2 - implementation").
+- **Body** — required on every `feat:` / `fix:` commit and whenever a spec commit changes intent:
+  what changed and why; the decision taken and the alternative rejected, when there was one; what
+  was verified and how (the evidence files, `ci:<id>`); what is knowingly left for later. A reader
+  with only `git log` should understand the change without opening the spec.
+- Never a body that restates the subject, and never a generic one that would fit any commit.
 
 ## Rules
 
@@ -31,9 +47,13 @@ feature (`history-tracking.md`: default size L only). Project overrides: `specs/
 - **Agent trailer.** Every commit names its agent: `git commit --trailer "Spec-Kit-Agent: <agent>"`
   (`hermes`, `claude`, …). Hermes adds `--trailer "Co-Authored-By: Hermes Agent <noreply@nousresearch.com>"`
   (`coauthor:` in git-conventions overrides); Claude Code keeps its own line. Implemented-by reads both.
-- **One PR per feature**, opened after the close (an early merge = a 2nd PR).
+- **One PR per feature** (an early merge = a 2nd PR). When the review needs the PR — `review_run: pr`,
+  or a required approval that is the PR's (`Approved-by: <name> — pr:<id>`) — a DRAFT PR is opened at
+  the end of implement, after the tail, and marked ready after the close. Otherwise the PR opens after
+  the close. `ci_before_pr: required` (git-conventions) → the pipeline has passed on the branch before
+  the PR is opened or marked ready; `close_feature` checks the `ci:<run>`.
 - **Never `--no-verify`.** A hook that blocks a spec artifact is a hook to fix.
 - Never commit a red suite during implement; no commits inside a RED sub-phase.
 - No commit hashes in history entries (squash-merge kills them); the commit *message* is the link.
 - Not a git repo → skip silently.
-- Before every commit: `mcp_spec_kit_lint_artifacts` → 0 errors (no MCP: re-read ids and statuses).
+- `mcp_spec_kit_lint_artifacts` → 0 errors before a commit, as often as the Commits row of `rigor.md` says (no MCP: re-read ids and statuses).

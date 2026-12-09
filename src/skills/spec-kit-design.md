@@ -32,9 +32,12 @@ metadata:
 4. Testing (harnesses, goldens, probes), known debt (ticket / ADR per item), the ADRs that shaped it.
 5. Status header `current`, owner, last-patched. Commit `docs(design): [module] design doc` (`spec-kit/references/commits.md`).
 
-## Map — once per project (after the constitution, or on an existing one); re-run = refresh
-Brownfield: 1 recover (deployables, entry points, wiring, data owners, edges, existing docs) → 2 `system.md` **WAIT** → 3 module split table (paths, responsibility, owned data, seams, evidence; 5–12; a deployable ≠ a module; god libraries = debt) **WAIT** → 4 module docs via *Create*, ≤ 3 per commit, existing docs absorbed / linked / kept (**ASK** per file, never deleted) → 5 ADRs: index the existing, then ≤ 10 `Accepted (retroactive)` for undocumented de facto decisions through the ADR bar, **WAIT** each → 6 `[design_dir]/README.md` module map (`spec-kit/templates/design-index-template.md`) + AGENTS.md pointer.
-Greenfield: `system.md` status `target`, planned modules in the map (no docs until built), ADRs 0001 record decisions · 0002 architecture style · 0003 stack from the constitution choices.
+## Map — once per project (after the constitution, or on an existing one)
+Full procedure: `spec-kit/references/skills/spec-kit-design.md`. Source code present → brownfield, else greenfield.
+1. Read the settings and existing documents [Preconditions].
+2. Brownfield: recover → system view → module split → module docs → ADRs → index, with a **WAIT** at each presented result [Brownfield].
+3. Greenfield: target system view, planned module map, the initial ADRs [Greenfield].
+4. Commit each approved part [Commits]. A second run refreshes, never rewrites [Re-run].
 
 ## Refresh
 Diff the page against the code (`git log -- <module paths>` since *Last patched*): ≤ 5 discrepancies per session, "doc says … / code does … → patch?" **WAIT** each; append a change-log line; bump *Last patched*. Never bulk-apply.

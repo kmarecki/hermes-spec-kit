@@ -177,9 +177,13 @@ MCP_SERVER_DST="$SKILLS_DIR/spec-kit/mcp-server"
 if [ -f "$MCP_SERVER_DIR/server.py" ]; then
   mkdir -p "$MCP_SERVER_DST"
   cp "$MCP_SERVER_DIR/server.py" "$MCP_SERVER_DST/server.py"
+  # the tools' logic lives in the speckit package beside server.py — replaced whole, so a module
+  # removed from the source does not linger in the install
+  rm -rf "$MCP_SERVER_DST/speckit"; mkdir -p "$MCP_SERVER_DST/speckit"
+  cp "$MCP_SERVER_DIR"/speckit/*.py "$MCP_SERVER_DST/speckit/"
   cp "$MCP_SERVER_DIR/README.md" "$MCP_SERVER_DST/README.md" 2>/dev/null || true
   chmod +x "$MCP_SERVER_DST/server.py"
-  echo "  Installing MCP server: spec-kit-mcp-server/server.py"
+  echo "  Installing MCP server: spec-kit-mcp-server/server.py + speckit/"
 
   # Determine Python for MCP — prefer venv with mcp SDK, fallback to system
   MCP_PYTHON=""

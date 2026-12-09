@@ -4,9 +4,9 @@
 
 Routing only — never execute a phase here. "bugfix" → the Bugfix section, not specify.
 
-## Bootstrap and phase detection
-`specs/constitution.md` missing → route `spec-kit-constitution`, HALT (once per session; features
-never check it again). Constitution principles are injected into phase skills as guidance, not gates.
+## Bootstrap and phase detection — without the MCP server
+With the server the state is `get_next_actions`; this table is what it computes, for a session
+that has no server. Features never check the constitution again after the bootstrap.
 
 | Artifacts | Phase |
 |-----------|-------|
@@ -16,7 +16,11 @@ never check it again). Constitution principles are injected into phase skills as
 | all tasks done, ACs, no fresh PASS round | **accept due** |
 | no open bug, acceptance PASS (or no ACs), no fresh READY round | **final review due** · AWAITING-OWNER → the owner's answers |
 | review-final READY / READY-WITH-FOLLOWUPS, fresh | **must close** |
+| `acceptance_run: after-review` (merge-checklist) | the two rows above swap: all tasks done → **final review due**; review passing, no fresh PASS round → **accept due** (one round); both fresh → **must close** |
+| `review_max_rounds` reached, latest round NOT READY | **owner decision due** — ask: another fix round, defer, or accept the risk (`**Cap-decision**:`) |
 | close.md / implementation-summary.md | complete · + open bugs → reopened |
+
+Fresh = no code commit after the round — with `lanes`, as the `lanes` row of `rigor.md` defines it.
 
 Drift: a close doc with ⚠️ / ❌ artifact rows → "run `refresh [feature]`".
 
@@ -28,14 +32,15 @@ summarize tasks + fresh READY final review · refresh spec.
 ## Bugfix
 ```
 bugfix [feature]:
-  close doc exists → "use reopen [feature]"
-  each open bug: Plan Ref missing → spec-kit-plan first (user confirms)
-                 Requires Clarification = yes → spec-kit-clarify first
-  AUTO-CHAIN spec-kit-plan → spec-kit-tasks → spec-kit-implement (no user choice; review on request)
+  close doc exists and status closed → "use reopen [feature]" (close-blocked is not closed: carry on)
+  an open bug with Requires Clarification = yes → spec-kit-clarify first
+  AUTO-CHAIN spec-kit-plan → spec-kit-tasks → spec-kit-implement (no user choice; review on
+    request) — plan is the step that writes each bug's Plan Ref; a missing one is not a precondition
   implement done, spec has ACs → accept [feature] automatically
 quickfix [feature]: explicit opt-in only — plan section + task + fix in ONE commit; docs still exist
 test [feature]: logs and STOPS; new bugs mid-round wait for the next round
 accept [feature]: spec-kit-test accept mode → FAIL → bugfix (auto) → accept again … until PASS
+  (acceptance_run: after-review — a FAIL → bugfix → the delta review → accept again)
   or a stop condition (max rounds, no progress, spec / frozen-test change, run cannot execute) → ASK
 all bugs verified (oracle each) → suggest the final review, then close — never auto-close
 ```
@@ -50,11 +55,10 @@ dated section. A requirement that went from ✅ to ❌ → ASK before writing.
 |-------|-----------|------------|
 | Specify / Clarify | spec.md, clarify.md, decisions.md | no |
 | Plan / Tasks | plan artifacts / tasks.md | no |
-| Review | report · review-final.md, evidence/final-*, bugs.md entries, merge-checklist.md (first use), approved spec/plan patches | runs build/test/lint only |
+| Review | report · review-final.md, evidence/final-*, bugs.md entries, tasks.md: BF-### lines only (`premerge_findings: tasks`), merge-checklist.md (first use), approved spec/plan patches | runs build/test/lint only |
 | Implement (incl. bugfix) | source, tasks.md `[X]`, bugs.md → claimed, evidence/ | **yes** |
 | Test | bugs.md, acceptance.md, evidence/acceptance-* | no |
-| Summarize / Close | close.md, change-record.md, spec/plan/data-model patches (approved), ADRs + index, AGENTS.md patches, bugs.md gap bugs | no |
+| Summarize / Close | close.md, change-record.md, spec/plan/data-model patches (approved), ADRs + index, AGENTS.md patches, bugs.md gap bugs (then no close.md), `adr_dir: none` in git-conventions | no |
 | Refresh | spec/plan/data-model/contracts patches (per-item approval) | no |
 
-Unknown phase → ASK. Code outside Implement → refuse, name the phase. "[feature] is done" without
-a close doc → BLOCK "run close [feature]".
+"[feature] is done" without a close doc → BLOCK "run close [feature]".

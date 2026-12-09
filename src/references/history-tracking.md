@@ -12,8 +12,8 @@ The close copies its timeline into `change-record.md`, then `archive_feature` mo
 
 ## When it is kept
 
-`history:` in `specs/git-conventions.md` — `always` · `large` (default: size L only) · `never`;
-not set → from the rigor (`rigor.md`: lean never · standard large · strict always);
+`history:` in `specs/git-conventions.md` — `always` · `large` (size L only) · `never`;
+not set → process level P3 only (the `history.md` row of `rigor.md`, the one statement of this default);
 `**History**: on | off` in spec.md overrides it for one feature. The phase card says which
 applies. **On**: every phase appends an entry before its commit (`history_guard` enforces).
 **Off**: no entries; the close builds the change record's timeline from the branch's git log
@@ -65,7 +65,7 @@ If neither is available, write the entry by hand in the exact format, taking the
 
 | Skill | Phase label |
 |-------|-------------|
-| spec-kit-specify | `Phase 1` |
+| spec-kit-specify | `Phase 1` · size S / M: none — tasks writes the one entry `Phase 1-3` for the one commit (`commits.md`) |
 | spec-kit-clarify | `Phase 1.5` |
 | spec-kit-plan | `Phase 2` (bugfix round: `Phase 2 — bugfix round N`) |
 | spec-kit-tasks | `Phase 3` (bugfix round: `Phase 3 — bugfix round N`) |
@@ -80,7 +80,7 @@ The constitution is project-level and has no feature history.
 
 ## Guard: history before every commit
 
-Every commit touching `specs/[feature]/` or the feature's code is preceded by an entry.
+When history is on, every commit touching `specs/[feature]/` or the feature's code is preceded by an entry.
 `mcp_spec_kit_history_guard(feature, phase)` checks that an entry mentioning the phase label is
 newer than the last commit touching the feature; the Shared Commit Procedure in `preflight.md`
 calls it. Without MCP, read the last entry's header before `git commit`.
