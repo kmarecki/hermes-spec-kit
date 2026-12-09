@@ -45,6 +45,7 @@ The driver never reads prose and never decides the order. A new kind of work add
 | `ps` and `ps --watch` — the live monitor | Per-task model routing (the V1 unit is the role, per project or per run) |
 | Desktop notification (`notify-send`) | Messages through `hermes send` (Slack, WhatsApp) |
 | Claude login and usage limits: preflight, wait for the reset, resume (Hazard 3) | |
+| Clean runner environment — an allow-list, on by default (§7, item 4) | The runtimes' own sandboxes for agent shell commands (§7, item 4) |
 | The usage log: model, tokens and run time for **every phase** of the workflow (§3, Step 2) — no cost figures | |
 | Named resource locks: `speckit lock <name> -- <cmd>` | |
 | The extended `final_review` values, checked by the close gate (§2.4) | |
@@ -294,7 +295,17 @@ Each worktree allocates ids from its own checkout (`next_id` scans the local ADR
    - **Installed by spec-kit**: the constitution skill offers it when the project declares protected paths; `speckit hooks install` does the same later.
    - **Preflight**: the driver refuses to launch a runtime whose adapter is missing from a repository that declares guards.
    - **Hermes caveat**: Hermes loads project plugins only with `HERMES_ENABLE_PROJECT_PLUGINS=1` (off by default — a project plugin is code from the repository), and only from `./.hermes/plugins` of the **launch directory**. The driver sets the variable for every headless run and launches in the worktree. An interactive Hermes session needs it set by the user (a shell alias or `direnv`); until then the git hook is the only guard there — which means **no read protection at all**. In a repository with read-protected paths, the installer says so and prints the line to add to the shell. *Verified headless on Hermes 0.20.5 (Appendix C, spike 2); the interactive session not yet run.*
-3. **Permission Escalation = Yield, Never Hang**:
+3. **The remote belongs to the driver** (push, pull requests, CI):
+   - In a headless run the driver performs every remote operation itself, as ordinary subprocesses outside any agent hook: `git push`, opening the draft pull request and marking it ready, queueing and reading CI — with the project's own commands (`ci_queue`, `ci_status`, `pr_checks`, the `gh` / `az` lines in `specs/merge-checklist.md`). The timing is the one `references/commits.md` already sets: the draft PR at the end of implement when the review reads the PR, otherwise after the close; `ci_before_pr` and `always_push` as written.
+   - In every turn the driver marks (`SPECKIT_TURN`), the guard refuses `git push`, `gh pr …`, `az repos pr …` and pipeline CLIs — implementers and fixers commit locally, the driver pushes. Interactive sessions carry no marker and keep today's behaviour.
+   - The driver uses the user's own credentials (SSH agent or git credential helper, the `gh` / `az` logins). At `speckit run` it checks them (`git ls-remote` on the remote, `gh auth status` or `az account show`) and refuses to start a run that would fail at the push.
+   - Nothing may wait for a password: git runs with `GIT_TERMINAL_PROMPT=0` and SSH in batch mode, so a credential that needs a prompt fails at once and the run goes to `WAITING_HUMAN`.
+4. **What the model can still do — and how far V1 limits it**:
+   - The driver owns the outward actions (item 3), the worktrees, the recorded human words and the gate. The model still runs shell commands of its own choosing in implement turns — builds, tests, local commits, the demo app, probes, package installs. The guard (item 2) is a second layer: it matches paths and commands by text, so a glob, a script or a token read from a file passes it.
+   - **Clean runner environment — V1, on by default**: the driver starts every runner with an allow-listed environment (`PATH`, `HOME`, `LANG`, `TERM`, `SSH_AUTH_SOCK` only when an implement turn needs it, the runtime's own variables, and what the project lists in `specs/git-conventions.md` as `runner_env:`). Cloud and service tokens (`AWS_*`, `AZURE_*`, `ARM_*`, `GITHUB_TOKEN`, `GH_TOKEN`, `ANTHROPIC_API_KEY`, …) are never passed. The owner turns it off per project with `runner_env: inherit`. It does **not** cover logins stored in files (`~/.azure`, `~/.config/gh`, `~/.aws`, `~/.kube`): a CLI the guard does not refuse can still use them.
+   - **The runtimes' own sandboxes — V2**: Claude Code's shell sandbox (filesystem and network limits) and Hermes's Docker terminal backend confine agent shell commands to the worktree and the allowed hosts. To be spiked before V2.
+   - **A separate OS user or container per run — V3**: the only option that holds against a misbehaving model (no access to the user's home, logins or other repositories); it costs set-up per repository (toolchains, the local stack, shared ports).
+5. **Permission Escalation = Yield, Never Hang**:
    - If an agent encounters a denied tool or requires an out-of-policy action (e.g., adding a dependency or running an admin command), it yields into `WAITING_HUMAN` rather than hanging on an invisible permission dialog.
 
 ---
@@ -319,6 +330,7 @@ V1 is considered complete when all nine behaviors are demonstrated end-to-end:
 ### V2 — Hardened Unattended & Async Operations
 Evolves the local V1 workstation CLI into an unattended, remote-friendly workflow runner:
 - **Moved from V1 (2026-12-09)**: the global config file shared by both runtimes, global build slots and the LLM session cap, cost figures and cost caps, fallback runners, per-task model routing.
+- **Sandboxed agent shell commands (2026-12-10)**: Claude Code's shell sandbox and Hermes's Docker terminal backend for headless turns (§7, item 4) — spiked first.
 - **Two-Way Async Notifications (Hermes Gateway)**: Push structured `WAITING_HUMAN` prompts to Slack, WhatsApp, or Telegram via Hermes and accept direct replies (e.g., `"464: 1A, 2 defer"`) that persist rulings to SSOT and automatically resume the run away from the desk.
 - **Draft PR Review & Approval Bridge**: Open a Draft PR before final review, post `AWAITING-OWNER` questions and review findings as PR comments, and ingest human PR comments and approvals (`**Approved-by**: <name> — pr:<id>`) directly into `spec-kit` gates.
 - **Managed Local-Stack Lifecycle**: Extend named resource locks (such as `aspire-stack`) with optional `start`, `healthcheck`, and `teardown` commands so the driver boots the shared stack on demand for queued probes or Playwright runs and shuts it down once the queue drains.
@@ -329,6 +341,7 @@ Evolves the local V1 workstation CLI into an unattended, remote-friendly workflo
 Scales from 3–4 manually launched features on one workstation to autonomous multi-feature epic delivery:
 - **Epic DAG Orchestrator**: Reads `specs/epics/NNN/features.md` dependency graphs and dispatches independent epic rows in parallel automatically, holding dependent rows until upstream PRs merge and triggering automatic base-branch sync plus conflict escalation when shared files collide.
 - **Ephemeral / Isolated Stack Environments**: Replaces single-machine shared-port locks with isolated per-worktree containerized stacks or cloud PR preview environments, enabling true parallel E2E walks and seam probes with zero queueing.
+- **Isolated runs**: a separate OS user or container per run, so a model cannot reach the user's home, logins or other repositories (§7, item 4).
 - **Pooled Credential & Multi-Account Scheduling**: Rotates cleanly across multiple provider accounts or enterprise endpoints when operating larger parallel agent fleets.
 - **Optional Visual Control Plane (TUI / Local Web UI)**: Unified live log viewer, visual diff inspection, and one-click `reply`, `approve`, and `attach` controls across all active runs.
 - **Build-vs.-Adopt, again for the fleet only**: the V1 driver is built here (decided 2026-12-09, Appendix B). Before building V3's fleet UI and DAG scheduler, evaluate running the driver inside an existing multi-agent environment, so `spec-kit` stays focused on methodology, gates and compliance.
