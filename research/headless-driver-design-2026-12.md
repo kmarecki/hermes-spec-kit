@@ -19,6 +19,25 @@
 - No desktop GUI or web dashboard (terminal `ps --watch` + live logs + notifications suffice for 3–4 concurrent runs).
 - No automatic cross-feature dependency DAG scheduling (deferred to V3).
 
+### V1 Scope — Decided 2026-12-09 (overrides the sections below where they differ)
+**Build, not adopt.** The driver is built in this repository as a thin loop over `speckit/` (about 800–1,000 lines of Python). Stably Orca and VirtusLab Orca were compared (Appendix B); neither has the gates, the evidence or the recorded approvals, and both add a second unstable upstream on top of the Claude Code and Hermes CLIs.
+
+**The rule that keeps it thin: the server decides, the driver executes.** The driver asks `speckit/` for the next action, runs it (a mechanical step, or one headless model turn), checks that the files changed, and repeats. It holds no stage order of its own, so a new kind of work — refactoring, test cleanup, infrastructure — is a new route in the skills and the server, with no driver change.
+
+| In V1 | Moved to V2 |
+|---|---|
+| The run loop over `get_next_actions`, with the no-progress check | The global config file (`~/.config/speckit/config.yaml`) |
+| Two runner adapters: `claude`, `hermes` (start, resume, attach) | Global build slots (`max_heavy_builds`) and the LLM session cap |
+| Role → runner/model from the project file, with built-in defaults | Cost caps |
+| `run` (`--worktree`, `--bg`, `--resume`, `--plan interactive`), `reply`, `attach`, `stop`, `clean`, `logs` | Fallback runners and automatic failover |
+| `ps` and `ps --watch` — the live monitor | Per-task model routing (the V1 unit is the role, per project or per run) |
+| Desktop notification (`notify-send`) | |
+| Named resource locks: `speckit lock <name> -- <cmd>` | |
+| `review_separation`, checked by the close gate | |
+| The hook installer: `speckit hooks install` — one guard script, the Claude Code and Hermes adapters, the git hook, per repository | |
+
+Without the global file, V1 keeps its few machine settings (runner paths, the notification command) as built-in defaults that environment variables override. Per-stage timeouts stay in V1 as a fixed default, so a hung turn ends as `WAITING_HUMAN`.
+
 ---
 
 ## 2. Unified Configuration Architecture (Shared Between Claude & Hermes)
@@ -240,6 +259,7 @@ V1 is considered complete when all eight behaviors are demonstrated end-to-end:
 
 ### V2 — Hardened Unattended & Async Operations
 Evolves the local V1 workstation CLI into an unattended, remote-friendly workflow runner:
+- **Moved from V1 (2026-12-09)**: the global config file shared by both runtimes, global build slots and the LLM session cap, cost caps, fallback runners, per-task model routing.
 - **Two-Way Async Notifications (Hermes Gateway)**: Push structured `WAITING_HUMAN` prompts to Slack, WhatsApp, or Telegram via Hermes and accept direct replies (e.g., `"464: 1A, 2 defer"`) that persist rulings to SSOT and automatically resume the run away from the desk.
 - **Draft PR Review & Approval Bridge**: Open a Draft PR before final review, post `AWAITING-OWNER` questions and review findings as PR comments, and ingest human PR comments and approvals (`**Approved-by**: <name> — pr:<id>`) directly into `spec-kit` gates.
 - **Managed Local-Stack Lifecycle**: Extend named resource locks (such as `aspire-stack`) with optional `start`, `healthcheck`, and `teardown` commands so the driver boots the shared stack on demand for queued probes or Playwright runs and shuts it down once the queue drains.
@@ -252,7 +272,7 @@ Scales from 3–4 manually launched features on one workstation to autonomous mu
 - **Ephemeral / Isolated Stack Environments**: Replaces single-machine shared-port locks with isolated per-worktree containerized stacks or cloud PR preview environments, enabling true parallel E2E walks and seam probes with zero queueing.
 - **Pooled Credential & Multi-Account Scheduling**: Rotates cleanly across multiple provider accounts or enterprise endpoints when operating larger parallel agent fleets.
 - **Optional Visual Control Plane (TUI / Local Web UI)**: Unified live log viewer, visual diff inspection, and one-click `reply`, `approve`, and `attach` controls across all active runs.
-- **Build-vs.-Adopt Decision Gate**: Before building V3's fleet UI and DAG scheduler from scratch, evaluate running the V1/V2 `spec-kit` driver inside an existing multi-agent ADE (such as `stablyai/orca` or `VirtusLab/orca`) so `spec-kit` remains focused on methodology, gates, and compliance rather than reinventing desktop fleet infrastructure.
+- **Build-vs.-Adopt, again for the fleet only**: the V1 driver is built here (decided 2026-12-09, Appendix B). Before building V3's fleet UI and DAG scheduler, evaluate running the driver inside an existing multi-agent environment, so `spec-kit` stays focused on methodology, gates and compliance.
 
 ---
 
@@ -447,3 +467,27 @@ Inside that session every existing skill works as today (`spec-kit status 463-ta
 | Review and fixes | `(no user)` | 0 — unless a blocker survives the round cap |
 | Close approval | `[bash]` | 2–5 min |
 | Merge, clean | tracker + `[bash]` | 1 min |
+
+---
+
+## Appendix B — Comparison With Existing Orchestrators (2026-12-09)
+
+From the projects' READMEs; neither was installed or run.
+
+| V1 component | Stably Orca (desktop app) | VirtusLab Orca (CLI, scripted flows) |
+|---|---|---|
+| Parallel runs in git worktrees | Yes | A feature branch per run |
+| Run list, logs, attach to a live session | Yes | Partly (CLI output) |
+| Notifications and replies away from the desk | Yes — mobile app; Slack, Linear and GitHub bots | No |
+| Hermes as a runner | "Any CLI agent" — not tested | Not listed (Claude, Codex, OpenCode, Pi, Gemini) |
+| Deterministic plan → implement → review → fix → PR | A coordinator agent runs workers | Yes — its purpose |
+| Model per role | Per agent | Yes, in a settings file |
+| Resume from the last commit | Not stated | Yes — each stage commits and is skipped on resume |
+
+**What neither has**: a fail-closed close gate; the evidence trail (change record, RED-run proof, frozen acceptance tests, the owner's words with name and time); rigor profiles by size; review separation checked by a gate; living documents kept by each close; named locks for a shared local stack (not seen in either README).
+
+**Why not adopt**: VirtusLab Orca's flows are Scala scripts, it does not list Hermes, and it auto-approves every agent tool call — against the regulated profile. Stably Orca is a fast-moving desktop product; the stage logic would live in a coordinator agent's prompt. Both are before version 1.0. The unstable upstream that cannot be avoided — the headless flags and output of the Claude Code and Hermes CLIs — is the same on every path; an own driver keeps it in two small adapter files.
+
+**Taken from them as ideas**: stages that commit and are skipped on resume (VirtusLab); attach to a live session and reply from a notification (Stably).
+
+Sources: <https://github.com/stablyai/orca> · <https://github.com/VirtusLab/orca>
