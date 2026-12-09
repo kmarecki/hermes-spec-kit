@@ -8,7 +8,7 @@
 
 ### Goals (V1)
 1. **Eliminate the "human as message bus" bottleneck**: Automatically drive the deterministic back half of `spec-kit` (`pre-review → implement → sync/checks → cross-model final review → fix batch → CI → close draft`) while keeping collaborative discovery (`specify`, `clarify`, `[DEMO]`) interactive.
-2. **True multi-model orchestration**: Assign different runners (`claude`, `hermes`) and models per role, per project, per feature, and down to individual tasks — enforcing fresh-context and cross-model review separation by construction rather than by convention.
+2. **True multi-model orchestration**: Assign different runners (`claude`, `hermes`) and models per role, per project and per feature (per individual task in V2) — enforcing fresh-context and cross-model review separation by construction rather than by convention.
 3. **Safe single-machine parallelism (3–4 concurrent runs)**: Isolate concurrent features in the same repository via Git worktrees while preventing port collisions, CPU/RAM exhaustion, and quota drain through OS-level locks and shared global limits.
 4. **One global configuration shared by Claude and Hermes**: All machine-level limits, concurrency caps, resource locks, adapters, and fallback defaults live in a single user-level `spec-kit` config shared across both runtimes.
 5. **Preserve all `spec-kit` guarantees**: Keep existing artifacts, `mvp | standard | regulated` profiles, fail-closed ISO/IEC 27001 gates (including `change-record.md` with its `## Facts` block and optional `compliance: baseline | none`), and repository safety hooks intact.
@@ -29,11 +29,11 @@
 | The run loop over `get_next_actions`, with the no-progress check | The global config file (`~/.config/speckit/config.yaml`) |
 | Two runner adapters: `claude`, `hermes` (start, resume, attach) | Global build slots (`max_heavy_builds`) and the LLM session cap |
 | Role → runner/model from the project file, with built-in defaults | Cost caps |
-| `run` (`--worktree`, `--bg`, `--resume`, `--plan interactive`), `reply`, `attach`, `stop`, `clean`, `logs` | Fallback runners and automatic failover |
+| `new` (branch + worktree + the specify session), `run` (`--bg`, `--resume`, `--plan interactive`), `reply`, `attach`, `stop`, `clean`, `logs` | Fallback runners and automatic failover |
 | `ps` and `ps --watch` — the live monitor | Per-task model routing (the V1 unit is the role, per project or per run) |
 | Desktop notification (`notify-send`) | |
 | Named resource locks: `speckit lock <name> -- <cmd>` | |
-| `review_separation`, checked by the close gate | |
+| The extended `final_review` values, checked by the close gate (§2.4) | |
 | The hook installer: `speckit hooks install` — one guard script, the Claude Code and Hermes adapters, the git hook, per repository | |
 
 Without the global file, V1 keeps its few machine settings (runner paths, the notification command) as built-in defaults that environment variables override. Per-stage timeouts stay in V1 as a fixed default, so a hung turn ends as `WAITING_HUMAN`.
@@ -47,7 +47,7 @@ All `spec-kit` components — the headless driver, the MCP server, Claude Code s
 ### 2.1 Four-Tier Precedence Model
 Settings resolve from most specific to most general:
 
-1. **Per-task / CLI run override** *(highest priority)* — individual task annotation in `tasks.md` (routing a specific complex, architectural, or security-sensitive task to a chosen runner/model) or explicit CLI flags on `speckit run`.
+1. **CLI run override** *(highest priority)* — explicit flags on `speckit run`. *(V2 adds a per-task annotation in `tasks.md`; in V1 the smallest unit is the role.)*
 2. **Per-feature override** — optional routing or budget overrides declared in the feature's `spec.md` / `tasks.md` header.
 3. **Per-project defaults** — declared in the repository's `specs/git-conventions.md` and `specs/merge-checklist.md` (project rigor, lanes, checks, resource locks, and **project-default model split**).
 4. **Global `spec-kit` config** *(lowest priority, machine-wide)* — stored once in a standard user config location (`~/.config/speckit/config.yaml`), governing machine resources, shared concurrency caps, registered CLI backends, notification channels, and fallback role defaults.
@@ -58,23 +58,25 @@ Settings resolve from most specific to most general:
 |---|---|
 | **Global (machine-wide, shared by Claude & Hermes)** | Global build/Docker concurrency limits (**Hazard 2**), global concurrent LLM session cap, named machine resource pools (e.g., `aspire-stack`, `docker-sql`), registered runner definitions (`claude`, `hermes` paths, hook policies, read-only tool profiles), notification backends (`notify-send`, `hermes send`), global fallback role-to-model routing, default timeouts and cost ceilings. |
 | **Project (repository-level)** | Rigor profile (`mvp \| standard \| regulated`), compliance setting (`baseline \| none`), git/CI/delivery topology, path-scoped lanes and project `checks:`, resource lock requirements per lane/step (e.g., `[SEAM]` probes or E2E require `aspire-stack`), **project-default role-to-model split** (**Hazard 3**), and project cost/turn budgets. |
-| **Feature & Individual Task** | Optional model/runner override for the whole feature or for a **single task** (e.g., routine UI wiring on a fast model, complex concurrency or authorization task on a flagship reasoning model). |
+| **Feature** *(a single task: V2)* | Optional model/runner override for the whole feature or, in V2, for a **single task** (e.g., routine UI wiring on a fast model, complex concurrency or authorization task on a flagship reasoning model). |
 
 ### 2.3 Fail-Closed Governance Rule
-Under `rigor: regulated`, no project, feature, or task override may silently violate the project's review separation (§2.4) or disable repository safety hooks. Any attempted weakening fails closed before launching a worker.
+Under `rigor: regulated`, no project, feature, or task override may silently violate the project's `final_review` setting (§2.4) or disable repository safety hooks. Any attempted weakening fails closed before launching a worker.
 
-### 2.4 Review Separation — a Project Setting
-How different the final reviewer must be from the implementer is a project key, `review_separation`, in `specs/git-conventions.md` (its home is `references/rigor.md`, next to `final_review`):
+### 2.4 Who May Review — One Key, `final_review`
+`final_review` in `specs/merge-checklist.md` already answers "who runs the final review" (`references/rigor.md` is its home). It stays the only key; it gains two values between `fresh` and `other-agent`:
 
 | Value | The reviewer must differ from every implementer in | Example that passes |
 |---|---|---|
-| `session` | context only — a fresh session of the same model | Opus implements, a fresh Opus session reviews |
-| `model` | model id — the same family is allowed | Opus implements, Sonnet reviews |
-| `family` | model family / provider | Claude implements, GPT reviews |
-| `agent` | runner | Claude Code implements, Hermes reviews |
+| `self-check` | nothing — the implementing agent's checklist round | *(existing)* |
+| `fresh` | context — the other agent or a fresh session, never the implementing context | Opus implements, a fresh Opus session reviews *(existing)* |
+| `other-model` | model id — the same family is allowed | Opus implements, Sonnet reviews *(new)* |
+| `other-family` | model family / provider | Claude implements, GPT reviews *(new)* |
+| `other-agent` | runner | Claude Code implements, Hermes reviews *(existing)* |
 
-- **Defaults**: `mvp` and `standard` → `session`; `regulated` → `model`. The owner may set any value; under `regulated` a value below `model` needs a recorded ruling, like any other lowered regulated key.
+- **Defaults do not change**: by process level P1 `self-check` · P2 `fresh` · P3 `other-agent`; `regulated` → `other-agent`. A project that sets `other-agent` today (oesgpoint) behaves as before. Under `regulated` the owner may write `other-model` or `other-family`; `self-check` and `fresh` stay a lint error there, as today.
 - **Where the implementer is recorded**: in the feature's artifacts, not in commit trailers — features merge by squash, and a squash drops the trailers of the commits it folds. The existing `**Implemented-by**:` line in the `tasks.md` header (and the `history.md` implement entries) gains the model: `claude/opus-5.5, hermes/gpt-5`. The driver writes it after every implement or fix turn; a manual run writes it as today. The reviewer is already named in the round header (`review:<agent> · model: <model>`).
+- **Old entries still read**: a bare agent name (`claude`) has no model. It satisfies `other-agent` by the agent alone; for `other-model` and `other-family` an entry without a model counts as *not shown to differ*, and the gate asks for the model to be recorded.
 - **Where it is enforced**: in the close gate (`_gate_problems`), which compares the two records by the configured value. The driver checks the same rule before launching a reviewer, so a mismatch stops early — but the gate is the authority, and a manual run meets the same check.
 
 ---
@@ -83,21 +85,28 @@ How different the final reviewer must be from the implementer is a project key, 
 
 Assume 4 parallel streams on one workstation: two features in the same repository (e.g., `oesgpoint` `463` and `464`), a `hermes-spec-kit` feature, and a separate MVP repository.
 
-### Step 1 — Launch Each Feature in Isolation (`speckit run`)
-After interactive `specify` (and `clarify` if needed):
+### Step 1 — Create the Workspace, Specify in It, Launch (`speckit new`, `speckit run`)
+The worktree comes **first**. Specify needs a feature branch, and for size S and M the spec is not committed until the tasks are written — so a spec written in the main checkout is neither in a commit a new worktree could start from, nor on a branch a worktree may check out (git refuses a branch that is checked out elsewhere).
 
 ```text
-# Same repo (oesgpoint) — each gets its own Git worktree, zero branch collisions
-speckit run 463-task-overview --worktree --bg
-speckit run 464-board-view    --worktree --bg
+# Same repo (oesgpoint) — branch + worktree first, then the specify chat opens inside it
+speckit new 463-task-overview        # creates feat/463-task-overview from branch_source, in its own worktree
+speckit new 464-board-view           # a second worktree; the main checkout stays on dev
 
-# Separate repos — run directly in their own folders
-speckit run 003-stripe-mvp    --repo ~/projects/side-mvp --bg
-speckit run 012-runner-v1     --repo ~/projects/hermes-spec-kit --bg
+# After specify (and clarify): launch from anywhere
+speckit run 463-task-overview --bg
+speckit run 464-board-view    --bg
+
+# Separate repos — the same two commands, with --repo
+speckit new 003-stripe-mvp --repo ~/projects/side-mvp
+speckit run 003-stripe-mvp --repo ~/projects/side-mvp --bg
 ```
 
+- `speckit new` opens the interactive session (`claude` or `hermes chat`) in the worktree; the user specifies there and leaves. `--no-worktree` works in the main checkout, for one feature at a time.
+- `speckit run` on a feature that was specified in the main checkout does not move files between checkouts: it runs there, or stops and says to commit first when `--worktree` is asked for.
+
 - Each invocation spawns an independent detached worker process (so a crash in one never kills the other three) and writes atomic state updates to `~/.local/state/speckit/runs/<id>.json`.
-- Optional CLI flags support per-run model overrides, custom spend limits, foreground execution, and `--resume`.
+- Optional CLI flags support per-run model overrides, foreground execution, and `--resume`.
 
 ### Step 2 — Watch All Runs in One Terminal (`speckit ps --watch`)
 
@@ -136,12 +145,12 @@ The driver executes **all mechanical steps directly** (zero LLM tokens), invokin
 |---|---|---|---|
 | **0. Workspace Setup** | Driver (deterministic) | — | Creates/verifies Git worktree and runs any project post-worktree setup hook. |
 | **1. Plan & Tasks** *(if absent)* | Configured Planner runner | New session | Produces `plan.md` / `tasks.md` (respecting S/M chaining). Headless by default at every rigor: reversible choices become assumptions, and the run pauses only on a hard-to-reverse decision. Interactive when asked (§4.3). |
-| **2. Pre-Implement Review** *(when triggered)* | Configured Pre-Reviewer runner (**read-only**, §7.1) | **Fresh session** (never reused) | Runs Devil's Advocate & codebase fit; pauses only if blocking scope/security rulings are needed. |
-| **3. Implementation Slices** | Configured Implementer runner *(or per-task override)* | **Persistent feature session** (reused across phases; per-task overrides use a scoped session) | Executes `[SEAM]` probes first (acquiring named resource lock if needed), then slices/tasks. Pauses at `[DEMO]` when `demo_walk: human` (or runs E2E automatically when `demo_walk: e2e`). Commits per phase per rigor rules. |
-| **4. Mechanical Tail** | Driver (deterministic, **0 tokens**) | — | Executes `sync_before_review` (merge/rebase base branch), `regen` (derived contracts/clients), path-scoped local lane checks, project `checks:`, and `diff_scan`. Acquires a global build slot. |
-| **5. Final Review & Convergence Loop** | Configured Final Reviewer + optional Devil's Advocate (**read-only**) | **Fresh session every round** (enforced different runner/model where configured) | Runs Round 1 review. Non-blocking findings default to `defer`. If blocking (`CRITICAL`/`HIGH`), invokes **one batched Fix turn** on the Implementer runner, re-runs mechanical tail, then runs Round 2 delta review. Hard-capped at `review_max_rounds`; escalates to `WAITING_HUMAN` if a blocker survives the cap. |
-| **6. Acceptance & CI Oracle** | Driver (deterministic, **0 tokens**) | — | Pushes branch, triggers/polls configured CI pipeline (`ci_status` / `pr_checks`) or runs E2E under resource lock, records `ci:<id>` and acceptance matrix. |
-| **7. Close Preparation** | Driver + Close runner | Scoped session | Verifies the close gate passes, drafts `close.md` and `change-record.md` (with `## Facts` and `ci:<id>`), and pauses once on `WAITING_HUMAN` for the single close approval list (ADRs, doc patches, PR creation). |
+| **2. Pre-Implement Review** *(when triggered)* | Configured Pre-Reviewer runner (**review turn** — §7, item 1) | **Fresh session** (never reused) | Runs Devil's Advocate & codebase fit; pauses only if blocking scope/security rulings are needed. |
+| **3. Implementation Slices** | Configured Implementer runner | **Persistent feature session** (reused across phases) | Executes `[SEAM]` probes first (acquiring named resource lock if needed), then slices/tasks. Pauses at `[DEMO]` when `demo_walk: human` (or runs E2E automatically when `demo_walk: e2e`). Commits per phase per rigor rules. |
+| **4. Mechanical Tail** | Driver (deterministic, **0 tokens**) | — | Executes `sync_before_review` by **merge** (a project that sets `rebase` is refused at start — Hazard 5), `regen` (derived contracts/clients), path-scoped local lane checks, project `checks:`, and `diff_scan`. |
+| **5. Final Review & Convergence Loop** | Configured Final Reviewer + optional Devil's Advocate (**review turn** — §7, item 1) | **Fresh session every round** (a reviewer that satisfies `final_review`, §2.4) | Runs Round 1 review. Non-blocking findings default to `defer`. If blocking (`CRITICAL`/`HIGH`), invokes **one batched Fix turn** on the Implementer runner, re-runs mechanical tail, then runs Round 2 delta review. Hard-capped at `review_max_rounds`; escalates to `WAITING_HUMAN` if a blocker survives the cap. |
+| **6. Acceptance & CI Oracle** | Driver (deterministic, **0 tokens**) | — | Follows the project's keys, in their order: `always_push: false` → pauses as `WAITING_HUMAN` before any push; `review_run: pr` → opens the **draft** pull request first and reads its checks; `review_run: ci` → pushes and queues `ci_jobs`; `review_run: local` → runs the checks locally. Runs E2E under its resource lock, records `ci:<id>` and the acceptance matrix. |
+| **7. Close Preparation** | Driver + Close runner | Scoped session | Verifies the close gate passes and pauses once on `WAITING_HUMAN` for the single close approval list (ADRs, doc patches, the pull request). After the approval: the ADRs and doc patches are applied, then `close.md` and `change-record.md` (with `## Facts` and `ci:<id>`) are finalised — one `spec(phase-6)` commit, documents only, so it does not stale the recorded CI run. The pull request is opened, or the draft marked ready. |
 
 ### 4.2 Run State Machine
 Every run moves through explicit persisted states:
@@ -170,7 +179,7 @@ Because headless sessions run with no interactive stdin, human interaction follo
 3. **No-Progress Safety Net**: Exit code `0` alone is never trusted. After every agent exit, the driver compares before/after repository and `spec-kit` state. If an agent exited cleanly without advancing tasks, commits, review rounds, or leaving a question in the artifacts, the driver halts into `WAITING_HUMAN` and surfaces the agent's final output rather than blindly looping or advancing.
 4. **SSOT-First Persistence**: `speckit reply` writes the user's **exact quoted words** directly into `decisions.md`, `review-final.md`, or `acceptance.md` *before* resuming the agent. This guarantees:
    - **Audit integrity**: human rulings and approvals are captured verbatim by the driver, never paraphrased by an LLM.
-   - **Who and when**: every recorded reply carries the person (the git user for `speckit reply`) and the time. A shorthand reply (`1A, 2 defer`) is stored as the raw words plus the full text of each chosen option. Under `regulated` both are required — a bare option letter is a placeholder approval and the close gate rejects it; under `mvp` and `standard` the raw reply is enough.
+   - **Who and when**: every recorded reply carries the person (the git user for `speckit reply`) and the time. A shorthand reply (`1A, 2 defer`) is stored as the raw words plus the full text of each chosen option. Under `regulated` both are required — a bare option letter is a placeholder approval and the close gate rejects it; under `mvp` and `standard` the raw reply is enough. Before a shorthand reply is written under `regulated`, `speckit reply` shows the expanded ruling and asks once (`[Y/n]`), so a mistyped letter is not recorded as an approval.
    - **Session-loss resilience**: if a CLI session expired, hit context limits, or switched models, a fresh session reads the persisted ruling seamlessly from disk.
 
 ---
@@ -199,13 +208,14 @@ The driver sees only the steps it runs itself (the mechanical tail, CI, E2E unde
 
 ### Hazard 3: Provider Rate Limits, Spend Control & Granular Model Splitting
 Multiple concurrent sessions hitting one provider trigger 429s and risk silent quota drain.
-- **Per-project default + per-feature and per-task individual overrides**:
-  - Every project declares its default role-to-model split (e.g., `oesgpoint` defaults `implement` to Claude Opus and `final_review` to Hermes/GPT-5; an MVP repo defaults `implement` to Claude Sonnet and `final_review` to a fast fresh model).
-  - Any **individual task** in `tasks.md` (or run CLI flag) can override its runner, model, and reasoning effort — routing hard architectural or security tasks to flagship reasoning models while keeping routine tasks fast and inexpensive.
+- **Per-project default, per-run override**:
+  - Every project declares its default role-to-model split (e.g., `oesgpoint` defaults `implement` to Claude Opus and `final_review` to Hermes/GPT-5; an MVP repo defaults `implement` to Claude Sonnet and `final_review` to a fast fresh model). A run may override it with CLI flags.
+  - *V2*: an individual task in `tasks.md` overrides its runner and model. How a mid-phase override runs (the phase split into turns around the task, or overrides only at phase boundaries) is decided there.
+
 - **Resilience & Spend Guardrails**:
   - Cross-provider role splitting spreads load across provider quotas naturally.
   - Transient provider failures (429 / 529 / network drops) trigger exponential backoff and optional fallback runner/model.
-  - A project file may name concrete runners and models. When the named runner is not installed on this machine, the run uses the global default for that role and says so at start — unless that would break `review_separation`, which stops the run.
+  - A project file may name concrete runners and models. When the named runner is not installed on this machine, the run uses the global default for that role and says so at start — unless that would break `final_review`, which stops the run.
   - Per-stage wall-clock timeouts, turn caps, and per-run cost caps pause cleanly into `WAITING_HUMAN` rather than silently exhausting quota.
 
 ### Hazard 4: Crashed Workers, Orphans & Worktree Hygiene
@@ -226,16 +236,19 @@ Each worktree allocates ids from its own checkout (`next_id` scans the local ADR
 ## 7. Security, Permissions & Safety in Headless Mode
 
 1. **Role-Based Least Privilege**:
-   - **Reviewer & Devil's Advocate runners** are **read-only by verification**: after every review turn the driver checks the working tree, and a change outside `review-final.md` and the feature's `evidence/` rejects the round and restores the tree. One check for both runtimes, in place of a tool allowlist per runtime (a shell cannot be made read-only by a list).
+   - **Reviewer & Devil's Advocate runners — a review turn has three limits**:
+     - *Allowed writes, per stage*: pre-implement review → `review.md` and the accepted fixes to `spec.md` / `plan.md` / `tasks.md` / `decisions.md`; final review → `review-final.md` and `evidence/final-*`. Nothing else in the feature folder, and no source file.
+     - *The guard denies mutating commands during a review turn*: `git push`, `git commit` outside the allowed files, cloud and pipeline CLIs (`az`, `gh pr merge`, …), database writes, and any write outside the worktree. The driver marks the turn as a review (an environment variable the guard reads). A deny list cannot catch every command — it is a second layer, not a sandbox.
+     - *The tree check is the backstop*: after the turn, a change outside the allowed files rejects the round and restores the tree. It sees file edits only, which is why the guard comes first.
    - **Implementer & Fixer runners** run with scoped edit/build/test permissions and explicit **hard-deny boundaries** (no writes to protected environments like `prod`, no force-push, no destructive git resets).
 2. **Hook Parity Across Claude and Hermes — Installed Per Repository**:
    - The driver never invokes flags that bypass repository safety hooks.
-   - **One guard script in the repository** (`specs/hooks/guard.py`) reads the protected paths and forbidden commands from `specs/git-conventions.md`. Both runtimes call the same script, so the rules cannot drift apart.
+   - **One guard script in the repository** (`specs/hooks/guard.py`) reads the rules from `specs/git-conventions.md`: **read-protected paths** (never opened, listed or searched — licensed data such as oesgpoint's ecoinvent tables), **write-protected paths**, and forbidden commands. Both runtimes call the same script, so the rules cannot drift apart.
    - **Two committed adapters**: a `PreToolUse` entry in `<repo>/.claude/settings.json`, and a plugin in `<repo>/.hermes/plugins/spec-kit-guard/` that registers a `pre_tool_call` hook. Nothing is written to `~/.claude` or `~/.hermes`.
-   - **A git hook as the base layer** (`core.hooksPath` pointing into the repository): it refuses a commit of protected data whichever agent or person made it.
+   - **A git hook as the base layer** (`core.hooksPath` pointing into the repository): it refuses a commit of protected data whichever agent or person made it. It sees commits only: it protects **writes**, and cannot stop a **read**.
    - **Installed by spec-kit**: the constitution skill offers it when the project declares protected paths; `speckit hooks install` does the same later.
    - **Preflight**: the driver refuses to launch a runtime whose adapter is missing from a repository that declares guards.
-   - **Hermes caveat**: Hermes loads project plugins only with `HERMES_ENABLE_PROJECT_PLUGINS=1` (off by default — a project plugin is code from the repository). The driver sets it for every headless run. An interactive Hermes session needs it set by the user (a shell alias or `direnv`); until then the git hook is the only guard there. *To verify before building: the project-plugin hook was read in the Hermes source, not yet run end to end.*
+   - **Hermes caveat**: Hermes loads project plugins only with `HERMES_ENABLE_PROJECT_PLUGINS=1` (off by default — a project plugin is code from the repository). The driver sets it for every headless run. An interactive Hermes session needs it set by the user (a shell alias or `direnv`); until then the git hook is the only guard there — which means **no read protection at all**. In a repository with read-protected paths, the installer says so and prints the line to add to the shell; headless Hermes runs are covered, interactive ones only once the variable is set. *To verify before building: the project-plugin hook was read in the Hermes source, not yet run end to end.*
 3. **Permission Escalation = Yield, Never Hang**:
    - If an agent encounters a denied tool or requires an out-of-policy action (e.g., adding a dependency or running an admin command), it yields into `WAITING_HUMAN` rather than hanging on an invisible permission dialog.
 
@@ -243,15 +256,16 @@ Each worktree allocates ids from its own checkout (`next_id` scans the local ADR
 
 ## 8. V1 Acceptance Criteria
 
-V1 is considered complete when all eight behaviors are demonstrated end-to-end:
+V1 is considered complete when all nine behaviors are demonstrated end-to-end:
 1. **Parallel isolation**: Two features in the same repository plus one feature in a second repository run concurrently via `speckit run --bg` with zero branch/file collisions and accurate live status in `speckit ps --watch`.
 2. **Global & named locking**: Two runs requesting a shared local stack (`aspire-stack`) serialize cleanly (`QUEUED (aspire-stack)` → `RUNNING`), and the global `max_heavy_builds` cap is respected across both Claude and Hermes runs.
-3. **Per-project default + per-task model routing**: A single feature executes individual tasks on different models via task-level overrides and runs `final_review` in a fresh read-only session that satisfies the project's `review_separation`, reflected accurately in the `tasks.md` `**Implemented-by**:` line and the `review-final.md` round header; a reviewer that does not satisfy it is refused by the close gate.
+3. **Model routing per role**: a feature is implemented by one runner/model and its `final_review` runs in a fresh session of a reviewer that satisfies the project's `final_review` value, reflected accurately in the `tasks.md` `**Implemented-by**:` line and the `review-final.md` round header; a reviewer that does not satisfy it is refused by the close gate.
 4. **HITL round-trip**: A headless pause triggers a notification; `speckit reply` writes exact quoted rulings into SSOT and auto-resumes to completion; `speckit attach` opens the live session in the worktree and hands back cleanly to `--resume`.
 5. **Crash & no-progress recovery**: Terminating a worker mid-run surfaces as `CRASHED` in `speckit ps` and resumes without repeating completed stages; an agent exiting `0` with an inline unanswered question is caught as `WAITING_HUMAN`.
 6. **Same gate, measured saving**: a headless close passes the same `close_feature` gate and `lint_artifacts` as a manual close of a comparable feature, and the run reports tokens and wall-clock time against that manual baseline.
-7. **Fail-closed separation**: under `regulated`, a run whose reviewer does not satisfy `review_separation` is refused before the reviewer starts, and the close gate refuses the same feature when it is closed by hand.
-8. **Guards on both runtimes**: in a repository that declares protected paths, a write to one is refused under Claude Code and under Hermes, and a run is refused when an adapter is missing.
+7. **Fail-closed separation**: under `regulated`, a run whose reviewer does not satisfy `final_review` is refused before the reviewer starts, and the close gate refuses the same feature when it is closed by hand.
+8. **Guards on both runtimes**: in a repository that declares protected paths, a **read** of a read-protected path and a **write** to a write-protected path are each refused before the tool runs, under Claude Code and under headless Hermes; a mutating command in a review turn is refused; and a run is refused when an adapter is missing.
+9. **The workspace comes first**: two size-M features started with `speckit new` in one repository are specified, run and closed in their own worktrees, with the main checkout left on the base branch.
 
 ---
 
@@ -286,22 +300,24 @@ One feature, `463-task-overview`, in `oesgpoint` (`rigor: regulated`, size M, im
 
 The times are the user's attention, not wall-clock time.
 
-### A.1 Specify — interactive, as today (10–20 min)
+### A.1 Create the workspace and specify (10–20 min)
 
-**`[bash]`** — open a chat session in the repository:
+**`[bash]`** — create the branch and the worktree; the chat opens inside it:
 
 ```text
 cd ~/work/esgpoint/oesgpoint
-claude                       # or: hermes chat
+speckit new 463-task-overview          # add --runner hermes to specify in Hermes
 ```
 
-**`[Claude Code]`** — write the spec with the model:
+The driver creates `feat/463-task-overview` from `dev` in its own worktree and starts the session there. The main checkout stays on `dev`.
+
+**`[Claude Code]`** — write the spec with the model, as today:
 
 ```text
 spec-kit specify 463-task-overview: a page listing the user's open tasks across entities …
 ```
 
-The model asks its questions, the user answers in the chat, the spec is written and committed. If something is still unclear:
+The model asks its questions, the user answers in the chat, the spec is written. For size M it is not committed yet — the spec, the plan and the tasks become one commit when the tasks are written; that is why the session is already in the worktree. If something is still unclear:
 
 ```text
 spec-kit clarify 463-task-overview
@@ -311,16 +327,16 @@ The user leaves the session (`/exit`). Nothing is running.
 
 ### A.2 Start the run (1 min)
 
-**`[bash]`**:
+**`[bash]`** — from any directory of the repository:
 
 ```text
-speckit run 463-task-overview --worktree --bg
+speckit run 463-task-overview --bg
 ```
 
-The driver prints the run id, the worktree path and the models it will use for each role, then returns the prompt. To plan in a chat first, use this instead:
+The driver finds the feature's worktree, prints the run id and the models it will use for each role, then returns the prompt. To plan in a chat first, use this instead:
 
 ```text
-speckit run 463-task-overview --worktree --plan interactive
+speckit run 463-task-overview --plan interactive
 ```
 
 That opens **`[Claude Code]`** in the worktree with the plan skill loaded; when the user exits the session, the run continues in the background.
@@ -334,7 +350,7 @@ speckit ps --watch
 speckit logs 463-task-overview -f
 ```
 
-**`(no user)`** — the driver creates the worktree, starts Claude Code headless for the plan and the tasks, then for each implementation phase; between turns it runs the project checks itself.
+**`(no user)`** — the driver starts Claude Code headless for the plan and the tasks, then for each implementation phase; between turns it runs the project checks itself.
 
 ### A.4 A decision is needed (1–2 min)
 
@@ -402,7 +418,7 @@ speckit reply 463-task-overview
 
 ### A.7 CI and the close approval (2–5 min)
 
-**`(no user)`** — the driver pushes the branch, waits for the pipeline, records the acceptance round and drafts `close.md` and `change-record.md`.
+**`(no user)`** — the driver follows the project's settings. In oesgpoint (`review_run: local`, `always_push: true`) it runs the merge checklist locally and pushes the branch. With `review_run: pr` it would open a **draft** pull request first and read its checks; with `always_push: false` it would pause here and ask before pushing. It records the acceptance round and checks the close gate.
 
 A notification arrives: *"463-task-overview is waiting: close approval"*.
 
@@ -413,7 +429,7 @@ speckit reply 463-task-overview
 ```
 
 ```text
-Close approval — 463-task-overview (gate: passed, ci:1241, review round 2 READY)
+Close approval — 463-task-overview (gate: passed, review round 2 READY)
   1  ADR 0031 "Task overview reads a view, not a table"      write / skip
   2  Patch docs/architecture/system.md §4 (new data flow)     apply / skip
   3  2 deferred findings → follow-up rows in the epic         accept / change
@@ -425,7 +441,13 @@ Close approval — 463-task-overview (gate: passed, ci:1241, review round 2 READ
 > 1 write, 2 apply, 3 accept, 4 yes — approved, Krzysztof
 ```
 
-The driver records the approval, the model writes the ADR and the patch, the driver opens the pull request.
+Under `regulated` the driver shows what it understood and asks once before recording it:
+
+```text
+Recording: 1 write ADR 0031 · 2 apply the system.md patch · 3 accept 2 follow-up rows · 4 open the pull request — approved by Krzysztof Marecki, 2026-12-09 14:32.  Correct? [Y/n]
+```
+
+Then, in this order: the model writes the ADR and applies the patch; `close.md` and `change-record.md` are finalised with them; one documents-only commit; the driver opens the pull request (with `review_run: pr`, it marks the draft ready).
 
 ### A.8 Merge and clean up (1 min)
 
@@ -460,7 +482,7 @@ Inside that session every existing skill works as today (`spec-kit status 463-ta
 
 | Step | Where | User's attention |
 |---|---|---|
-| Specify (+ clarify) | `[Claude Code]` or `[Hermes]` | 10–20 min |
+| Create the workspace, specify (+ clarify) | `[bash]` → `[Claude Code]` or `[Hermes]` | 10–20 min |
 | Start the run | `[bash]` | 1 min |
 | Plan, tasks, implementation | `(no user)` | 0 — or one `reply` per hard decision |
 | Demo | `[bash]` → `[Claude Code]` → `[bash]` | 5–15 min; 0 with `demo_walk: e2e` |
