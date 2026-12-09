@@ -10,7 +10,7 @@
 1. **Eliminate the "human as message bus" bottleneck**: Automatically drive the deterministic back half of `spec-kit` (`pre-review → implement → sync/checks → cross-model final review → fix batch → CI → close draft`) while keeping collaborative discovery (`specify`, `clarify`, `[DEMO]`) interactive.
 2. **True multi-model orchestration**: Assign different runners (`claude`, `hermes`) and models per role, per project and per feature (per individual task in V2) — enforcing fresh-context and cross-model review separation by construction rather than by convention.
 3. **Safe single-machine parallelism (3–4 concurrent runs)**: Isolate concurrent features in the same repository via Git worktrees while preventing port collisions, CPU/RAM exhaustion, and quota drain through OS-level locks and shared global limits.
-4. **One global configuration shared by Claude and Hermes**: All machine-level limits, concurrency caps, resource locks, adapters, and fallback defaults live in a single user-level `spec-kit` config shared across both runtimes.
+4. **One configuration shared by Claude and Hermes**: both runtimes read the same project settings, so nothing is duplicated between `~/.claude` and `~/.hermes`. *(V2: a single user-level `spec-kit` config for machine-wide limits, concurrency caps and fallback defaults.)*
 5. **Preserve all `spec-kit` guarantees**: Keep existing artifacts, `mvp | standard | regulated` profiles, fail-closed ISO/IEC 27001 gates (including `change-record.md` with its `## Facts` block and optional `compliance: baseline | none`), and repository safety hooks intact.
 
 ### Explicit Non-Goals (V1)
@@ -24,9 +24,21 @@
 
 **The rule that keeps it thin: the server decides, the driver executes.** The driver asks `speckit/` for the next action, runs it (a mechanical step, or one headless model turn), checks that the files changed, and repeats. It holds no stage order of its own, so a new kind of work — refactoring, test cleanup, infrastructure — is a new route in the skills and the server, with no driver change.
 
+**Prerequisite in `speckit/`: one typed next step.** `get_next_actions` stays as it is — it serves an agent choosing among several actions, and it has no entry for the mechanical tail, a fix batch, a pause or "done". The driver reads a new function built on the same derived state, which returns exactly **one** step:
+
+```text
+{ "step": "plan" | "pre_review" | "implement" | "tail" | "final_review" | "fix" | "accept"
+          | "close_approval" | "close_finalize" | "wait_human" | "done",
+  "role": "planner" | "implementer" | "reviewer" | "driver" | "owner",
+  "reason": "<why this step, from the state>",
+  "payload": { … }        # e.g. the phase, the round number, the open questions, the checks that are due }
+```
+
+The driver never reads prose and never decides the order. A new kind of work adds step values there, with their tests.
+
 | In V1 | Moved to V2 |
 |---|---|
-| The run loop over `get_next_actions`, with the no-progress check | The global config file (`~/.config/speckit/config.yaml`) |
+| The run loop over one typed next step from `speckit/`, with the no-progress check | The global config file (`~/.config/speckit/config.yaml`) |
 | Two runner adapters: `claude`, `hermes` (start, resume, attach) | Global build slots (`max_heavy_builds`) and the LLM session cap |
 | Role → runner/model from the project file, with built-in defaults | Cost caps |
 | `new` (branch + worktree + the specify session), `run` (`--bg`, `--resume`, `--plan interactive`), `reply`, `attach`, `stop`, `clean`, `logs` | Fallback runners and automatic failover |
@@ -42,7 +54,7 @@ Without the global file, V1 keeps its few machine settings (runner paths, the no
 
 ## 2. Unified Configuration Architecture (Shared Between Claude & Hermes)
 
-All `spec-kit` components — the headless driver, the MCP server, Claude Code skills, and Hermes Agent skills — read from **one shared configuration hierarchy** so settings are never duplicated between `~/.claude` and `~/.hermes`.
+All `spec-kit` components — the headless driver, the MCP server, Claude Code skills, and Hermes Agent skills — read from **one shared configuration hierarchy** so settings are never duplicated between `~/.claude` and `~/.hermes`. **In V1 there are three tiers; the fourth, the global config file, is V2.**
 
 ### 2.1 Four-Tier Precedence Model
 Settings resolve from most specific to most general:
@@ -50,13 +62,13 @@ Settings resolve from most specific to most general:
 1. **CLI run override** *(highest priority)* — explicit flags on `speckit run`. *(V2 adds a per-task annotation in `tasks.md`; in V1 the smallest unit is the role.)*
 2. **Per-feature override** — optional routing or budget overrides declared in the feature's `spec.md` / `tasks.md` header.
 3. **Per-project defaults** — declared in the repository's `specs/git-conventions.md` and `specs/merge-checklist.md` (project rigor, lanes, checks, resource locks, and **project-default model split**).
-4. **Global `spec-kit` config** *(lowest priority, machine-wide)* — stored once in a standard user config location (`~/.config/speckit/config.yaml`), governing machine resources, shared concurrency caps, registered CLI backends, notification channels, and fallback role defaults.
+4. **Global `spec-kit` config** *(V2 — lowest priority, machine-wide)* — stored once in a standard user config location (`~/.config/speckit/config.yaml`), governing machine resources, shared concurrency caps, registered CLI backends, notification channels, and fallback role defaults. In V1 the few machine settings (runner paths, the notification command) are built-in defaults that environment variables override.
 
 ### 2.2 Ownership Matrix
 
 | Scope | Owned Settings |
 |---|---|
-| **Global (machine-wide, shared by Claude & Hermes)** | Global build/Docker concurrency limits (**Hazard 2**), global concurrent LLM session cap, named machine resource pools (e.g., `aspire-stack`, `docker-sql`), registered runner definitions (`claude`, `hermes` paths, hook policies, read-only tool profiles), notification backends (`notify-send`, `hermes send`), global fallback role-to-model routing, default timeouts and cost ceilings. |
+| **Global (machine-wide, shared by Claude & Hermes)** — *V2, except named resource locks, which are V1* | Global build/Docker concurrency limits (**Hazard 2**), global concurrent LLM session cap, named machine resource pools (e.g., `aspire-stack`, `docker-sql`), registered runner definitions (`claude`, `hermes` paths, hook policies, read-only tool profiles), notification backends (`notify-send`, `hermes send`), global fallback role-to-model routing, default timeouts and cost ceilings. |
 | **Project (repository-level)** | Rigor profile (`mvp \| standard \| regulated`), compliance setting (`baseline \| none`), git/CI/delivery topology, path-scoped lanes and project `checks:`, resource lock requirements per lane/step (e.g., `[SEAM]` probes or E2E require `aspire-stack`), **project-default role-to-model split** (**Hazard 3**), and project cost/turn budgets. |
 | **Feature** *(a single task: V2)* | Optional model/runner override for the whole feature or, in V2, for a **single task** (e.g., routine UI wiring on a fast model, complex concurrency or authorization task on a flagship reasoning model). |
 
@@ -102,6 +114,7 @@ speckit new 003-stripe-mvp --repo ~/projects/side-mvp
 speckit run 003-stripe-mvp --repo ~/projects/side-mvp --bg
 ```
 
+- **Other kinds of work**: `speckit new <feature> --bug` cuts `{bugfix_prefix}/NNN-name`, and `speckit new <feature> --reopen` cuts `{prefix}/NNN-name{reopen_suffix}` for a closed feature — the names come from `specs/git-conventions.md`, never from the driver. The session opens with the matching skill (`spec-kit bugfix`, `spec-kit reopen`). Later kinds of work (refactoring, test cleanup, infrastructure) add a flag here and a route in the server.
 - `speckit new` opens the interactive session (`claude` or `hermes chat`) in the worktree; the user specifies there and leaves. `--no-worktree` works in the main checkout, for one feature at a time.
 - `speckit run` on a feature that was specified in the main checkout does not move files between checkouts: it runs there, or stops and says to commit first when `--worktree` is asked for.
 
@@ -156,7 +169,7 @@ The driver executes **all mechanical steps directly** (zero LLM tokens), invokin
 Every run moves through explicit persisted states:
 - **`STARTING`** → initializing worktree and validating config/gates.
 - **`RUNNING`** → executing a driver step or headless agent turn.
-- **`QUEUED (<resource>)`** → waiting cleanly for a named local resource lock or global build slot.
+- **`QUEUED (<resource>)`** → waiting cleanly for a named local resource lock *(V2: or a global build slot)*.
 - **`WAITING_HUMAN`** → paused at zero token cost awaiting `speckit reply` or `speckit attach`.
 - **`DONE`** → feature closed and PR ready (or merged).
 - **`FAILED`** → unrecoverable error (exhausted retries, spend cap exceeded, broken build past fix cap); preserves logs and worktree for inspection or `--resume`.
@@ -193,7 +206,9 @@ Two worktrees of the same repository (e.g., `oesgpoint` `463` and `464`) cannot 
   - Any lane, probe, `[DEMO]`, or E2E step tagged with a shared resource in `merge-checklist.md` (e.g., `lock: aspire-stack`) acquires that lock only for the duration of that step; the OS automatically releases the lock if a worker dies.
   - Contending runs cleanly show `QUEUED (aspire-stack)` in `speckit ps` and proceed in FIFO order with zero port collisions.
 
-### Hazard 2: CPU, RAM & Container Saturation Across All Projects (Global, Shared Between Claude & Hermes)
+### Hazard 2: CPU, RAM & Container Saturation Across All Projects — V2
+*Not built in V1. With three or four runs, V1 relies on named locks (Hazard 1) for the heavy shared stack; the caps below come with the global config file.*
+
 Four simultaneous full builds, Testcontainers SQL instances, or bundler runs can OOM a workstation.
 - **Solution — Machine-wide global concurrency pools** in `~/.config/speckit/config.yaml`, shared across **both Claude and Hermes** runs and across all repositories:
   - **Global heavy-build slots** (e.g., `max_heavy_builds: 2`): caps simultaneous compilation, full test suites, and Docker/Testcontainers runs via shared slot locks.
@@ -214,9 +229,9 @@ Multiple concurrent sessions hitting one provider trigger 429s and risk silent q
 
 - **Resilience & Spend Guardrails**:
   - Cross-provider role splitting spreads load across provider quotas naturally.
-  - Transient provider failures (429 / 529 / network drops) trigger exponential backoff and optional fallback runner/model.
-  - A project file may name concrete runners and models. When the named runner is not installed on this machine, the run uses the global default for that role and says so at start — unless that would break `final_review`, which stops the run.
-  - Per-stage wall-clock timeouts, turn caps, and per-run cost caps pause cleanly into `WAITING_HUMAN` rather than silently exhausting quota.
+  - Transient provider failures (429 / 529 / network drops) trigger exponential backoff *(V1)*; an optional fallback runner/model is *V2*.
+  - A project file may name concrete runners and models. When the named runner is not installed on this machine, the run uses the built-in default for that role and says so at start — unless that would break `final_review`, which stops the run.
+  - A per-stage wall-clock timeout pauses cleanly into `WAITING_HUMAN` *(V1, a fixed default)*; turn caps and per-run cost caps are *V2*.
 
 ### Hazard 4: Crashed Workers, Orphans & Worktree Hygiene
 - Each `~/.local/state/speckit/runs/<id>.json` records its OS PID, worktree path, branch, active stage, and CLI session IDs.
@@ -258,7 +273,7 @@ Each worktree allocates ids from its own checkout (`next_id` scans the local ADR
 
 V1 is considered complete when all nine behaviors are demonstrated end-to-end:
 1. **Parallel isolation**: Two features in the same repository plus one feature in a second repository run concurrently via `speckit run --bg` with zero branch/file collisions and accurate live status in `speckit ps --watch`.
-2. **Global & named locking**: Two runs requesting a shared local stack (`aspire-stack`) serialize cleanly (`QUEUED (aspire-stack)` → `RUNNING`), and the global `max_heavy_builds` cap is respected across both Claude and Hermes runs.
+2. **Named locking**: Two runs requesting a shared local stack (`aspire-stack`) serialize cleanly (`QUEUED (aspire-stack)` → `RUNNING`), whichever runtime each uses, and the lock is released when a worker dies. *(The global `max_heavy_builds` cap is V2.)*
 3. **Model routing per role**: a feature is implemented by one runner/model and its `final_review` runs in a fresh session of a reviewer that satisfies the project's `final_review` value, reflected accurately in the `tasks.md` `**Implemented-by**:` line and the `review-final.md` round header; a reviewer that does not satisfy it is refused by the close gate.
 4. **HITL round-trip**: A headless pause triggers a notification; `speckit reply` writes exact quoted rulings into SSOT and auto-resumes to completion; `speckit attach` opens the live session in the worktree and hands back cleanly to `--resume`.
 5. **Crash & no-progress recovery**: Terminating a worker mid-run surfaces as `CRASHED` in `speckit ps` and resumes without repeating completed stages; an agent exiting `0` with an inline unanswered question is caught as `WAITING_HUMAN`.
@@ -418,7 +433,7 @@ speckit reply 463-task-overview
 
 ### A.7 CI and the close approval (2–5 min)
 
-**`(no user)`** — the driver follows the project's settings. In oesgpoint (`review_run: local`, `always_push: true`) it runs the merge checklist locally and pushes the branch. With `review_run: pr` it would open a **draft** pull request first and read its checks; with `always_push: false` it would pause here and ask before pushing. It records the acceptance round and checks the close gate.
+**`(no user)`** — the driver follows the project's settings. In oesgpoint (`review_run: local`, `always_push: true`, `ci_before_pr: required`) it runs the merge checklist locally, pushes the branch, then queues the BuildValidations on the branch (`ci_jobs`) and waits for them with `ci_status` — they must pass **before** the pull request is opened. A project with `review_run: pr` would instead open a **draft** pull request first and read its checks; with `always_push: false` the driver would pause here and ask before pushing. It records the acceptance round and checks the close gate.
 
 A notification arrives: *"463-task-overview is waiting: close approval"*.
 
@@ -429,7 +444,7 @@ speckit reply 463-task-overview
 ```
 
 ```text
-Close approval — 463-task-overview (gate: passed, review round 2 READY)
+Close approval — 463-task-overview (gate: passed, ci:1241, review round 2 READY)
   1  ADR 0031 "Task overview reads a view, not a table"      write / skip
   2  Patch docs/architecture/system.md §4 (new data flow)     apply / skip
   3  2 deferred findings → follow-up rows in the epic         accept / change
