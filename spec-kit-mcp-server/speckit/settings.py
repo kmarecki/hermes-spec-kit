@@ -35,6 +35,30 @@ def _adr_dir():
     return None
 
 
+def _duplicate_adr_numbers():
+    """ADR numbers held by more than one file: {number: [file names]}. Two features closed in
+    parallel worktrees each take the next number; git merges the two files without a conflict."""
+    adr_dir = _adr_dir()
+    if adr_dir is None or not adr_dir.is_dir():
+        return {}
+    by_num = {}
+    for p in sorted(adr_dir.glob("*.md")):
+        m = re.match(r"(\d{3,4})-", p.name)
+        if m:
+            by_num.setdefault(f"{int(m.group(1)):04d}", []).append(p.name)
+    return {n: names for n, names in by_num.items() if len(names) > 1}
+
+
+def _duplicate_adr_msg():
+    """One sentence naming every duplicated ADR number, or None."""
+    dup = _duplicate_adr_numbers()
+    if not dup:
+        return None
+    listed = "; ".join(f"{n}: {', '.join(names)}" for n, names in dup.items())
+    return (f"ADR files share a number ({listed}) — two features took the same next number; renumber the later one "
+            "and every place that cites it (the ADR index, close.md, change-record.md, plan.md)")
+
+
 def _rigor_name(value):
     """mvp | standard | regulated from a written value; `lean` / `strict` are read as aliases.
     None when the value is neither."""

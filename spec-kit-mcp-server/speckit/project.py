@@ -6,7 +6,7 @@ from pathlib import Path
 from .artifacts import _epic_of, _modules_of
 from .core import CLOSE_DOCS, LEGACY_STATE_FILE, SPECS_DIR
 from .epics import _EPIC_STATUS_RE, _epic_followups, _epic_progress
-from .settings import _adr_dir, _compliance, _security_off, _constitution_state, _conventions, _delivery, _profile, _project_rigor
+from .settings import _adr_dir, _duplicate_adr_msg, _compliance, _security_off, _constitution_state, _conventions, _delivery, _profile, _project_rigor
 
 
 def project_report():
@@ -64,6 +64,8 @@ def project_report():
                            if l.lstrip().startswith("|") and not re.match(r"\s*\|[\s|:-]+\|\s*$", l) and "Question" not in l]
                 if etext and not any(answers):
                     hints.append(f"compliance: baseline — {d.name}/epic.md Security & Privacy table is empty; 'None — because …' is an answer, an empty cell is not")
+    if _duplicate_adr_msg():
+        hints.append(_duplicate_adr_msg())
     cstate = _constitution_state()
     if cstate and (cstate["principles"] < 11 or not cstate["rigor_key"]):
         hints.append(f"specs/constitution.md answers {cstate['principles']} of 12 principles{'' if cstate['rigor_key'] else ' and git-conventions has no rigor: key'} — "

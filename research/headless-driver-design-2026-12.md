@@ -15,7 +15,7 @@
 
 ### Explicit Non-Goals (V1)
 - No central background daemon or database (independent worker processes + atomic state files eliminate single points of failure).
-- No headless automation of `specify` or `clarify`.
+- No headless automation of `specify` or `clarify`. `plan` runs headless by default and interactively when the owner asks for it (§4.3).
 - No desktop GUI or web dashboard (terminal `ps --watch` + live logs + notifications suffice for 3–4 concurrent runs).
 - No automatic cross-feature dependency DAG scheduling (deferred to V3).
 
@@ -42,7 +42,21 @@ Settings resolve from most specific to most general:
 | **Feature & Individual Task** | Optional model/runner override for the whole feature or for a **single task** (e.g., routine UI wiring on a fast model, complex concurrency or authorization task on a flagship reasoning model). |
 
 ### 2.3 Fail-Closed Governance Rule
-Under `rigor: regulated`, no project, feature, or task override may silently violate separation of duties (e.g., assigning the same model/agent to both `implement` and `final_review`) or disable repository safety hooks. Any attempted weakening fails closed before launching a worker.
+Under `rigor: regulated`, no project, feature, or task override may silently violate the project's review separation (§2.4) or disable repository safety hooks. Any attempted weakening fails closed before launching a worker.
+
+### 2.4 Review Separation — a Project Setting
+How different the final reviewer must be from the implementer is a project key, `review_separation`, in `specs/git-conventions.md` (its home is `references/rigor.md`, next to `final_review`):
+
+| Value | The reviewer must differ from every implementer in | Example that passes |
+|---|---|---|
+| `session` | context only — a fresh session of the same model | Opus implements, a fresh Opus session reviews |
+| `model` | model id — the same family is allowed | Opus implements, Sonnet reviews |
+| `family` | model family / provider | Claude implements, GPT reviews |
+| `agent` | runner | Claude Code implements, Hermes reviews |
+
+- **Defaults**: `mvp` and `standard` → `session`; `regulated` → `model`. The owner may set any value; under `regulated` a value below `model` needs a recorded ruling, like any other lowered regulated key.
+- **Where the implementer is recorded**: in the feature's artifacts, not in commit trailers — features merge by squash, and a squash drops the trailers of the commits it folds. The existing `**Implemented-by**:` line in the `tasks.md` header (and the `history.md` implement entries) gains the model: `claude/opus-5.5, hermes/gpt-5`. The driver writes it after every implement or fix turn; a manual run writes it as today. The reviewer is already named in the round header (`review:<agent> · model: <model>`).
+- **Where it is enforced**: in the close gate (`_gate_problems`), which compares the two records by the configured value. The driver checks the same rule before launching a reviewer, so a mismatch stops early — but the gate is the authority, and a manual run meets the same check.
 
 ---
 
@@ -102,8 +116,8 @@ The driver executes **all mechanical steps directly** (zero LLM tokens), invokin
 | Stage | Executed By | Session Policy | Key Behavior |
 |---|---|---|---|
 | **0. Workspace Setup** | Driver (deterministic) | — | Creates/verifies Git worktree and runs any project post-worktree setup hook. |
-| **1. Plan & Tasks** *(if absent)* | Configured Planner runner | New session | Produces `plan.md` / `tasks.md` (respecting S/M chaining). |
-| **2. Pre-Implement Review** *(when triggered)* | Configured Pre-Reviewer runner (**read-only**) | **Fresh session** (never reused) | Runs Devil's Advocate & codebase fit; pauses only if blocking scope/security rulings are needed. |
+| **1. Plan & Tasks** *(if absent)* | Configured Planner runner | New session | Produces `plan.md` / `tasks.md` (respecting S/M chaining). Headless by default at every rigor: reversible choices become assumptions, and the run pauses only on a hard-to-reverse decision. Interactive when asked (§4.3). |
+| **2. Pre-Implement Review** *(when triggered)* | Configured Pre-Reviewer runner (**read-only**, §7.1) | **Fresh session** (never reused) | Runs Devil's Advocate & codebase fit; pauses only if blocking scope/security rulings are needed. |
 | **3. Implementation Slices** | Configured Implementer runner *(or per-task override)* | **Persistent feature session** (reused across phases; per-task overrides use a scoped session) | Executes `[SEAM]` probes first (acquiring named resource lock if needed), then slices/tasks. Pauses at `[DEMO]` when `demo_walk: human` (or runs E2E automatically when `demo_walk: e2e`). Commits per phase per rigor rules. |
 | **4. Mechanical Tail** | Driver (deterministic, **0 tokens**) | — | Executes `sync_before_review` (merge/rebase base branch), `regen` (derived contracts/clients), path-scoped local lane checks, project `checks:`, and `diff_scan`. Acquires a global build slot. |
 | **5. Final Review & Convergence Loop** | Configured Final Reviewer + optional Devil's Advocate (**read-only**) | **Fresh session every round** (enforced different runner/model where configured) | Runs Round 1 review. Non-blocking findings default to `defer`. If blocking (`CRITICAL`/`HIGH`), invokes **one batched Fix turn** on the Implementer runner, re-runs mechanical tail, then runs Round 2 delta review. Hard-capped at `review_max_rounds`; escalates to `WAITING_HUMAN` if a blocker survives the cap. |
@@ -120,6 +134,12 @@ Every run moves through explicit persisted states:
 - **`FAILED`** → unrecoverable error (exhausted retries, spend cap exceeded, broken build past fix cap); preserves logs and worktree for inspection or `--resume`.
 - **`STOPPED` / `CRASHED`** → user-halted or dead PID detected on `speckit ps`; safely resumable from the last committed checkpoint.
 
+### 4.3 Plan: Headless by Default, Interactive When Needed
+- **Headless (default)**: the planner writes `plan.md` and `tasks.md` in one turn. A hard-to-reverse choice (schema, public contract, security boundary, a new dependency) pauses the run as `WAITING_HUMAN` with the options in `decisions.md`.
+- **Interactive on request**: `speckit run <feature> --plan interactive` opens the planner session in the terminal (the same as `speckit attach`); when the owner leaves it, the driver continues headless from the tasks. The owner may also plan in an ordinary session first — the driver skips the stage when `plan.md` and `tasks.md` exist.
+- **Interactive on a pause**: a paused plan is answered with `speckit reply`, or opened with `speckit attach` when the decision needs a conversation.
+- A project may make interactive the default with `plan_mode: interactive` in `specs/git-conventions.md`.
+
 ---
 
 ## 5. Human-in-the-Loop (HITL) Protocol
@@ -127,10 +147,11 @@ Every run moves through explicit persisted states:
 Because headless sessions run with no interactive stdin, human interaction follows a strict **Yield → Persist → Resume** contract:
 
 1. **Minimized Interruptions**: Headless stage prompts enforce `spec-kit`'s assumption policy — reversible/logistical choices become assumptions (`Confirm at: demo | final-review`) so execution continues. Only genuine blockers (hard-to-reverse product/schema/security choices, `NEW — invented` scope, `[DEMO]`, `AWAITING-OWNER`, `review_max_rounds` cap, or unrecoverable environment/auth errors) pause the run.
-2. **Structured Yield**: When an agent hits a blocker, it records a structured human-input request (question IDs, options, recommended default, context) through the MCP server and exits cleanly.
-3. **No-Progress Safety Net**: Exit code `0` alone is never trusted. After every agent exit, the driver compares before/after repository and `spec-kit` state. If an agent exited cleanly without advancing tasks, commits, review rounds, or calling yield, the driver halts into `WAITING_HUMAN` and surfaces the agent's final output rather than blindly looping or advancing.
+2. **Yield Through the Existing Artifacts**: When an agent hits a blocker, it writes the question where spec-kit already keeps it — an `AWAITING-OWNER` row in `decisions.md` (numbered options, the recommended one marked) or an `AWAITING-OWNER` verdict in `review-final.md` — and exits. The driver reads the pause from those files and from `get_next_actions`. No new file, and no new server tool: the MCP server stays stateless.
+3. **No-Progress Safety Net**: Exit code `0` alone is never trusted. After every agent exit, the driver compares before/after repository and `spec-kit` state. If an agent exited cleanly without advancing tasks, commits, review rounds, or leaving a question in the artifacts, the driver halts into `WAITING_HUMAN` and surfaces the agent's final output rather than blindly looping or advancing.
 4. **SSOT-First Persistence**: `speckit reply` writes the user's **exact quoted words** directly into `decisions.md`, `review-final.md`, or `acceptance.md` *before* resuming the agent. This guarantees:
    - **Audit integrity**: human rulings and approvals are captured verbatim by the driver, never paraphrased by an LLM.
+   - **Who and when**: every recorded reply carries the person (the git user for `speckit reply`) and the time. A shorthand reply (`1A, 2 defer`) is stored as the raw words plus the full text of each chosen option. Under `regulated` both are required — a bare option letter is a placeholder approval and the close gate rejects it; under `mvp` and `standard` the raw reply is enough.
    - **Session-loss resilience**: if a CLI session expired, hit context limits, or switched models, a fresh session reads the persisted ruling seamlessly from disk.
 
 ---
@@ -151,6 +172,12 @@ Four simultaneous full builds, Testcontainers SQL instances, or bundler runs can
   - **Global active-LLM session cap** (e.g., `max_concurrent_llm_sessions: 4`): caps concurrent agent invocations machine-wide.
 - **Result**: All 4 agents think and edit concurrently (network I/O bound) while heavy local builds queue smoothly behind the global cap.
 
+#### Scope of Hazards 1 and 2: driver-run steps by default, agent-run steps by opt-in
+The driver sees only the steps it runs itself (the mechanical tail, CI, E2E under stage 6). Seam probes, the `[DEMO]` walk, builds and unit tests inside an implement turn are the agent's own shell calls, which the driver cannot see.
+- **Default (V1)**: locks and slots cover driver-run steps only. Two implement turns that both boot the shared stack can still collide; the agent reports the failed step and the run yields.
+- **Optional — wrapper commands**: `speckit lock <resource> -- <cmd>` and `speckit slot -- <cmd>` take the same locks from inside an agent turn. A project opts in by writing them into its `lanes` / `checks` / probe commands.
+- **Optional — enforcement**: a project may add a pre-tool hook (Claude Code `PreToolUse`, the Hermes equivalent) that refuses a listed heavy command run without the wrapper. Off unless the project configures it.
+
 ### Hazard 3: Provider Rate Limits, Spend Control & Granular Model Splitting
 Multiple concurrent sessions hitting one provider trigger 429s and risk silent quota drain.
 - **Per-project default + per-feature and per-task individual overrides**:
@@ -159,6 +186,7 @@ Multiple concurrent sessions hitting one provider trigger 429s and risk silent q
 - **Resilience & Spend Guardrails**:
   - Cross-provider role splitting spreads load across provider quotas naturally.
   - Transient provider failures (429 / 529 / network drops) trigger exponential backoff and optional fallback runner/model.
+  - A project file may name concrete runners and models. When the named runner is not installed on this machine, the run uses the global default for that role and says so at start — unless that would break `review_separation`, which stops the run.
   - Per-stage wall-clock timeouts, turn caps, and per-run cost caps pause cleanly into `WAITING_HUMAN` rather than silently exhausting quota.
 
 ### Hazard 4: Crashed Workers, Orphans & Worktree Hygiene
@@ -167,16 +195,28 @@ Multiple concurrent sessions hitting one provider trigger 429s and risk silent q
 - Because stages advance only on committed/verified state, `--resume` skips all finished stages and picks up cleanly at the interrupted step.
 - `speckit clean` tears down merged worktrees and prunes stale lock/state records.
 
+### Hazard 5: Shared Numbers and Shared Files Across Worktrees — Accepted Risk (V1)
+Each worktree allocates ids from its own checkout (`next_id` scans the local ADR and epics directories), and every close patches the same project files (the ADR index, the epic's `features.md`, AGENTS.md, the module design docs). Two features closed in parallel can take the same ADR number and edit the same lines.
+- **Decision (owner, 2026-12-09)**: accepted for V1. The first feature merged to the base branch wins; the second resolves the merge conflicts when it syncs. No machine-wide allocation lock in V1. Spec numbers come from the tracker and do not collide.
+- **Guard**: two ADR files with one number but different names merge without a git conflict, so `lint_artifacts` reports "ADR files share a number" as an error on every open feature, and `project_status` hints at it. The check runs in the mechanical tail after the sync and at the close gate.
+- **Renumbering** the later ADR includes every place that cites it: the ADR index, `close.md`, `change-record.md`, `plan.md`.
+- **Sync is merge-only**: the driver never rebases — the freeze base, the RED evidence and the gate stamp name commit hashes. A conflict yields to a human.
+
 ---
 
 ## 7. Security, Permissions & Safety in Headless Mode
 
 1. **Role-Based Least Privilege**:
-   - **Reviewer & Devil's Advocate runners** run strictly **read-only** (file read, search, git diff/log only — physically unable to mutate code).
+   - **Reviewer & Devil's Advocate runners** are **read-only by verification**: after every review turn the driver checks the working tree, and a change outside `review-final.md` and the feature's `evidence/` rejects the round and restores the tree. One check for both runtimes, in place of a tool allowlist per runtime (a shell cannot be made read-only by a list).
    - **Implementer & Fixer runners** run with scoped edit/build/test permissions and explicit **hard-deny boundaries** (no writes to protected environments like `prod`, no force-push, no destructive git resets).
-2. **Hook Parity Across Claude and Hermes**:
+2. **Hook Parity Across Claude and Hermes — Installed Per Repository**:
    - The driver never invokes flags that bypass repository safety hooks.
-   - Protected-data and forbidden-path rules (e.g., licensed-data guards) must be active on both Claude and Hermes before launching a headless run in a repository that declares them.
+   - **One guard script in the repository** (`specs/hooks/guard.py`) reads the protected paths and forbidden commands from `specs/git-conventions.md`. Both runtimes call the same script, so the rules cannot drift apart.
+   - **Two committed adapters**: a `PreToolUse` entry in `<repo>/.claude/settings.json`, and a plugin in `<repo>/.hermes/plugins/spec-kit-guard/` that registers a `pre_tool_call` hook. Nothing is written to `~/.claude` or `~/.hermes`.
+   - **A git hook as the base layer** (`core.hooksPath` pointing into the repository): it refuses a commit of protected data whichever agent or person made it.
+   - **Installed by spec-kit**: the constitution skill offers it when the project declares protected paths; `speckit hooks install` does the same later.
+   - **Preflight**: the driver refuses to launch a runtime whose adapter is missing from a repository that declares guards.
+   - **Hermes caveat**: Hermes loads project plugins only with `HERMES_ENABLE_PROJECT_PLUGINS=1` (off by default — a project plugin is code from the repository). The driver sets it for every headless run. An interactive Hermes session needs it set by the user (a shell alias or `direnv`); until then the git hook is the only guard there. *To verify before building: the project-plugin hook was read in the Hermes source, not yet run end to end.*
 3. **Permission Escalation = Yield, Never Hang**:
    - If an agent encounters a denied tool or requires an out-of-policy action (e.g., adding a dependency or running an admin command), it yields into `WAITING_HUMAN` rather than hanging on an invisible permission dialog.
 
@@ -184,12 +224,15 @@ Multiple concurrent sessions hitting one provider trigger 429s and risk silent q
 
 ## 8. V1 Acceptance Criteria
 
-V1 is considered complete when all five behaviors are demonstrated end-to-end:
+V1 is considered complete when all eight behaviors are demonstrated end-to-end:
 1. **Parallel isolation**: Two features in the same repository plus one feature in a second repository run concurrently via `speckit run --bg` with zero branch/file collisions and accurate live status in `speckit ps --watch`.
 2. **Global & named locking**: Two runs requesting a shared local stack (`aspire-stack`) serialize cleanly (`QUEUED (aspire-stack)` → `RUNNING`), and the global `max_heavy_builds` cap is respected across both Claude and Hermes runs.
-3. **Per-project default + per-task model routing**: A single feature executes individual tasks on different models via task-level overrides and runs `final_review` in a fresh read-only session on a different agent/model, reflected accurately in git trailers and `review-final.md`.
+3. **Per-project default + per-task model routing**: A single feature executes individual tasks on different models via task-level overrides and runs `final_review` in a fresh read-only session that satisfies the project's `review_separation`, reflected accurately in the `tasks.md` `**Implemented-by**:` line and the `review-final.md` round header; a reviewer that does not satisfy it is refused by the close gate.
 4. **HITL round-trip**: A headless pause triggers a notification; `speckit reply` writes exact quoted rulings into SSOT and auto-resumes to completion; `speckit attach` opens the live session in the worktree and hands back cleanly to `--resume`.
 5. **Crash & no-progress recovery**: Terminating a worker mid-run surfaces as `CRASHED` in `speckit ps` and resumes without repeating completed stages; an agent exiting `0` with an inline unanswered question is caught as `WAITING_HUMAN`.
+6. **Same gate, measured saving**: a headless close passes the same `close_feature` gate and `lint_artifacts` as a manual close of a comparable feature, and the run reports tokens and wall-clock time against that manual baseline.
+7. **Fail-closed separation**: under `regulated`, a run whose reviewer does not satisfy `review_separation` is refused before the reviewer starts, and the close gate refuses the same feature when it is closed by hand.
+8. **Guards on both runtimes**: in a repository that declares protected paths, a write to one is refused under Claude Code and under Hermes, and a run is refused when an adapter is missing.
 
 ---
 
@@ -210,3 +253,197 @@ Scales from 3–4 manually launched features on one workstation to autonomous mu
 - **Pooled Credential & Multi-Account Scheduling**: Rotates cleanly across multiple provider accounts or enterprise endpoints when operating larger parallel agent fleets.
 - **Optional Visual Control Plane (TUI / Local Web UI)**: Unified live log viewer, visual diff inspection, and one-click `reply`, `approve`, and `attach` controls across all active runs.
 - **Build-vs.-Adopt Decision Gate**: Before building V3's fleet UI and DAG scheduler from scratch, evaluate running the V1/V2 `spec-kit` driver inside an existing multi-agent ADE (such as `stablyai/orca` or `VirtusLab/orca`) so `spec-kit` remains focused on methodology, gates, and compliance rather than reinventing desktop fleet infrastructure.
+
+---
+
+## Appendix A — A Typical Feature From the User's Side (V1)
+
+One feature, `463-task-overview`, in `oesgpoint` (`rigor: regulated`, size M, implemented by Claude Code, reviewed by Hermes). Each step says **where the user is typing**:
+
+- **`[bash]`** — an ordinary terminal. `speckit …` commands are the driver proposed in this document.
+- **`[Claude Code]`** / **`[Hermes]`** — an interactive chat session of that runtime. The `spec-kit …` phrases are the existing skills.
+- **`(no user)`** — the driver or a headless model is working; the user is doing something else.
+
+The times are the user's attention, not wall-clock time.
+
+### A.1 Specify — interactive, as today (10–20 min)
+
+**`[bash]`** — open a chat session in the repository:
+
+```text
+cd ~/work/esgpoint/oesgpoint
+claude                       # or: hermes chat
+```
+
+**`[Claude Code]`** — write the spec with the model:
+
+```text
+spec-kit specify 463-task-overview: a page listing the user's open tasks across entities …
+```
+
+The model asks its questions, the user answers in the chat, the spec is written and committed. If something is still unclear:
+
+```text
+spec-kit clarify 463-task-overview
+```
+
+The user leaves the session (`/exit`). Nothing is running.
+
+### A.2 Start the run (1 min)
+
+**`[bash]`**:
+
+```text
+speckit run 463-task-overview --worktree --bg
+```
+
+The driver prints the run id, the worktree path and the models it will use for each role, then returns the prompt. To plan in a chat first, use this instead:
+
+```text
+speckit run 463-task-overview --worktree --plan interactive
+```
+
+That opens **`[Claude Code]`** in the worktree with the plan skill loaded; when the user exits the session, the run continues in the background.
+
+### A.3 Watch, or do not (0 min)
+
+**`[bash]`** — optional, in a spare terminal:
+
+```text
+speckit ps --watch
+speckit logs 463-task-overview -f
+```
+
+**`(no user)`** — the driver creates the worktree, starts Claude Code headless for the plan and the tasks, then for each implementation phase; between turns it runs the project checks itself.
+
+### A.4 A decision is needed (1–2 min)
+
+A desktop notification arrives: *"463-task-overview is waiting: 1 question"*.
+
+**`[bash]`**:
+
+```text
+speckit reply 463-task-overview
+```
+
+The driver shows what the model wrote into `decisions.md`:
+
+```text
+Q1  The task list needs a new column on v2.Tasks, or a view over the existing tables?
+    A  view over existing tables (Recommended) — no migration, slower for > 10k rows
+    B  new column + migration — faster, needs a deploy step
+>
+```
+
+The user types the answer in their own words:
+
+```text
+> A — a view; we stay under 2k tasks per client
+```
+
+The driver writes those words, the user's name and the time into `decisions.md`, and restarts the model. The user is back at the prompt.
+
+### A.5 The demo (5–15 min, or 0 with `demo_walk: e2e`)
+
+A notification arrives: *"463-task-overview is waiting: [DEMO] T014"*.
+
+**`[bash]`**:
+
+```text
+speckit attach 463-task-overview
+```
+
+This opens the run's own session, in its worktree — **`[Claude Code]`**:
+
+```text
+(the model has started the app and lists what to walk through)
+> the filter by entity works; the empty state says "No data" — it should say "No open tasks"
+```
+
+The model fixes the wording, the user confirms, then leaves the session (`/exit`).
+
+**`[bash]`** — hand the run back to the driver:
+
+```text
+speckit run 463-task-overview --resume --bg
+```
+
+With `demo_walk: e2e` this whole step is **`(no user)`**: Playwright walks the slice and the result goes into the evidence.
+
+### A.6 Review and fixes (0 min, unless a blocker survives)
+
+**`(no user)`** — the driver syncs with the base branch (a merge), runs the checks and the diff scan, then starts **Hermes** headless for the final review. Blocking findings go back to Claude Code as one fix batch; Hermes reviews the delta. Findings that do not block are offered as deferred.
+
+Only if a CRITICAL or HIGH finding is still open after the last allowed round does a notification arrive, answered like A.4:
+
+```text
+speckit reply 463-task-overview
+```
+
+### A.7 CI and the close approval (2–5 min)
+
+**`(no user)`** — the driver pushes the branch, waits for the pipeline, records the acceptance round and drafts `close.md` and `change-record.md`.
+
+A notification arrives: *"463-task-overview is waiting: close approval"*.
+
+**`[bash]`**:
+
+```text
+speckit reply 463-task-overview
+```
+
+```text
+Close approval — 463-task-overview (gate: passed, ci:1241, review round 2 READY)
+  1  ADR 0031 "Task overview reads a view, not a table"      write / skip
+  2  Patch docs/architecture/system.md §4 (new data flow)     apply / skip
+  3  2 deferred findings → follow-up rows in the epic         accept / change
+  4  Open the pull request to dev                              yes / no
+>
+```
+
+```text
+> 1 write, 2 apply, 3 accept, 4 yes — approved, Krzysztof
+```
+
+The driver records the approval, the model writes the ADR and the patch, the driver opens the pull request.
+
+### A.8 Merge and clean up (1 min)
+
+The user reviews and merges the pull request in Azure DevOps or GitHub, as today. Then **`[bash]`**:
+
+```text
+speckit clean 463-task-overview
+```
+
+The worktree is removed and the run record archived.
+
+### A.9 When something goes wrong
+
+All **`[bash]`**:
+
+```text
+speckit ps                                   # a dead worker shows as CRASHED (resumable)
+speckit logs 463-task-overview               # what the last turn did
+speckit run 463-task-overview --resume --bg  # continue from the last finished stage
+speckit stop 463-task-overview               # stop a run, keep it resumable
+```
+
+To look at the work or take over by hand, **`[bash]`**:
+
+```text
+speckit attach 463-task-overview             # opens [Claude Code] / [Hermes] in the worktree
+```
+
+Inside that session every existing skill works as today (`spec-kit status 463-task-overview`, `spec-kit review 463-task-overview`, …); the driver picks up whatever state the files are in on the next `--resume`.
+
+### A.10 Summary of the user's time
+
+| Step | Where | User's attention |
+|---|---|---|
+| Specify (+ clarify) | `[Claude Code]` or `[Hermes]` | 10–20 min |
+| Start the run | `[bash]` | 1 min |
+| Plan, tasks, implementation | `(no user)` | 0 — or one `reply` per hard decision |
+| Demo | `[bash]` → `[Claude Code]` → `[bash]` | 5–15 min; 0 with `demo_walk: e2e` |
+| Review and fixes | `(no user)` | 0 — unless a blocker survives the round cap |
+| Close approval | `[bash]` | 2–5 min |
+| Merge, clean | tracker + `[bash]` | 1 min |

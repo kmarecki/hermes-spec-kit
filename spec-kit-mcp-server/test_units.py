@@ -657,10 +657,29 @@ def test_five_gaps():
         check("other rigors: the facts stay in close.md and the record points at them", "## Facts" not in md and "`close.md` § Facts" in md)
 
 
+def test_duplicate_adr_numbers():
+    print("\n═══ ADR numbers: two files with one number (parallel worktrees) are caught ═══")
+    from speckit import project as proj, state
+    base = {"specs/git-conventions.md": "rigor: standard\nadr_dir: docs/adr\n", "specs/f/spec.md": "# S\n**Size**: M\n",
+            "docs/adr/README.md": "# index\n", "docs/adr/0030-a.md": "# a\n", "docs/adr/0031-task-cache.md": "# b\n"}
+    with project(base):
+        check("distinct numbers: nothing reported", settings._duplicate_adr_numbers() == {})
+        check("distinct numbers: no lint finding", not [f for f in lint.run_lint("f", state._derive("f")) if "share a number" in f["msg"]])
+    with project({**base, "docs/adr/0031-board-layout.md": "# c\n"}):
+        check("the duplicate is named with both files", settings._duplicate_adr_numbers() == {"0031": ["0031-board-layout.md", "0031-task-cache.md"]})
+        found = [f for f in lint.run_lint("f", state._derive("f")) if "share a number" in f["msg"]]
+        check("an open feature gets a lint error", len(found) == 1 and found[0]["severity"] == "error" and "0031-board-layout.md" in found[0]["msg"], str(found))
+        check("project status hints at it", any("share a number" in h for h in proj.project_report()["hints"]))
+    with project({**base, "docs/adr/0031-board-layout.md": "# c\n", "specs/f/close.md": "# C\n\n## Facts\n"}):
+        check("a closed feature is not asked to renumber", not [f for f in lint.run_lint("f", state._derive("f")) if "share a number" in f["msg"]])
+    with project({"specs/git-conventions.md": "rigor: standard\nadr_dir: none\n", "specs/f/spec.md": "# S\n"}):
+        check("no ADR directory: nothing to check", settings._duplicate_adr_numbers() == {})
+
+
 def main():
     print("═" * 55 + "\n  spec-kit — unit tests of the speckit package\n" + "═" * 55)
     for t in (test_package_shape, test_globs, test_settings_parser, test_freeze_digest, test_artifact_parsers, test_review_rounds, test_epic_files,
-              test_fail_closed_parsing, test_rigor_cannot_be_lowered_silently, test_close_gate, test_scan_and_staleness, test_regulated_lint, test_tool_guard, test_test_integrity, test_existing_projects, test_project_checks, test_change_record_draft, test_lean_evidence_and_ui_acceptance, test_final_review_round, test_recheck_round, test_five_gaps):
+              test_fail_closed_parsing, test_rigor_cannot_be_lowered_silently, test_close_gate, test_scan_and_staleness, test_regulated_lint, test_tool_guard, test_test_integrity, test_existing_projects, test_project_checks, test_change_record_draft, test_lean_evidence_and_ui_acceptance, test_final_review_round, test_recheck_round, test_five_gaps, test_duplicate_adr_numbers):
         try:
             t()
         except Exception as e:                                   # a crash is a failure, with its trace

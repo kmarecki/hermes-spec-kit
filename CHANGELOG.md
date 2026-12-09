@@ -8,6 +8,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — duplicate ADR numbers are caught
+- `lint_artifacts` reports **"ADR files share a number"** as an error on every open feature, and
+  `project_status` hints at it. Two features closed on parallel branches each take the next ADR
+  number; the two files have different names, so git merges them without a conflict. A closed
+  feature is not asked to renumber.
+
 ### Changed — the close gate, test integrity and a leaner dialogue (read `migration.md` before upgrading a project with features in flight)
 - **One close gate** behind `advance_phase(5→6)`, `close_feature`, `get_next_actions` and the derived status:
   every task done, every bug `claimed | verified | superseded`, the acceptance tests frozen (unless

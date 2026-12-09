@@ -21,7 +21,7 @@ from .freeze import _changed_since_red, _freeze, _frozen_changed, _never_failed
 from .gitstate import _matching
 from .review import _check_findings, _closed_before_gate, _IMAGE_EXT, _ROUND_MODEL_RE, _ROUND_REVIEWER_RE, _final_review, _last_round_text
 from .settings import (
-    KEY_SPECS, PROFILE_TEMPLATE, _checklist, _conventions, _process, _project_rigor, _review_run,
+    KEY_SPECS, PROFILE_TEMPLATE, _checklist, _conventions, _duplicate_adr_msg, _process, _project_rigor, _review_run,
     _rigor, _rigor_name, _rigor_ruling, _security_of, _spec_rigor,
 )
 
@@ -118,6 +118,14 @@ def _rule_ui_acceptance(c):
     if needs_ui and (keys["e2e_env"] == "none" or not values.get("acceptance_e2e")):
         return [{"file": "specs/merge-checklist.md", "severity": "warning", "msg": "ui_acceptance: e2e but the project has no e2e harness to run on — write acceptance_e2e (e.g. `npx playwright test {specs} --reporter=junit`), acceptance_e2e_results and e2e_env local | preview, or set ui_acceptance: manual"}]
     return []
+
+
+def _rule_adr_numbers(c):
+    """Two ADR files with one number — what a merge of two parallel closes leaves behind."""
+    if any((c.fd / d).exists() for d in CLOSE_DOCS):
+        return []   # a closed feature is not reopened by another feature's ADR
+    msg = _duplicate_adr_msg()
+    return [{"file": "adr/", "severity": "error", "msg": msg}] if msg else []
 
 
 def _rule_project_checks(c):
@@ -620,6 +628,7 @@ RULES = [
     _rule_evidence_size,
     _rule_ui_acceptance,
     _rule_project_checks,
+    _rule_adr_numbers,
     _rule_test_author,
     _rule_regulated_keys,
     _rule_bugs,
