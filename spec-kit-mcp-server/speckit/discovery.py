@@ -69,7 +69,7 @@ def _rounds(review):
         if "[YYYY" in m.group(0):               # the template's own example round
             continue
         v, a = _VERDICT_RE.search(body), _APPROVED_RE.search(body)
-        findings = [{"id": c[0], "severity": c[1].lower(), "outcome": c[5] if len(c) > 5 else ""}
+        findings = [{"id": c[0], "severity": c[1].lower(), "outcome": c[5] if len(c) > 5 else "", "applied": c[6] if len(c) > 6 else ""}
                     for c in _rows(body, r"F\d+") if len(c) > 1 and "/" not in c[1]]
         out.append({"n": int(m.group(1)), "cycle": int(m.group(2) or 1), "kind": m.group(3).upper()[:2],
                     "verdict": v.group(1) if v else None, "approved": bool(a and _filled(a.group(1))), "findings": findings})
@@ -92,6 +92,15 @@ def _spikes(text):
                 continue
             spikes.append({"id": c[0], "cycle": cycle, "status": status, "result": c[si + 1] if len(c) > si + 1 else ""})
     return spikes, approved
+
+
+def _finding_open(f):
+    """A finding stays open until it has an outcome and — when that outcome changes the design
+    (accept, or an owner ruling) — until `Applied in` names where it was applied."""
+    out = f["outcome"].lower()
+    if not _filled(f["outcome"]) or "awaiting" in out:
+        return True
+    return not out.startswith("reject") and not _filled(f["applied"])
 
 
 def devils_advocate():
@@ -204,7 +213,7 @@ def discovery_report(discovery):
     errors, warnings = _lint(rd, brief, design, rounds, decisions, spikes, cycle, status)
     mine = [r for r in rounds if r["cycle"] == cycle]
     design_rounds = [r for r in mine if r["kind"] == "D2"]
-    blocking = [f["id"] for r in design_rounds for f in r["findings"] if f["severity"] == "blocking" and (not _filled(f["outcome"]) or "awaiting" in f["outcome"].lower())]
+    blocking = [f["id"] for r in design_rounds for f in r["findings"] if f["severity"] == "blocking" and _finding_open(f)]
     readiness = next((r for r in reversed(mine) if r["kind"] == "D5" and r["verdict"]), None)
     open_spikes = [s["id"] for s in spikes if s["status"] in _SPIKE_OPEN]
     blocked = [s["id"] for s in spikes if s["status"] == "blocked"]

@@ -13,6 +13,9 @@
 **Scope sweep**: [what moved between versions, and the leftovers removed — or n/a]
 **Open after this round**: [blocking findings still open — none → the loop ends]
 
+<!-- `Applied in` stays empty until the change is made: an accepted or ruled blocking finding with an empty
+     `Applied in` keeps the discovery at D2 (discovery_status). A rejected finding needs none. -->
+
 ## Round N — [YYYY-MM-DD] — cycle 1 — D5 readiness — devil's advocate: [review:<agent> · model: <model>]
 
 **Verdict**: READY-FOR-EPIC | READY-WITH-RISKS | NOT-READY

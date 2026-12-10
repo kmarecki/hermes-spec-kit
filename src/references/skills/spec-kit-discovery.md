@@ -26,7 +26,7 @@ Id `NNN-short-name`: `next_discovery_id` from `mcp_spec_kit_discovery_status()` 
 **Attack**: hand the devil's advocate the brief and the design with one instruction — find what is wrong, missing or contradictory, and ground every claim in a file or a source. One `## Round N — [date] — cycle C — D2 design — …` in `review.md` per pass.
 **Triage** every finding, in this order:
 1. **Verify** the claim against its real source (the file, the setting, the documentation) — a finding may be wrong, and so may the author's own earlier claim; correct either in the open.
-2. One **outcome**: *accept* → patch the named section · *reject* → the evidence · *owner ruling* → options with one recommended, **WAIT**, the answer quoted in `decisions.md` (`DD-###`, owner, date; an accepted risk is a ruling too).
+2. One **outcome**: *accept* → patch the named section, then fill `Applied in` — a blocking finding stays open until it is filled · *reject* → the evidence · *owner ruling* → options with one recommended, **WAIT**, the answer quoted in `decisions.md` (`DD-###`, owner, date; an accepted risk is a ruling too).
 **Round N+1** reviews the delta only. The loop ends when no blocking finding is open, or at the cap — then the owner decides.
 **Scope sweep** after every ruling that moves something between versions: search the whole document for what moved (commands, table rows, criteria, states) and mark or remove each leftover.
 Commit per round: `spec(discovery): [discovery] design round N`.

@@ -23,6 +23,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 - **A discovery may loop.** A row in `brief.md` → `## Refinements` (the owner refines the design, adds a
   constraint, or the verdict was NOT-READY) opens the next cycle, which runs D2 → D5 on the delta;
   earlier spikes are kept and marked still valid or `invalidated`. No cap on cycles.
+- A blocking finding that is accepted or ruled stays open until its `Applied in` cell names where it
+  was applied, so `discovery_status` does not move past D2 before the design is changed.
 - New tool **`discovery_status`**: the cycle, the stage, what comes next, spike counts, the next
   `SP-###` and discovery number, and lint — a finding without an outcome, a ruling not quoted, a
   finished spike without a write-up or a consequence, an invalidated spike with no successor,

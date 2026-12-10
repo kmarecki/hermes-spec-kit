@@ -676,6 +676,10 @@ def test_duplicate_adr_numbers():
         check("no ADR directory: nothing to check", settings._duplicate_adr_numbers() == {})
 
 
+def discovery_report_stage(rs):
+    return rs.discovery_report("001-driver")["stage"]
+
+
 def test_discovery_state():
     print("\n═══ Discovery: stage and cycle derived from the files, lint of findings / rulings / spikes ═══")
     import json, server
@@ -713,6 +717,13 @@ def test_discovery_state():
     with project({**conv, R + "brief.md": brief, R + "design.md": design, R + "review.md": review(open_round)}):
         st = rs.discovery_report("001-driver")
         check("a blocking finding without an outcome keeps D2 and is a lint error", st["stage"] == "D2 design" and any("F1" in e and "outcome" in e for e in st["errors"]), str(st))
+    accepted_not_applied = rnd(1, 1, "D2 design", FH + "| F1 | blocking | §3 | wrong key | merge-checklist.md — true | accept | |\n")
+    with project({**conv, R + "brief.md": brief, R + "design.md": design, R + "review.md": review(accepted_not_applied)}):
+        st = rs.discovery_report("001-driver")
+        check("a blocking finding accepted but not yet applied (Applied in empty) keeps D2", st["stage"] == "D2 design" and "F1" in st["next"], str(st))
+    rejected = rnd(1, 1, "D2 design", FH + "| F1 | blocking | §3 | wrong key | merge-checklist.md — false | reject: the file says otherwise | |\n")
+    with project({**conv, R + "brief.md": brief, R + "design.md": design, R + "review.md": review(rejected)}):
+        check("a rejected blocking finding needs no Applied in", discovery_report_stage(rs) == "D3 spike plan")
     base = {**conv, R + "brief.md": brief, R + "design.md": design, R + "review.md": review(ok_round), R + "decisions.md": decisions}
     with project(base):
         st = rs.discovery_report("001-driver")
