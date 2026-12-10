@@ -17,7 +17,7 @@ _SPIKE_STATUSES = _SPIKE_OPEN + _SPIKE_DONE + ("blocked", "deferred", "invalidat
 _ALLOWED_FENCES = ("", "text", "txt", "plaintext", "json", "yaml", "yml", "mermaid", "markdown", "md")
 
 _STATUS_RE = re.compile(r"\*\*Status\*\*:\s*\[?([a-z-]+)", re.I)
-_ROUND_RE = re.compile(r"^## Round (\d+)\s*—[^\n]*?(?:—\s*cycle (\d+)\s*)?—\s*(D2 design|D5 readiness)[^\n]*$", re.M | re.I)
+_ROUND_RE = re.compile(r"^## Round (\d+)\s*—[^\n]*?(?:—\s*cycle (\d+)\s*)?—\s*(D2 design|D2 cut|D5 readiness)[^\n]*$", re.M | re.I)
 _VERDICT_RE = re.compile(r"^\*\*Verdict\*\*:\s*(READY-FOR-EPIC|READY-WITH-RISKS|NOT-READY)\s*$", re.M)
 _APPROVED_RE = re.compile(r"^\*\*Approved-by\*\*:[ \t]*(\S[^\n]*)$", re.M)
 _CYCLE_RE = re.compile(r"^## Cycle (\d+)\b[^\n]*$", re.M)
@@ -71,7 +71,7 @@ def _rounds(review):
         v, a = _VERDICT_RE.search(body), _APPROVED_RE.search(body)
         findings = [{"id": c[0], "severity": c[1].lower(), "outcome": c[5] if len(c) > 5 else "", "applied": c[6] if len(c) > 6 else ""}
                     for c in _rows(body, r"F\d+") if len(c) > 1 and "/" not in c[1]]
-        out.append({"n": int(m.group(1)), "cycle": int(m.group(2) or 1), "kind": m.group(3).upper()[:2],
+        out.append({"n": int(m.group(1)), "cycle": int(m.group(2) or 1), "kind": m.group(3).upper()[:2], "cut": m.group(3).lower().endswith("cut"),
                     "verdict": v.group(1) if v else None, "approved": bool(a and _filled(a.group(1))), "findings": findings})
     return out
 
@@ -100,7 +100,8 @@ def _finding_open(f):
     out = f["outcome"].lower()
     if not _filled(f["outcome"]) or "awaiting" in out:
         return True
-    return not out.startswith("reject") and not _filled(f["applied"])
+    # reject, defer and accept-risk leave the design as it is; only an accept or a ruling must be applied
+    return not out.startswith(("reject", "defer", "accept-risk")) and not _filled(f["applied"])
 
 
 def devils_advocate():
@@ -120,6 +121,24 @@ def list_discoveries():
     return sorted(p.name for p in d.iterdir() if p.is_dir() and not p.name.startswith(".")) if d and d.is_dir() else []
 
 
+_CAP_RE = re.compile(r"\*\*V1 scope cap\*\*:\s*(\d+)")
+CUT_ROUND_FROM_CYCLE = 3
+
+
+def _scope(brief, design):
+    """V1 scope rows against the brief's appetite: {must, could, cap, over} and the must ids.
+    A row is `could` when the table has a Priority column that says so; without the column every row is must."""
+    header = next((c for c in _rows(design, r"ID") if "In V1" in c), None)
+    pi = header.index("Priority") if header and "Priority" in header else None
+    must, could = [], []
+    for c in _rows(design, r"SC-\d+"):
+        if len(c) > 1 and _filled(c[1]):
+            (could if pi is not None and len(c) > pi and c[pi].lower().startswith("could") else must).append(c[0])
+    m = _CAP_RE.search(brief)
+    cap = int(m.group(1)) if m else None
+    return {"must": len(must), "could": len(could), "cap": cap, "over": cap is not None and len(must) > cap}, sorted(set(must))
+
+
 def epic_of(discovery):
     """The epic directory whose epic.md names this discovery in `**Discovery**:` — or None."""
     epics_dir = _conventions().get("epics_dir")
@@ -129,14 +148,16 @@ def epic_of(discovery):
     return next((p.parent for p in sorted(Path(epics_dir).glob("*/epic.md")) if rx.search(_read(p))), None)
 
 
-def _handoff(discovery, design, decisions, spikes, late):
+def _handoff(discovery, design, decisions, spikes, late, must_rows, brief_text=""):
     """What the design promised against the epic that names it: (report | None, errors, warnings).
     Acceptance criteria (DAC-##) must appear in epic.md; V1 scope rows (SC-##) and deferred spikes in
     features.md — or be dropped by name in epic.md; rulings (DD-###) should be cited in the epic plan.
     Each check starts when the epic file it reads exists."""
     errors, warnings = [], []
     dacs = sorted(set(re.findall(r"\bDAC-\d+", design)))
-    scope = sorted({c[0] for c in _rows(design, r"SC-\d+") if len(c) > 1 and _filled(c[1])})
+    scope = must_rows                      # `could` rows may be left out by the epic without a word
+    if late and not _CAP_RE.search(brief_text):
+        warnings.append("brief.md sets no appetite (`**V1 scope cap**: N rows`) — nothing bounds what the design may add")
     if late and not (dacs and scope):
         warnings.append("design.md has no DAC-## acceptance criteria or no SC-## scope rows — the hand-off to an epic cannot be checked for coverage")
     ed = epic_of(discovery)
@@ -213,6 +234,11 @@ def discovery_report(discovery):
     errors, warnings = _lint(rd, brief, design, rounds, decisions, spikes, cycle, status)
     mine = [r for r in rounds if r["cycle"] == cycle]
     design_rounds = [r for r in mine if r["kind"] == "D2"]
+    scope, must_rows = _scope(brief, design)
+    if scope["over"]:
+        errors.append(f"V1 scope: {scope['must']} must rows against the appetite's cap of {scope['cap']} (brief.md) — move rows to `could` or a later version, "
+                      "or raise the cap by an owner ruling")
+    cut_due = cycle >= CUT_ROUND_FROM_CYCLE and not any(r["cut"] for r in mine)
     blocking = [f["id"] for r in design_rounds for f in r["findings"] if f["severity"] == "blocking" and _finding_open(f)]
     readiness = next((r for r in reversed(mine) if r["kind"] == "D5" and r["verdict"]), None)
     open_spikes = [s["id"] for s in spikes if s["status"] in _SPIKE_OPEN]
@@ -228,6 +254,9 @@ def discovery_report(discovery):
         stage, nxt = "D2 design", f"cycle {cycle}: run a devil's advocate round ({da}) on {'the changes since the last cycle' if cycle > 1 else 'the design'}"
     elif blocking:
         stage, nxt = "D2 design", f"blocking finding(s) open: {', '.join(blocking)} — settle each, then the next round reviews the delta"
+    elif cut_due:
+        stage, nxt = "D2 design", (f"cycle {cycle}: a cut round is due (`D2 cut`) — the devil's advocate names what can leave V1 or be simplified "
+                                   "for the brief's goal, before anything more is added")
     elif cycle not in approved:
         stage, nxt = "D3 spike plan", f"add `## Cycle {cycle}` to spikes.md: sort the gaps, plan the spikes (or state that none are needed); WAIT for the owner"
     elif not approved[cycle]:
@@ -244,12 +273,12 @@ def discovery_report(discovery):
         stage, nxt = "accepted", "handed off — a later refinement opens a new cycle (brief.md `## Refinements`)"
     else:
         stage, nxt = "D6 hand-off", "set brief.md Status to accepted and start the epic with **Discovery**: " + discovery
-    handoff, h_err, h_warn = _handoff(discovery, design, decisions, spikes, stage in ("D5 reconcile", "D6 hand-off", "accepted"))
+    handoff, h_err, h_warn = _handoff(discovery, design, decisions, spikes, stage in ("D5 reconcile", "D6 hand-off", "accepted"), must_rows, brief)
     errors, warnings = errors + h_err, warnings + h_warn
     counts = {k: sum(1 for s in spikes if s["status"] == k) for k in _SPIKE_STATUSES}
     nums = [int(s["id"].split("-")[1]) for s in spikes]
     return {"discovery": discovery, "status": status, "cycle": cycle, "stage": stage, "next": nxt,
             "verdict": readiness["verdict"] if readiness else None, "devils_advocate": da,
             "rounds": len(rounds), "spikes": counts, "next_spike": open_spikes[0] if open_spikes else None,
-            "next_spike_id": f"SP-{(max(nums) + 1) if nums else 1:03d}", "handoff": handoff, "errors": errors, "warnings": warnings,
+            "next_spike_id": f"SP-{(max(nums) + 1) if nums else 1:03d}", "scope": scope, "handoff": handoff, "errors": errors, "warnings": warnings,
             "note": "derived from the files on every call; a new row in brief.md `## Refinements` opens the next cycle"}

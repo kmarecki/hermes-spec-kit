@@ -8,6 +8,21 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed — discoveries, epics and specs may only grow by decision
+The first discovery grew from 12 to 20 scope rows over six review cycles: every true finding was
+accepted into V1, and no round asked what could leave.
+- **Discovery**: the brief sets a goal sentence and an **appetite** (`**V1 scope cap**: N rows`);
+  `discovery_status` reports `scope` and errors when the `must` rows exceed it. Scope rows carry
+  Priority (`must` / `could`), Origin and Cost. Findings gain the outcomes **defer** (the default for
+  a true finding that does not change the design) and **accept-risk**. The devil's advocate is
+  briefed with a fixed text (`discovery-da-brief-template.md`) that asks, every round and for the
+  whole design, what can leave. From the third cycle a **cut round** (`D2 cut`) comes first. The
+  hand-off check requires the `must` rows only.
+- **Epic**: an appetite, `must` / `could` feature rows (the cut line), an added feature displaces a
+  row or raises the appetite by an `ED-###`; the review asks which rows can go.
+- **Spec**: an `## Out of scope` section; an acceptance-criteria budget per size (S 1–2, M ≤ 7); a
+  review finding that asks for behaviour the spec does not contain is a follow-up, not a fix task.
+
 ### Added — `spec-kit-discovery`: a design worked out and spiked before an epic
 - New optional workflow, a sibling of specify and epic, for projects that set `discovery_dir` in
   `specs/git-conventions.md`: **D1 frame** (`brief.md`) → **D2 design ⇄ devil's advocate**

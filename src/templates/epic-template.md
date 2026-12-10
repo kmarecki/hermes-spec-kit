@@ -28,6 +28,8 @@ should be able to say "no" to it.]
 
 ## Scope
 
+- **Appetite**: [what this epic is worth — time, people; from the discovery's brief when there is one] — a feature added later displaces a row or needs an `ED-###` that raises it
+
 - **In**: [bounded list] · **Out (non-goals)**: [explicit — what a reader would assume is in, but is not]
 - Stakeholders / owners of a ruling: [who decides scope, who accepts]
 

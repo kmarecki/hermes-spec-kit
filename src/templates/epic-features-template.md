@@ -8,10 +8,12 @@
 > is the size. PR, health and ADRs are in the feature's own close; progress is derived
 > (`mcp_spec_kit_project_status` → `epics`).
 
-| # | Feature | Spec dir | Size (guess) | Depends on | Modules | EACs | Status | Note |
-|---|---------|----------|--------------|------------|---------|------|--------|------|
-| 1 | [short name — one sentence of intent; the thinnest slice that runs end to end and can be shown] | — | M? | — | [reader] | EAC-001 | planned | |
-| 2 | | — | | #1 | | | planned | |
+| # | Feature | Priority | Spec dir | Size (guess) | Depends on | Modules | EACs | Status | Note |
+|---|---------|----------|----------|--------------|------------|---------|------|--------|------|
+| 1 | [short name — one sentence of intent; the thinnest slice that runs end to end and can be shown] | must | — | M? | — | [reader] | EAC-001 | planned | |
+| 2 | | must / could | — | | #1 | | | planned | |
+
+> `could` rows are below the cut line: dropped first when the epic runs past its appetite, with the owner's words.
 
 *`compliance: baseline`*: add a **Security** column after EACs — the level each row is expected to carry (none / low / medium / high).
 

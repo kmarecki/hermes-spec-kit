@@ -810,10 +810,38 @@ def test_discovery_state():
         check("a ruling the epic plan does not cite is a warning", any("DD-002" in w for w in st["warnings"]) and not any("DD-001" in w for w in st["warnings"]), str(st["warnings"]))
     with project({**full, E + "features.md": "| # | Feature |\n|---|---|\n| 1 | run loop (SC-01) |\n| 2 | adapters — probe SP-002 |\n", E + "epic.md": full[E + "epic.md"] + "\nOut of scope: SC-02 dropped — owner: \"later\"\n", E + "plan.md": "DD-001 DD-002\n"}):
         st = rs.discovery_report("001-driver")
-        check("covered, or dropped in the epic by name: clean", not st["errors"] and not st["warnings"] and st["handoff"]["uncovered"] == [], str(st))
+        check("covered, or dropped in the epic by name: clean (only the missing appetite is warned about)", not st["errors"] and all("appetite" in w for w in st["warnings"]) and st["handoff"]["uncovered"] == [], str(st))
     with project({**handed, R + "design.md": design, R + "brief.md": brief}):
         st = rs.discovery_report("001-driver")
         check("a design without DAC / SC ids at hand-off: a warning that coverage cannot be checked", any("DAC" in w for w in st["warnings"]), str(st["warnings"]))
+    # scope control: appetite, must / could, defer and accept-risk, the cut round
+    capped = brief.replace("## Question", "**Appetite**: 3 weeks · **V1 scope cap**: 2 rows\n\n## Question")
+    dscope = ("# D\n\n## 2. Scope by version\n| ID | In V1 | Priority | Origin | Cost | Later |\n|---|---|---|---|---|---|\n"
+              "| SC-01 | run loop | must | brief | 1 w | |\n| SC-02 | hooks | must | brief | 1 w | |\n| SC-03 | FIFO locks | {p3} | DD-040 | 3 d | |\n\n## 7. Acceptance criteria for V1\n- **DAC-01** x\n")
+    with project({**conv, R + "brief.md": capped, R + "design.md": dscope.format(p3="must")}):
+        st = rs.discovery_report("001-driver")
+        check("three must rows against a cap of two is an error", st["scope"] == {"must": 3, "could": 1 - 1, "cap": 2, "over": True} and any("appetite" in e for e in st["errors"]), str(st.get("scope")) + str(st["errors"]))
+    with project({**conv, R + "brief.md": capped, R + "design.md": dscope.format(p3="could")}):
+        st = rs.discovery_report("001-driver")
+        check("a could row does not count against the cap", st["scope"] == {"must": 2, "could": 1, "cap": 2, "over": False} and not any("appetite" in e for e in st["errors"]), str(st.get("scope")))
+    with project({**conv, R + "brief.md": brief, R + "design.md": design}):
+        check("no appetite, no scope table: nothing reported", rs.discovery_report("001-driver")["scope"]["cap"] is None and not rs.discovery_report("001-driver")["errors"])
+    for word in ("defer → a [SEAM] probe in the adapter feature; fallback: pause", "accept-risk → DD-001"):
+        r1 = rnd(1, 1, "D2 design", FH + f"| F1 | blocking | §3 | true but not needed in V1 | code — true | {word} | |\n")
+        with project({**conv, R + "brief.md": brief, R + "design.md": design, R + "review.md": review(r1)}):
+            check(f"a blocking finding settled as '{word.split()[0]}' needs no Applied in", rs.discovery_report("001-driver")["stage"] == "D3 spike plan")
+    three = brief + "\n## Refinements\n| Cycle | Date | Refinement | Ruling |\n|---|---|---|---|\n| 2 | 2026-12-10 | a | DD-001 |\n| 3 | 2026-12-11 | b | DD-001 |\n"
+    r3 = rnd(3, 3, "D2 design", FH + "| F9 | minor | §1 | x | — | accept | §1 |\n")
+    with project({**base, R + "brief.md": three, R + "review.md": review(ok_round, r3)}):
+        st = rs.discovery_report("001-driver")
+        check("from the third cycle a cut round is due before anything else", st["stage"] == "D2 design" and "cut round" in st["next"], str(st))
+    cut = rnd(4, 3, "D2 cut", FH + "| F10 | major | §2 | SC-03 is not needed for the goal | brief — true | accept | §2 |\n")
+    with project({**base, R + "brief.md": three, R + "review.md": review(ok_round, r3, cut)}):
+        check("a cut round in the cycle lets it go on", rs.discovery_report("001-driver")["stage"] == "D3 spike plan")
+    handed2 = {**handed, R + "design.md": dz.replace("| ID | In V1 | Later |\n|---|---|---|\n| SC-01 | run loop | caps |\n| SC-02 | hooks | |", "| ID | In V1 | Priority | Later |\n|---|---|---|---|\n| SC-01 | run loop | must | caps |\n| SC-02 | hooks | could | |")}
+    with project({**handed2, E + "epic.md": full[E + "epic.md"], E + "plan.md": "DD-001 DD-002\n", E + "features.md": "| # | Feature |\n|---|---|\n| 1 | run loop (SC-01) |\n| 2 | adapters — probe SP-002 |\n"}):
+        st = rs.discovery_report("001-driver")
+        check("the hand-off requires the must rows only — a could row the epic leaves out is not an error", not any("SC-02" in e for e in st["errors"]), str(st["errors"]))
     tpl = Path(__file__).resolve().parent.parent / "src" / "templates"
     raw = {R + f"{n}.md": (tpl / f"discovery-{n}-template.md").read_text() for n in ("brief", "design", "review", "spikes")}
     with project({**conv, **raw}):
