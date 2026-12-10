@@ -136,7 +136,7 @@ RUN                  PROJECT    STAGE          RUNNER          STATUS           
 012-runner-v1        spec-kit   close          —               DONE (PR #42)           22m    301k
 ```
 
-- Whenever any run enters `WAITING_HUMAN`, `DONE`, or `FAILED`, the worker fires a desktop notification (`notify-send`), eliminating manual terminal polling. *(V2: a message through `hermes send`.)*
+- Whenever any run enters `WAITING_HUMAN`, `DONE`, or `FAILED`, the worker fires a desktop notification (`notify-send`), eliminating manual terminal polling. The worker keeps the user's session-bus variables for this (`DBUS_SESSION_BUS_ADDRESS`, `XDG_RUNTIME_DIR`) and reads the notifier's error output — its exit code is `0` even when nothing was sent (`spikes/SP-007`). *(V2: a message through `hermes send`.)*
 - **The usage log — every phase, no cost**: the run record keeps one entry per phase of the workflow, from specify to close: the phase (and the round or implement phase number), the runner, the **model**, the **tokens** in and out and the cache tokens read (a short reply can read tens of thousands of cached tokens, so input and output alone mislead), the start time and the **run time**. `speckit ps` shows the run's totals; `speckit logs <run> --usage` prints the table per phase.
   - *Headless turns*: Claude Code states the turn's tokens in its result (`usage`; `modelUsage` there is the session's running total, not the turn). Hermes prints no figures: the adapter reads the session's totals from Hermes's session record before and after the turn and logs the difference — exact because one process works on a session at a time (`spikes/SP-005`).
   - *Interactive phases* (specify, clarify, an interactive plan, an `attach`): the driver starts the session, so it measures the time itself and reads the tokens after the user leaves — on Claude Code from the session transcript (each message once, by its id), on Hermes as the same before-and-after difference of the session totals. A phase run in a session the driver did not start is not in the log.
@@ -216,7 +216,7 @@ Because headless sessions run with no interactive stdin, human interaction follo
 Two worktrees of the same repository (e.g., `oesgpoint` `463` and `464`) cannot both boot Aspire on `localhost:15188` / `4201` / SQL `1433` simultaneously.
 - **Solution — Named OS-level exclusive locks** (`~/.local/state/speckit/locks/<resource>.lock`):
   - Editing code, running unit tests (Vitest/jsdom, `Bff.UnitTests`), static linting, diff scans, and `final_review` acquire **no lock** → all 4 runs execute 100% in parallel.
-  - Any lane, probe, `[DEMO]`, or E2E step tagged with a shared resource in `merge-checklist.md` (e.g., `lock: aspire-stack`) acquires that lock only for the duration of that step; the OS automatically releases the lock if a worker dies.
+  - Any lane, probe, `[DEMO]`, or E2E step tagged with a shared resource in `merge-checklist.md` (e.g., `lock: aspire-stack`) acquires that lock only for the duration of that step; the OS releases the lock when the last process holding it exits. The lock wrapper hands the lock to the command it runs, on purpose: a stack that outlives a crashed worker keeps the lock for as long as it keeps the ports (`spikes/SP-007`).
   - Contending runs cleanly show `QUEUED (aspire-stack)` in `speckit ps` and proceed one at a time with zero port collisions. The order among waiting runs is whatever the operating system grants — not guaranteed first-come-first-served in V1, which is acceptable with three or four runs.
 
 ### Hazard 2: CPU, RAM & Container Saturation Across All Projects — V2
@@ -269,6 +269,7 @@ Hermes runs local models here and needs no login. Claude Code runs on the user's
 - `speckit ps` verifies PID liveness on every view so sleep-interrupted or crashed workers appear immediately as `CRASHED (resumable)`.
 - Because stages advance only on committed/verified state, `--resume` skips all finished stages and picks up cleanly at the interrupted step.
 - `speckit clean` tears down merged worktrees and prunes stale lock/state records.
+- **Stopping and crashes** (`spikes/SP-007`): `speckit stop` ends the runner normally, and both runtimes then end their own children. After a crash or a hard kill they do not — the command the agent was running (a booted stack, a build) keeps running, in a process group of its own. The worker therefore records the runner's descendants while it runs, and `stop`, `--resume` and `clean` end any that survive; where systemd is available each runner starts in its own scope, which holds every descendant.
 
 ### Hazard 5: Shared Numbers and Shared Files Across Worktrees — Accepted Risk (V1)
 Each worktree allocates ids from its own checkout (`next_id` scans the local ADR and epics directories), and every close patches the same project files (the ADR index, the epic's `features.md`, AGENTS.md, the module design docs). Two features closed in parallel can take the same ADR number and edit the same lines.
@@ -589,5 +590,6 @@ The write-ups are in `spikes/`; the plan and status of every spike are in `spike
 | [SP-003](spikes/SP-003-headless-turn-needs-a-human.md) | when a headless turn meets an action that needs approval, or a decision only the owner may make, does it refuse, hang, ask in the chat, decide by itse… | confirmed | §3 Step 1 (how each runner is started), §5.2, §5.3 |
 | [SP-004](spikes/SP-004-session-hand-over.md) | Can one session be started headless, resumed headless, opened interactively and returned to headless, on both runtimes? | partial — Claude Code confirmed; the Hermes half is SP-010 | §3 Step 3 |
 | [SP-005](spikes/SP-005-usage-figures.md) | Does each runner state the model and the tokens, headless and for an interactive session? | confirmed | §3 Step 2 |
+| [SP-007](spikes/SP-007-worker-mechanics.md) | Does stopping a detached worker stop the runner's children; is a lock released on a kill; does a notification work detached? | partial — stop and locks measured; the notification not seen on screen | § Hazard 1, § Hazard 4, §3 Step 2 |
 | [SP-008](spikes/SP-008-hook-path-across-worktrees.md) | Does a relative `core.hooksPath` resolve to each worktree's own copy of the hook? | confirmed | §7 item 2 |
 | [SP-010](spikes/SP-010-hermes-session-hand-over.md) | The Hermes half of SP-004: is a session continued, not forked, across headless and interactive resumes? | confirmed | §3 Step 3 |
