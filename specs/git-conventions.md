@@ -43,6 +43,7 @@ adr_dir: docs/adr
 design_dir: docs/design
 epics_dir: specs/epics
 epics_index: on
+discovery_dir: specs/discovery
 agents_file: AGENTS.md
 merge_checklist: specs/merge-checklist.md
 rigor: standard

@@ -77,7 +77,7 @@ agent through a skill.
 
 - **No behavioural test.** Whether an agent that follows a skill produces the right artifacts
   is checked by hand and by using the kit on real projects. The headless driver research
-  (`research/headless-driver-design-2026-12.md`) addresses this.
+  (`specs/discovery/001-headless-driver/design.md`) addresses this.
 - Frontmatter says `author: Hermes Agent` and carries Hermes-only metadata the Claude edition drops.
 - The router's `description` repeats trigger phrases that phase skills also claim (`plan`,
   `implement`, `close`, `specify`) — which skill loads is left to the host agent's matching.

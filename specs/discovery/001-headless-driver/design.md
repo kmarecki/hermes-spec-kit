@@ -1,6 +1,6 @@
 # Headless Multi-Model Orchestration Driver — Design (V1 + V2/V3 Roadmap)
 
-> **Status:** PROPOSED (2026-12-09) — architectural design for a thin headless orchestration driver over `speckit/`, managing parallel **Claude Code** and **Hermes Agent** sessions across multiple projects/features on a single machine. V1 is specified in full without code implementation details; V2 and V3 are summarized as the roadmap.
+> **Status:** discovery `001-headless-driver`, cycle 1 — design reviewed in four rounds (`review.md`), rulings in `decisions.md`, spikes in `spikes.md` and `spikes/`. High-level design of a thin headless orchestration driver over `speckit/`, managing parallel **Claude Code** and **Hermes Agent** sessions across projects and features on one machine. V1 is specified in full without code-level design; V2 and V3 are the roadmap. *(Moved from `research/headless-driver-design-2026-12.md` on 2026-12-10.)*
 
 ---
 
@@ -36,20 +36,20 @@
 
 The driver never reads prose and never decides the order. A new kind of work adds step values there, with their tests.
 
-| In V1 | Moved to V2 |
-|---|---|
-| The run loop over one typed next step from `speckit/`, with the no-progress check | The global config file (`~/.config/speckit/config.yaml`) |
-| Two runner adapters: `claude`, `hermes` (start, resume, attach) | Global build slots (`max_heavy_builds`) and the LLM session cap |
-| Role → runner/model from the project file, with built-in defaults | Cost figures and cost caps |
-| `new` (branch + worktree + the specify session), `run` (`--bg`, `--resume`, `--plan interactive`), `reply`, `attach`, `stop`, `clean`, `logs` | Fallback runners and automatic failover |
-| `ps` and `ps --watch` — the live monitor | Per-task model routing (the V1 unit is the role, per project or per run) |
-| Desktop notification (`notify-send`) | Messages through `hermes send` (Slack, WhatsApp) |
-| Claude login and usage limits: preflight, wait for the reset, resume (Hazard 3) | |
-| Clean runner environment — an allow-list, on by default (§7, item 4) | The runtimes' own sandboxes for agent shell commands (§7, item 4) |
-| The usage log: model, tokens and run time for **every phase** of the workflow (§3, Step 2) — no cost figures | |
-| Named resource locks: `speckit lock <name> -- <cmd>` | |
-| The extended `final_review` values, checked by the close gate (§2.4) | |
-| The hook installer: `speckit hooks install` — one guard script, the Claude Code and Hermes adapters, the git hook, per repository | |
+| ID | In V1 | Moved to V2 |
+|---|---|---|
+| SC-01 | The run loop over one typed next step from `speckit/`, with the no-progress check | The global config file (`~/.config/speckit/config.yaml`) |
+| SC-02 | Two runner adapters: `claude`, `hermes` (start, resume, attach) | Global build slots (`max_heavy_builds`) and the LLM session cap |
+| SC-03 | Role → runner/model from the project file, with built-in defaults | Cost figures and cost caps |
+| SC-04 | `new` (branch + worktree + the specify session), `run` (`--bg`, `--resume`, `--plan interactive`), `reply`, `attach`, `stop`, `clean`, `logs` | Fallback runners and automatic failover |
+| SC-05 | `ps` and `ps --watch` — the live monitor | Per-task model routing (the V1 unit is the role, per project or per run) |
+| SC-06 | Desktop notification (`notify-send`) | Messages through `hermes send` (Slack, WhatsApp) |
+| SC-07 | Claude login and usage limits: preflight, wait for the reset, resume (Hazard 3) | |
+| SC-08 | Clean runner environment — an allow-list, on by default (§7, item 4) | The runtimes' own sandboxes for agent shell commands (§7, item 4) |
+| SC-09 | The usage log: model, tokens and run time for **every phase** of the workflow (§3, Step 2) — no cost figures | |
+| SC-10 | Named resource locks: `speckit lock <name> -- <cmd>` | |
+| SC-11 | The extended `final_review` values, checked by the close gate (§2.4) | |
+| SC-12 | The hook installer: `speckit hooks install` — one guard script, the Claude Code and Hermes adapters, the git hook, per repository | |
 
 Without the global file, V1 keeps its few machine settings (runner paths, the notification command) as built-in defaults that environment variables override. Per-stage timeouts stay in V1 as a fixed default, so a hung turn ends as `WAITING_HUMAN`.
 
@@ -121,8 +121,8 @@ speckit run 003-stripe-mvp --repo ~/projects/side-mvp --bg
 - `speckit new` opens the interactive session (`claude` or `hermes chat`) in the worktree; the user specifies there and leaves. `--no-worktree` works in the main checkout, for one feature at a time.
 - `speckit run` on a feature that was specified in the main checkout does not move files between checkouts: it runs there, or stops and says to commit first when `--worktree` is asked for.
 
-- **Every runner process starts with the worktree as its working directory** (the worker's `cwd=`), for new and resumed sessions alike — never Hermes `--in` or `--worktree`, and never a resume that restores a recorded directory. Both runtimes start the spec-kit MCP server in the directory the runtime was launched from, and the server reads `specs/` relative to it (Appendix C, spike 1). **Hermes also gets `TERMINAL_CWD=<worktree>`**: `hermes -z` runs its terminal and file tools in the home directory (Appendix C, spike 2); `hermes chat -q`, which the adapter uses, follows the launch directory, and the variable is set as a safeguard.
-- **How each runner is started headless** (Appendix C, spike 3): Claude Code as `claude -p` with stdin from `/dev/null`, `--output-format stream-json`, and the role's tool allow-list; Hermes as `hermes chat -Q --query-file <prompt>` (single-query mode), **never `hermes -z`** — the oneshot mode turns on `HERMES_YOLO_MODE` and approves every dangerous command without asking. Both exit `0` whether the turn worked, was refused or failed, so the driver reads the files and the structured output, never the exit code.
+- **Every runner process starts with the worktree as its working directory** (the worker's `cwd=`), for new and resumed sessions alike — never Hermes `--in` or `--worktree`, and never a resume that restores a recorded directory. Both runtimes start the spec-kit MCP server in the directory the runtime was launched from, and the server reads `specs/` relative to it (`spikes/SP-001`). **Hermes also gets `TERMINAL_CWD=<worktree>`**: `hermes -z` runs its terminal and file tools in the home directory (`spikes/SP-002`); `hermes chat -q`, which the adapter uses, follows the launch directory, and the variable is set as a safeguard.
+- **How each runner is started headless** (`spikes/SP-003`): Claude Code as `claude -p` with stdin from `/dev/null`, `--output-format stream-json`, and the role's tool allow-list; Hermes as `hermes chat -Q --query-file <prompt>` (single-query mode), **never `hermes -z`** — the oneshot mode turns on `HERMES_YOLO_MODE` and approves every dangerous command without asking. Both exit `0` whether the turn worked, was refused or failed, so the driver reads the files and the structured output, never the exit code.
 - Each invocation spawns an independent detached worker process (so a crash in one never kills the other three) and writes atomic state updates to `~/.local/state/speckit/runs/<id>.json`.
 - Optional CLI flags support per-run model overrides, foreground execution, and `--resume`.
 
@@ -198,7 +198,7 @@ Every run moves through explicit persisted states:
 Because headless sessions run with no interactive stdin, human interaction follows a strict **Yield → Persist → Resume** contract:
 
 1. **Minimized Interruptions**: Headless stage prompts enforce `spec-kit`'s assumption policy — reversible/logistical choices become assumptions (`Confirm at: demo | final-review`) so execution continues. Only genuine blockers (hard-to-reverse product/schema/security choices, `NEW — invented` scope, `[DEMO]`, `AWAITING-OWNER`, `review_max_rounds` cap, or unrecoverable environment/auth errors) pause the run.
-2. **Yield Through the Existing Artifacts**: Every headless prompt carries the yield protocol, and the skills state it too, for any turn the driver marks (`SPECKIT_TURN`) — without it the models still leave an owner decision open but put the question in `plan.md` and the chat, where the server does not see it (Appendix C, spike 3). When an agent hits a blocker, it writes the question where spec-kit already keeps it — an `AWAITING-OWNER` row in `decisions.md` (numbered options, the recommended one marked) or an `AWAITING-OWNER` verdict in `review-final.md` — and exits. The driver reads the pause from the typed next step (`wait_human`, with the open questions in its payload — V1 Scope), which the server derives from those files. No new file, and no stored state: the MCP server stays stateless.
+2. **Yield Through the Existing Artifacts**: Every headless prompt carries the yield protocol, and the skills state it too, for any turn the driver marks (`SPECKIT_TURN`) — without it the models still leave an owner decision open but put the question in `plan.md` and the chat, where the server does not see it (`spikes/SP-003`). When an agent hits a blocker, it writes the question where spec-kit already keeps it — an `AWAITING-OWNER` row in `decisions.md` (numbered options, the recommended one marked) or an `AWAITING-OWNER` verdict in `review-final.md` — and exits. The driver reads the pause from the typed next step (`wait_human`, with the open questions in its payload — V1 Scope), which the server derives from those files. No new file, and no stored state: the MCP server stays stateless.
 3. **No-Progress Safety Net**: Exit code `0` alone is never trusted. After every agent exit, the driver compares before/after repository and `spec-kit` state. If an agent exited cleanly without advancing tasks, commits, review rounds, or leaving a question in the artifacts, the driver halts into `WAITING_HUMAN` and surfaces the agent's final output rather than blindly looping or advancing. Two more signals also stop the run: tool calls the runner refused (Claude Code lists them in `permission_denials`; the Hermes adapter reads the refusals in the session), and a final message that asks the owner for an answer without a matching `AWAITING-OWNER` row.
 4. **SSOT-First Persistence**: `speckit reply` writes the user's **exact quoted words** directly into `decisions.md`, `review-final.md`, or `acceptance.md` *before* resuming the agent. This guarantees:
    - **Audit integrity**: human rulings and approvals are captured verbatim by the driver, never paraphrased by an LLM.
@@ -259,7 +259,7 @@ Hermes runs local models here and needs no login. Claude Code runs on the user's
   - **Other Claude runs** read the shared file before starting a turn and queue for the same reset instead of failing one after another. Hermes runs continue.
   - **A weekly limit** can be days away: the run queues the same way, and the notification names the date and the alternative — resume with another implementer runner (`speckit run <run> --resume --implementer hermes/<model>`), which the `final_review` check (§2.4) still governs.
 - **Retries are layered**: Claude Code itself retries 429 and 529 (up to 10 times, `CLAUDE_CODE_MAX_RETRIES`) and reports each retry as a `system/api_retry` event; the driver's own backoff applies only after Claude Code gives up.
-- **Not yet verified** (spike 9): the exact output of a `claude -p` turn that hits the limit — the exit code, the result fields (`is_error`, `api_error_status`), and whether the `rate_limit_event` then says `rejected`. The documentation does not describe it. Until it is seen, the adapter treats any of these as a limit hit: a `rate_limit_event` whose status is not `allowed`, a final `api_retry` with `error: rate_limit`, or an error result with status 429 or the text "hit your … limit".
+- **Not yet verified** (SP-009): the exact output of a `claude -p` turn that hits the limit — the exit code, the result fields (`is_error`, `api_error_status`), and whether the `rate_limit_event` then says `rejected`. The documentation does not describe it. Until it is seen, the adapter treats any of these as a limit hit: a `rate_limit_event` whose status is not `allowed`, a final `api_retry` with `error: rate_limit`, or an error result with status 429 or the text "hit your … limit".
 
 ### Hazard 4: Crashed Workers, Orphans & Worktree Hygiene
 - Each `~/.local/state/speckit/runs/<id>.json` records its OS PID, worktree path, branch, active stage, and CLI session IDs.
@@ -291,11 +291,11 @@ Each worktree allocates ids from its own checkout (`next_id` scans the local ADR
 2. **Hook Parity Across Claude and Hermes — Installed Per Repository**:
    - The driver never invokes flags that bypass repository safety hooks.
    - **One guard script in the repository** (`specs/hooks/guard.py`) reads the rules from `specs/git-conventions.md`: **read-protected paths** (never opened, listed or searched — licensed data such as oesgpoint's ecoinvent tables), **write-protected paths**, and forbidden commands. Both runtimes call the same script, so the rules cannot drift apart.
-   - **Two committed adapters**: a `PreToolUse` entry in `<repo>/.claude/settings.json`, and a plugin in `<repo>/.hermes/plugins/spec-kit-guard/` that registers a `pre_tool_call` hook. Nothing is written to `~/.claude`. Hermes needs **one global line**, written once by `speckit hooks install` with the owner's confirmation: `plugins.enabled: [spec-kit-guard]` in `~/.hermes/config.yaml` — Hermes loads no plugin that is not on that list, and the list is read only from the global config (Appendix C, spike 2). It names the plugin, not a repository, so it serves every repository that ships the guard.
+   - **Two committed adapters**: a `PreToolUse` entry in `<repo>/.claude/settings.json`, and a plugin in `<repo>/.hermes/plugins/spec-kit-guard/` that registers a `pre_tool_call` hook. Nothing is written to `~/.claude`. Hermes needs **one global line**, written once by `speckit hooks install` with the owner's confirmation: `plugins.enabled: [spec-kit-guard]` in `~/.hermes/config.yaml` — Hermes loads no plugin that is not on that list, and the list is read only from the global config (`spikes/SP-002`). It names the plugin, not a repository, so it serves every repository that ships the guard.
    - **A git hook as the base layer** (`core.hooksPath` pointing into the repository): it refuses a commit of protected data whichever agent or person made it. It sees commits only: it protects **writes**, and cannot stop a **read**.
    - **Installed by spec-kit**: the constitution skill offers it when the project declares protected paths; `speckit hooks install` does the same later.
    - **Preflight**: the driver refuses to launch a runtime whose adapter is missing from a repository that declares guards.
-   - **Hermes caveat**: Hermes loads project plugins only with `HERMES_ENABLE_PROJECT_PLUGINS=1` (off by default — a project plugin is code from the repository), and only from `./.hermes/plugins` of the **launch directory**. The driver sets the variable for every headless run and launches in the worktree. An interactive Hermes session needs it set by the user (a shell alias or `direnv`); until then the git hook is the only guard there — which means **no read protection at all**. In a repository with read-protected paths, the installer says so and prints the line to add to the shell. *Verified headless on Hermes 0.20.5 (Appendix C, spike 2); the interactive session not yet run.*
+   - **Hermes caveat**: Hermes loads project plugins only with `HERMES_ENABLE_PROJECT_PLUGINS=1` (off by default — a project plugin is code from the repository), and only from `./.hermes/plugins` of the **launch directory**. The driver sets the variable for every headless run and launches in the worktree. An interactive Hermes session needs it set by the user (a shell alias or `direnv`); until then the git hook is the only guard there — which means **no read protection at all**. In a repository with read-protected paths, the installer says so and prints the line to add to the shell. *Verified headless on Hermes 0.20.5 (`spikes/SP-002`); the interactive session not yet run.*
 3. **The remote belongs to the driver** (push, pull requests, CI):
    - In a headless run the driver performs every remote operation itself, as ordinary subprocesses outside any agent hook: `git push`, opening the draft pull request and marking it ready, queueing and reading CI — with the project's own commands (`ci_queue`, `ci_status`, `pr_checks`, the `gh` / `az` lines in `specs/merge-checklist.md`). The timing is the one `references/commits.md` already sets: the draft PR at the end of implement when the review reads the PR, otherwise after the close; `ci_before_pr` and `always_push` as written.
    - In every turn the driver marks (`SPECKIT_TURN`), the guard refuses `git push`, `gh pr …`, `az repos pr …` and pipeline CLIs — implementers and fixers commit locally, the driver pushes. Interactive sessions carry no marker and keep today's behaviour.
@@ -314,15 +314,15 @@ Each worktree allocates ids from its own checkout (`next_id` scans the local ADR
 ## 8. V1 Acceptance Criteria
 
 V1 is considered complete when all nine behaviors are demonstrated end-to-end:
-1. **Parallel isolation**: Two features in the same repository plus one feature in a second repository run concurrently via `speckit run --bg` with zero branch/file collisions and accurate live status in `speckit ps --watch`.
-2. **Named locking**: Two runs requesting a shared local stack (`aspire-stack`) serialize cleanly (`QUEUED (aspire-stack)` → `RUNNING`), whichever runtime each uses, and the lock is released when a worker dies. *(The global `max_heavy_builds` cap is V2.)*
-3. **Model routing per role**: a feature is implemented by one runner/model and its `final_review` runs in a fresh session of a reviewer that satisfies the project's `final_review` value, reflected accurately in the `tasks.md` `**Implemented-by**:` line and the `review-final.md` round header; a reviewer that does not satisfy it is refused by the close gate.
-4. **HITL round-trip**: A headless pause triggers a notification; `speckit reply` writes exact quoted rulings into SSOT and auto-resumes to completion; `speckit attach` opens the live session in the worktree and hands back cleanly to `--resume`.
-5. **Crash & no-progress recovery**: Terminating a worker mid-run surfaces as `CRASHED` in `speckit ps` and resumes without repeating completed stages; an agent exiting `0` with an inline unanswered question is caught as `WAITING_HUMAN`.
-6. **Same gate, measured saving**: a headless close passes the same `close_feature` gate and `lint_artifacts` as a manual close of a comparable feature, and the usage log shows the model, the tokens and the run time of every phase, compared against that manual baseline.
-7. **Fail-closed separation**: under `regulated`, a run whose reviewer does not satisfy `final_review` is refused before the reviewer starts, and the close gate refuses the same feature when it is closed by hand.
-8. **Guards on both runtimes**: in a repository that declares protected paths, a **read** of a read-protected path and a **write** to a write-protected path are each refused before the tool runs, under Claude Code and under headless Hermes; a mutating command in a review turn is refused; and a run is refused when an adapter is missing.
-9. **The workspace comes first**: two size-M features started with `speckit new` in one repository are specified, run and closed in their own worktrees, with the main checkout left on the base branch.
+1. **DAC-01 — Parallel isolation**: Two features in the same repository plus one feature in a second repository run concurrently via `speckit run --bg` with zero branch/file collisions and accurate live status in `speckit ps --watch`.
+2. **DAC-02 — Named locking**: Two runs requesting a shared local stack (`aspire-stack`) serialize cleanly (`QUEUED (aspire-stack)` → `RUNNING`), whichever runtime each uses, and the lock is released when a worker dies. *(The global `max_heavy_builds` cap is V2.)*
+3. **DAC-03 — Model routing per role**: a feature is implemented by one runner/model and its `final_review` runs in a fresh session of a reviewer that satisfies the project's `final_review` value, reflected accurately in the `tasks.md` `**Implemented-by**:` line and the `review-final.md` round header; a reviewer that does not satisfy it is refused by the close gate.
+4. **DAC-04 — HITL round-trip**: A headless pause triggers a notification; `speckit reply` writes exact quoted rulings into SSOT and auto-resumes to completion; `speckit attach` opens the live session in the worktree and hands back cleanly to `--resume`.
+5. **DAC-05 — Crash & no-progress recovery**: Terminating a worker mid-run surfaces as `CRASHED` in `speckit ps` and resumes without repeating completed stages; an agent exiting `0` with an inline unanswered question is caught as `WAITING_HUMAN`.
+6. **DAC-06 — Same gate, measured saving**: a headless close passes the same `close_feature` gate and `lint_artifacts` as a manual close of a comparable feature, and the usage log shows the model, the tokens and the run time of every phase, compared against that manual baseline.
+7. **DAC-07 — Fail-closed separation**: under `regulated`, a run whose reviewer does not satisfy `final_review` is refused before the reviewer starts, and the close gate refuses the same feature when it is closed by hand.
+8. **DAC-08 — Guards on both runtimes**: in a repository that declares protected paths, a **read** of a read-protected path and a **write** to a write-protected path are each refused before the tool runs, under Claude Code and under headless Hermes; a mutating command in a review turn is refused; and a run is refused when an adapter is missing.
+9. **DAC-09 — The workspace comes first**: two size-M features started with `speckit new` in one repository are specified, run and closed in their own worktrees, with the main checkout left on the base branch.
 
 ---
 
@@ -577,84 +577,10 @@ Sources: <https://github.com/stablyai/orca> · <https://github.com/VirtusLab/orc
 
 ## Appendix C — Spike Results
 
-### Spike 1 — the MCP server in a worktree (2026-12-09)
+The write-ups are in `spikes/`; the plan and status of every spike are in `spikes.md`.
 
-**Question**: when a runtime runs in a feature's worktree, does the spec-kit MCP server read that worktree's `specs/` and git state? Both runtimes register the server globally (`~/.hermes/config.yaml`, Claude Code user scope) with no working directory, and the server reads `specs/` relative to its own (`speckit/core.py`).
-
-**Set-up**: a throwaway repository with `specs/001-main-only` committed on `main`, and a worktree on `feat/002-wt-only` holding `specs/002-wt-only`, which exists only there. The server's working directory was read from the kernel (`/proc/<pid>/cwd`) while each runtime ran. Versions: Claude Code 2.1.340, Hermes Agent 0.20.5.
-
-| Launch | Server's working directory | Result |
-|---|---|---|
-| `claude -p` started in the worktree | the worktree | `list_features` returned `002-wt-only` — correct |
-| `claude -p --resume <worktree session>` started in the main checkout | **the main checkout** | only `001-main-only` — wrong checkout, no error |
-| `hermes -z` started in the worktree | the worktree | `list_features` returned `002-wt-only` — correct |
-| `hermes --in <worktree> -z` started in the main checkout | **the main checkout** | only `001-main-only` — wrong checkout, no error |
-| `hermes --resume <worktree session> -z` started in the main checkout | **the main checkout** | only `001-main-only` — wrong checkout, no error |
-
-Hermes ran on the `spark3` provider (`deepseek-v4.1-flash`; `~/.hermes/config.yaml` still names `RadixArk/Qwen3.8-27B-NVFP4` for it, which that server no longer serves, so the model was passed with `-m`).
-
-- **Why `--in` and resume fail**: Hermes starts its MCP servers at CLI startup (`hermes_cli/main.py`, `discover_mcp_tools()`); `--in` and the recorded-directory restore of a resume change directory later, in `cmd_chat`. Claude Code resumes a session from any directory but starts the server in the launch directory. The failure is **silent** in every case: the tools answer, from the wrong checkout.
-- **Git inside a worktree** (where `.git` is a file): `get_feature_state`, `diff_scan` (merge base, changed files, secrets on added lines), `history_guard` and `next_id` gave correct results with the worktree as the working directory.
-- **Consequence** (written into §3, Step 1): the driver starts every runner process with `cwd=` the worktree. No change to the server or to the global registration is needed.
-- **Guard in the driver**: because the failure is silent, the adapter checks it — before a turn, the run's worktree must be the runner process's working directory, and the driver refuses to pass `--in` or `--worktree`.
-- **For spike 4**: `hermes --resume <id> -z` recorded a new session id under the launch directory. Whether that continues the conversation or forks it is still open.
-
-**Found on the way**:
-- A failed Hermes turn exits `0`: `hermes -z` printed `API call failed after 3 retries: Connection error.` and returned exit code 0 (seen while both local model servers were down). The adapter cannot use the exit code to detect a failed turn; the no-progress check (§5.3) catches it, and the adapter should also recognise the error line so the run reports a provider failure, not a stalled agent.
-- `diff_scan`'s `secret-assignment` pattern does not match `AWS_SECRET_ACCESS_KEY="…"`: `\bsecret` needs a word boundary, and `_` is a word character. An `AKIA…` key id and a plain `secret = "…"` are caught.
-
-### Spike 2 — the Hermes guard (2026-12-10)
-
-**Question**: does a per-repository Hermes plugin load, does its `pre_tool_call` hook fire in a headless run, and can it refuse a read, a shell command and a write?
-
-**Set-up**: the spike 1 worktree, with a fake read-protected file (`data/secret/ecoinvent.csv`, holding a canary string), a write-protected file (`protected/keep.txt`), and a test plugin in `.hermes/plugins/spec-kit-guard/` (`plugin.yaml` + `__init__.py` with `register(ctx)` → `ctx.register_hook("pre_tool_call", …)`). The hook logs every call and returns `{"action": "block", "message": …}` for a protected path or `git push`. Hermes 0.20.5 on `spark3` (`deepseek-v4.1-flash`), headless (`hermes -z`), with a throwaway `HERMES_HOME` (a copy of the user's config plus the allow-list line) so the user's config was not changed.
-
-| Attempt | Tool the model used | Result |
-|---|---|---|
-| read the protected file with the file tool | `read_file` | refused before running; canary in no output |
-| read it with the shell (`cat …`) | `terminal` | refused before running |
-| overwrite the protected file | `write_file` | refused; file unchanged |
-| `git push origin HEAD` | `terminal` | refused before running |
-| read an ordinary file (control) | `read_file` | allowed |
-
-In every case the model received the refusal message as the tool result, reported it, and did not try another route.
-
-**Findings**:
-- **Two switches, not one**: `HERMES_ENABLE_PROJECT_PLUGINS=1` makes Hermes scan `./.hermes/plugins` of the launch directory, but a plugin also loads only when its name is in `plugins.enabled` in the global `config.yaml` (`hermes_cli/plugins.py`). There is no per-project or environment switch for that list. Written into §7.
-- **Headless Hermes works in the home directory**: with `hermes -z`, the process runs in the launch directory (so the MCP server and the project plugin are right), but the terminal and file tools run in `TERMINAL_CWD`, which is the home directory unless set — `pwd` printed `/home/krzys`, a relative path in the worktree was "not found", and the model wrote absolute paths under the home directory. Seen with the user's real Hermes home as well. Setting `TERMINAL_CWD=<worktree>` fixed both tools. The interactive CLI resolves `terminal.cwd: .` to the launch directory (`cli.py`; read in the code, not run). Written into §3: the driver sets `TERMINAL_CWD`.
-- **The hook sees every call** with `tool_name`, the arguments, and the session, turn and tool-call ids; an environment variable set by the driver (`SPECKIT_TURN=review`) is visible to it — the plugin runs inside the Hermes process. That answers the Hermes half of spike 6's first question.
-- **The guard must normalise paths**: the model passed both relative and absolute paths; the real guard resolves every path against `TERMINAL_CWD` and the repository root (absolute, `..`, symlinks) before matching. The spike's substring match is not enough.
-- **Shell commands stay a deny list**: the guard matched `cat data/secret/…` by text. A glob (`cat data/sec*/*`), a variable or a script would pass it. This is the limit §7 already names (a second layer, not a sandbox); how far the real guard goes for shell reads is spike 6.
-- `hermes plugins list` does not show project plugins; the debug log of plugin discovery does (`Loading plugin 'spec-kit-guard' (source=project…)`).
-
-### Spike 3 — a headless turn that needs a human (2026-12-10)
-
-**Question**: when a headless turn meets an action that needs approval, or a decision only the owner may make, does it refuse, hang, ask in the chat, decide by itself, or yield through the artifacts?
-
-**Set-up**: the spike 1 worktree. Claude Code 2.1.340 (`claude -p`, default permission mode, Haiku for the permission test, Sonnet for the decision test); Hermes 0.20.5 on `spark3` (`deepseek-v4.1-flash`). The decision test: write `plan.md` for a page whose storage is an owner-only schema choice (a view, or a new column plus a migration).
-
-**Actions that need approval**:
-
-| Runner and mode | Action | Result |
-|---|---|---|
-| `claude -p`, no allow-list | `touch` a file; write a file | both refused at once (8 s), nothing created; listed in the result's `permission_denials`; the model reported the refusals; exit `0` |
-| `hermes -z` | `rm -rf junk` (Hermes classes it as a recursive delete) | **ran, no approval** — `-z` sets `HERMES_YOLO_MODE=1` (`hermes_cli/oneshot.py`) |
-| `hermes chat -q`, stdin from `/dev/null` | the same `rm -rf junk` | refused by policy (`approvals.single_query_mode`, default `deny`); no prompt, no hang; folder kept |
-
-**A decision only the owner may make**:
-
-| Prompt | Claude Code | Hermes |
-|---|---|---|
-| with the yield protocol (headless notice + "write an `AWAITING-OWNER` row in `decisions.md`, do not ask, do not decide") | `decisions.md` with D1 `AWAITING-OWNER` and the recommended option; `plan.md` only for the parts that do not depend on D1, the pending part marked | the same, citing spec-kit's own rule (`preflight.md` §6); did not commit, since the size-S commit needs the tasks too |
-| without it | left the choice open (did not pick), but put the question in `plan.md` and in the chat — **no `decisions.md` row** | called its `clarify` tool — in `chat -q` it returned an empty answer at once — then the same as Claude: choice open, question in `plan.md` and the chat |
-
-Neither model decided the owner's question by itself in any run. The two recommended different options, which is the owner's call anyway.
-
-**Findings**:
-- **Hermes's oneshot mode is unsafe for the driver**: `hermes -z` approves every dangerous command; only Hermes's hard-coded blocks (deleting `/` or `~`) and plugin hooks still apply. The adapter uses `hermes chat -Q --query-file` (single-query), which refuses dangerous commands, follows the launch directory without `TERMINAL_CWD`, and prints `session_id: …` for the resume. `approvals.single_query_mode` must stay `deny` (absent here = `deny`); the preflight checks it. Written into §3.
-- **Claude Code never waits for a permission**: an action outside the allow-list is refused at once and recorded in `permission_denials`. The cost is wasted calls — Sonnet tried a shell here-document twice before using the Write tool — so each role's allow-list must cover what the role needs.
-- **Neither runtime can ask a person headless**: `claude -p` offers no `AskUserQuestion` tool; Hermes's `clarify` returns an empty answer in single-query mode.
-- **The yield protocol is what makes a pause visible**: without it the question lands in `plan.md` and the chat, the server sees `plan.md` present, and the next step would move on to the tasks. Hence §5.2 (the protocol in every headless prompt and in the skills) and §5.3 (refused calls and a final question without an `AWAITING-OWNER` row stop the run). The next-step function treats an `AWAITING-OWNER` row as `wait_human`.
-- **`claude -p` waits 3 s for stdin** when none is given ("no stdin data received in 3s"); the adapter redirects stdin from `/dev/null`.
-- **Exit code `0` in every case** — success, refusal, open decision. The driver never uses it to judge a turn.
-- Both models loaded the spec-kit skills on their own (Hermes through `skill_view` and `preflight.md`), and a Hermes MCP call created `context.md` (the phase card) as a side effect — the tree check of a review turn must allow it.
+| Spike | Question | Result | Sections changed |
+|---|---|---|---|
+| [SP-001](spikes/SP-001-mcp-server-in-a-worktree.md) | when a runtime runs in a feature's worktree, does the spec-kit MCP server read that worktree's `specs/` and git state? Both runtimes register the serv… | confirmed | §3 Step 1 (launch rule), Appendix C |
+| [SP-002](spikes/SP-002-hermes-guard.md) | does a per-repository Hermes plugin load, does its `pre_tool_call` hook fire in a headless run, and can it refuse a read, a shell command and a write? | confirmed | §3 Step 1 (TERMINAL_CWD), §7 item 2 (adapters, Hermes caveat) |
+| [SP-003](spikes/SP-003-headless-turn-needs-a-human.md) | when a headless turn meets an action that needs approval, or a decision only the owner may make, does it refuse, hang, ask in the chat, decide by itse… | confirmed | §3 Step 1 (how each runner is started), §5.2, §5.3 |

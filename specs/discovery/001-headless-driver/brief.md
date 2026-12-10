@@ -1,0 +1,39 @@
+# Discovery: Headless multi-model orchestration driver
+
+**Id**: 001-headless-driver · **Status**: spikes · **Owner**: Krzysztof Marecki
+**Epic**: [filled at hand-off — the epic this discovery feeds]
+
+> Created on 2026-12-10 from work done before the discovery workflow existed: the design, three review
+> rounds, the owner's rulings and spikes 1–3 date from 2026-12-08 to 2026-12-10 and are recorded here as
+> they happened. From SP-004 on, the work runs under `spec-kit discovery`.
+
+## Question
+Can a thin, deterministic driver run the back half of the spec-kit workflow headless — plan, implement, checks, cross-model final review, fixes, CI, close preparation — across several features and repositories on one machine, with Claude Code and Hermes as runners, while every spec-kit guarantee (the close gate, the evidence, the owner's recorded words) stays intact?
+
+## Why now
+The owner is the message bus between sessions today: each phase of each feature is started, watched and handed over by hand, which caps the work at one or two features at a time. Running three or four in parallel by hand is not workable, and review separation between models is kept by convention only.
+
+## The decision this discovery must enable
+- Build the driver here or adopt an existing orchestrator — **decided: build** (DD-007).
+- What the first version holds and what waits for V2 / V3 — **decided** (DD-008), the table in `design.md` § V1 Scope.
+- Whether the design is sound enough to start an epic: the assumptions about both runtimes' headless behaviour are tested by spikes (`spikes.md`) before any feature is specified.
+
+## Constraints
+- The server keeps no state; the files under `specs/` are the only truth — ADR 0001 (`docs/adr/0001-no-stored-state.md`).
+- One close gate behind every tool — ADR 0002; the driver passes the same gate as a manual close.
+- Evidence needs an oracle other than the implementing agent — ADR 0003.
+- Minimal dependencies, plain-script tests — ADR 0009; distribution by clone and install script — ADR 0010.
+- One skill source, two editions (Hermes, Claude Code) — ADR 0007; both runtimes are first-class runners.
+- Constitution (`specs/constitution.md`): rigor `standard`; base branch `initial-design`; `ci_before_pr: required`.
+- Modules the work touches (`docs/design/`): workflow-state, settings, integrity, skills, distribution.
+
+## Non-goals
+- No headless `specify` or `clarify`; no daemon or database; no GUI; no cross-feature dependency scheduling (V3).
+- No code-level design in this discovery: adapters, file layouts and function shapes belong to the features of the epic.
+
+## Refinements
+> One row per refinement or new constraint the owner adds after the first design — each opens the next cycle
+> (D2 → D5 on the delta). Also the row for a NOT-READY verdict. Empty in cycle 1.
+
+| Cycle | Date | Refinement or new constraint (the owner's words) | Ruling |
+|-------|------|--------------------------------------------------|--------|
