@@ -49,7 +49,7 @@ All three refusals were also listed in the result's `permission_denials`; the ca
 
 ## Not covered
 - Hermes's own search tool (`search_files`) against an ignore file; the full matrix through a real Hermes turn.
-- The runtimes' sandboxes, which are the real answer to a script that opens the file — V2 (DD-014).
+- The runtimes' sandboxes, which are the real answer to a script that opens the file — 2.0 (DD-014).
 
 ## Found on the way
 - For the owner, about oesgpoint: the rule "never read ecoinvent data" cannot be enforced by a hook against a recursive search or a script if the data sits inside the working tree. Whether those tables are tracked, ignored or outside the repository decides how exposed they are; a new worktree contains only tracked files.

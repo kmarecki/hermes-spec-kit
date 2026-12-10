@@ -15,7 +15,7 @@ The owner is the message bus between sessions today: each phase of each feature 
 
 ## The decision this discovery must enable
 - Build the driver here or adopt an existing orchestrator — **decided: build** (DD-007).
-- What the first version holds and what waits for V2 / V3 — **decided** (DD-008), the table in `design.md` § V1 Scope.
+- What the first version holds and what waits for 2.0 / 3.0 — **decided** (DD-008), the table in `design.md` § 1.0 Scope.
 - Whether the design is sound enough to start an epic: the assumptions about both runtimes' headless behaviour are tested by spikes (`spikes.md`) before any feature is specified.
 
 ## Constraints
@@ -29,7 +29,7 @@ The owner is the message bus between sessions today: each phase of each feature 
 - Modules the work touches (`docs/design/`): workflow-state, settings, integrity, skills, distribution.
 
 ## Non-goals
-- No headless `specify` or `clarify`; no daemon or database; no GUI; no cross-feature dependency scheduling (V3).
+- No headless `specify` or `clarify`; no daemon or database; no GUI; no cross-feature dependency scheduling (3.0).
 - No code-level design in this discovery: adapters, file layouts and function shapes belong to the features of the epic.
 
 ## Refinements
@@ -38,9 +38,9 @@ The owner is the message bus between sessions today: each phase of each feature 
 
 | Cycle | Date | Refinement or new constraint (the owner's words) | Ruling |
 |-------|------|--------------------------------------------------|--------|
-| 2 | 2026-12-10 | Readiness round 5 said NOT-READY: the rules of the next step read records that do not exist and stall in loops; the scope and criteria tables miss V1 work. The owner accepted the verdict — "Yes, open cycle 2" — and ruled on the review rule and four risks. Cycle 2 reworks the next-step rules, §2.4, §2.5, §7 item 1, the SC and DAC tables and the leftovers; the only new spike is Hermes's search against an ignore file | DD-016 |
+| 2 | 2026-12-10 | Readiness round 5 said NOT-READY: the rules of the next step read records that do not exist and stall in loops; the scope and criteria tables miss 1.0 work. The owner accepted the verdict — "Yes, open cycle 2" — and ruled on the review rule and four risks. Cycle 2 reworks the next-step rules, §2.4, §2.5, §7 item 1, the SC and DAC tables and the leftovers; the only new spike is Hermes's search against an ignore file | DD-016 |
 | 3 | 2026-12-10 | Readiness round 7 said NOT-READY, narrowly: three of the nine invariants are flawed, criteria lack a way to verify them, five risks are unnamed, and the discovery workflow is not merged where the hand-off runs. The owner ruled on ids (DD-024) and locks (DD-025) and will merge PR #5 (DD-023). Cycle 3 is a text-only pass on F65–F78 | DD-023 |
 | 4 | 2026-12-10 | At readiness round 9 (READY-WITH-RISKS) the owner accepted seven risks (DD-029 … DD-035) but not yield reliability: "Spike it before hand-off" — measure, over many headless turns per model, whether a model writes a `question` for an owner decision or decides it silently | DD-028 |
 | 5 | 2026-12-10 | At readiness round 11 (READY-WITH-RISKS) the owner ruled the yield residual (DD-038: the protocol names the tier and constitution exceptions; assumptions surfaced after every turn) and asked for the systemd scope to be measured before hand-off: "Spike it now" | DD-039 |
-| 6 | 2026-12-10 | After readiness round 13 the owner added: first-come locks in V1 (DD-040, "add FIFO in V1"); vetted runner versions and no automatic update (DD-041); SP-015's untried cases spiked again (DD-042); the requirement to always see inside a running headless session (DD-043), and to jump into one and work inside it (DD-044) | DD-040 |
-| 7 | 2026-12-10 | After readiness round 15 the owner brought a critical review from another model that names feature creep and proposes thirteen cuts for V1, and asked for the pros and cons of each. The owner then ruled cut by cut: the first-come lock queue, `speckit vet`, the wait for a Claude limit, the sweep fallback and the tokens of interactive phases leave V1; the clean environment becomes a pattern deny-list with a strict opt-in; the review turn's save-restore-retry, the bug per failing criterion, `attach --now` with `ATTACHED` and the assumption overrule stay. Cycle 7 is a cut round on that delta — no new spike | DD-046 |
+| 6 | 2026-12-10 | After readiness round 13 the owner added: first-come locks in 1.0 (DD-040, "add FIFO in V1"); vetted runner versions and no automatic update (DD-041); SP-015's untried cases spiked again (DD-042); the requirement to always see inside a running headless session (DD-043), and to jump into one and work inside it (DD-044) | DD-040 |
+| 7 | 2026-12-10 | After readiness round 15 the owner brought a critical review from another model that names feature creep and proposes thirteen cuts for 1.0, and asked for the pros and cons of each. The owner then ruled cut by cut: the first-come lock queue, `speckit vet`, the wait for a Claude limit, the sweep fallback and the tokens of interactive phases leave 1.0; the clean environment becomes a pattern deny-list with a strict opt-in; the review turn's save-restore-retry, the bug per failing criterion, `attach --now` with `ATTACHED` and the assumption overrule stay. Cycle 7 is a cut round on that delta — no new spike | DD-046 |

@@ -5,7 +5,7 @@
 
 ## Cycle 1 — 2026-12-09
 
-The readiness pass asked: is the design enough to start an epic? Verdict then: enough to start two pieces, not the whole of V1.
+The readiness pass asked: is the design enough to start an epic? Verdict then: enough to start two pieces, not the whole of 1.0.
 
 ### Gaps
 | Gap | Kind | Handling |
@@ -19,11 +19,11 @@ The readiness pass asked: is the design enough to start an epic? Verdict then: e
 | Stopping a detached worker and its children; lock release on death; notification from a detached process | implementation-shaping unknown | SP-007 |
 | `core.hooksPath` across the worktrees of one repository | implementation-shaping unknown | SP-008 |
 | What `claude -p` prints and returns when a turn hits the usage limit | implementation-shaping unknown | SP-009 |
-| The typed next step has a shape but no rules: which derived state gives which step; what marks the tail as run and the close approval as given; the payload per step | paper exercise | written into design.md § V1 Scope → *Rules of the next step*, checked against a closed feature (oesgpoint `462`): two facts are not recorded today and become prerequisites |
+| The typed next step has a shape but no rules: which derived state gives which step; what marks the tail as run and the close approval as given; the payload per step | paper exercise | written into design.md § 1.0 Scope → *Rules of the next step*, checked against a closed feature (oesgpoint `462`): two facts are not recorded today and become prerequisites |
 | Six settings have no name or syntax: the role → runner/model split, the per-feature override, the `lock:` tag, protected paths and forbidden commands, `plan_mode`, the post-worktree hook (`runner_env` was named later) | paper exercise | written into design.md §2.5 |
 | Run mechanics: the run record's fields, where worktrees live, whether `reply` restarts or signals a worker, the timeout value, how the `speckit` command is installed | paper exercise | the record, the worktree location and `reply` written into design.md §3 → *The Run Record and Where Worktrees Live*; the timeout's value and the installation are left to the epic's features |
-| Seven contradictions and V2 leftovers | contradiction / leftover | fixed — `review.md` round 4 (F22–F27) |
-| The runtimes' own sandboxes for agent shell commands | implementation-shaping unknown | not a V1 spike — V2 (DD-014); to be spiked before V2 |
+| Seven contradictions and 2.0 leftovers | contradiction / leftover | fixed — `review.md` round 4 (F22–F27) |
+| The runtimes' own sandboxes for agent shell commands | implementation-shaping unknown | not a 1.0 spike — 2.0 (DD-014); to be spiked before 2.0 |
 
 ### Spikes — in order
 | ID | Question | Hypothesis · alternatives | Evidence that settles it | Method | Timebox | Status | Result → consequence |
@@ -52,7 +52,7 @@ Opened by DD-016 after readiness round 5 (NOT-READY). The round found no spike w
 ### Gaps
 | Gap | Kind | Handling |
 |---|---|---|
-| Rules of the next step read records that do not exist and stall in loops (F28–F32) | paper exercise | rewritten in design.md § V1 Scope — the rows, the prerequisites, the driver's commits |
+| Rules of the next step read records that do not exist and stall in loops (F28–F32) | paper exercise | rewritten in design.md § 1.0 Scope — the rows, the prerequisites, the driver's commits |
 | `final_review` values against lint's scale and ADR 0003 (F33) | owner ruling | DD-017; design.md §2.4 |
 | Roles, scope rows, criteria, commits, leftovers (F34–F37, F39–F45) | paper exercise / contradiction | design.md §2.4, §2.5, §6, §7, §8, the scope table |
 | Does Hermes's own search tool honour an ignore file? (F38) | design-changing unknown for DAC-08 | SP-011 |
@@ -151,8 +151,8 @@ Opened by the owner's rulings on the cut round (round 16, DD-046 … DD-052). Th
 |---|---|---|
 | The six cuts (F127 … F132) and the text slips (F140) | paper exercise | design.md — cycle 7 commit |
 | The `test_author` step (F138, second half) | owner ruling | DD-054: stays |
-| How DD-048 and DD-049 read "cut" (a hand-kept list with refusal; a pause that names the reset time) | owner ruling | DD-048 corrected by DD-053: no version check; DD-049 to confirm |
-| Earlier spikes: does cycle 7 invalidate any? | — | none. SP-015 and SP-016 now carry SC-17 alone (the sweep fallback is gone). SP-009 stays deferred and matters less: V1 only has to recognise a limit and read its reset time, not time a resume by it. SP-005's Hermes token reading stays in use for headless turns; its transcript reading for interactive Claude sessions is no longer used in V1 |
+| How DD-048 and DD-049 read "cut" (a hand-kept list with refusal; a pause that names the reset time) | owner ruling | DD-048 corrected by DD-053: no version check; DD-049 confirmed by DD-055 |
+| Earlier spikes: does cycle 7 invalidate any? | — | none. SP-015 and SP-016 now carry SC-17 alone (the sweep fallback is gone). SP-009 stays deferred and matters less: 1.0 only has to recognise a limit and read its reset time, not time a resume by it. SP-005's Hermes token reading stays in use for headless turns; its transcript reading for interactive Claude sessions is no longer used in 1.0 |
 
 ### Spikes — in order
 No new spike.
