@@ -64,3 +64,19 @@ Opened by DD-016 after readiness round 5 (NOT-READY). The round found no spike w
 | SP-011 | Does Hermes's built-in search (`search_files`) skip a path listed in `.ignore` or `.gitignore`? | H: yes, like Claude Code's · A1: it honours `.gitignore` only · A2: it honours neither | definitive: the canary in the tool's result, with and without each ignore file | the SP-002 worktree and canary, guard off, one headless Hermes turn per case | 1 hour | refuted | Hermes's search returned the canary in all three cases: without ripgrep it falls back to `grep -r`, which honours no ignore file → §7 item 2: ripgrep required where Hermes runs, the Hermes adapter filters search results; DAC-08 names both |
 
 **Approved-by**: Krzysztof Marecki — "Yes, open cycle 2 (Recommended)" — 2026-12-10 (the option said: "no new spikes except a Hermes search probe"; DD-016).
+
+## Cycle 3 — 2026-12-10
+
+Opened by readiness round 7 (NOT-READY, narrowly). A text-only pass: no gap in it is an unknown that a spike could settle.
+
+### Gaps
+| Gap | Kind | Handling |
+|---|---|---|
+| Invariants 1–5, the prerequisites, the criteria, the leftovers (F65–F69, F72–F78) | paper exercise | design.md — cycle 3 commit |
+| Aliases vs canonical ids (F70), locks on agent-run steps (F71) | owner ruling | DD-024, DD-025 |
+| Earlier spikes: does cycle 3 invalidate any? | — | none: SP-001 … SP-011 stand; SP-009 stays deferred |
+
+### Spikes — in order
+No new spikes.
+
+**Approved-by**: Krzysztof Marecki — "yes cycle 3 review no spikes" — 2026-12-10.
