@@ -27,7 +27,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
   `SP-###` and discovery number, and lint — a finding without an outcome, a ruling not quoted, a
   finished spike without a write-up or a consequence, an invalidated spike with no successor,
   accepted without a READY verdict (regulated: without a named approver); code in `design.md` is
-  a warning. `project_status` lists the discoveries and hints at one that is ready but has no epic.
+  a warning. **Hand-off coverage**: once an epic names the discovery, an acceptance criterion
+  (`DAC-##`) missing from `epic.md`, or a V1 scope row (`SC-##`) or deferred spike that no feature
+  row names, is an error unless the epic drops it by name; a ruling the plan does not cite is a
+  warning. `project_status` lists the discoveries and hints at one that is ready but has no epic.
 
 ### Added — duplicate ADR numbers are caught
 - `lint_artifacts` reports **"ADR files share a number"** as an error on every open feature, and

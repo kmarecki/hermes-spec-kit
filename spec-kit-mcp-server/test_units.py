@@ -774,6 +774,35 @@ def test_discovery_state():
     with project({**conv.copy(), "specs/git-conventions.md": "discovery_dir: specs/discovery\ndiscovery_da: other-agent\n", R + "brief.md": brief.replace("design ·", "dropped ·")}):
         st = rs.discovery_report("001-driver")
         check("discovery_da is read; a dropped discovery is dropped", st["devils_advocate"] == "other-agent" and st["stage"] == "dropped", str(st))
+    # hand-off coverage: what the design promised must reach the epic that names it
+    dz = ("# Driver — Design\n\n## 2. Scope by version\n| ID | In V1 | Later |\n|---|---|---|\n| SC-01 | run loop | caps |\n| SC-02 | hooks | |\n\n"
+          "## 7. Acceptance criteria for V1\n- **DAC-01** parallel isolation\n- **DAC-02** named locking\n")
+    dec2 = decisions + "| DD-002 | 2026-12-09 | ruling | D2 | sync? | merge only | rebase | user: \"merge only\" | — |\n"
+    sp = spikes(cyc(1, "| SP-001 | cwd? | H · A | /proc | probe | ½ day | confirmed | §3 changed |\n| SP-002 | limit? | H · A | run | wait | ½ day | deferred | probe in the adapter feature |\n"))
+    handed = {**base, R + "design.md": dz, R + "decisions.md": dec2, R + "spikes.md": sp, R + "spikes/SP-001-cwd.md": "# SP-001\n",
+              R + "review.md": review(ok_round, ready), R + "brief.md": accepted, "specs/git-conventions.md": "rigor: standard\ndiscovery_dir: specs/discovery\nepics_dir: specs/epics\n"}
+    E = "specs/epics/010-driver/"
+    with project(handed):
+        st = rs.discovery_report("001-driver")
+        check("accepted with no epic yet: no hand-off errors", st["stage"] == "accepted" and st["handoff"] is None and not st["errors"], str(st))
+    with project({**handed, E + "epic.md": "# Epic\n**Discovery**: 001-driver\n- **EAC-001** isolation (DAC-01)\n"}):
+        st = rs.discovery_report("001-driver")
+        check("the epic is found by its **Discovery**: line", st["handoff"]["epic"] == "010-driver", str(st["handoff"]))
+        check("an acceptance criterion the epic does not carry is an error", any("DAC-02" in e for e in st["errors"]) and not any("DAC-01" in e for e in st["errors"]), str(st["errors"]))
+        check("scope rows, rulings and deferred spikes wait for the epic's plan and features", not any(x in e for e in st["errors"] + st["warnings"] for x in ("SC-0", "DD-00", "SP-002")))
+    full = {**handed, E + "epic.md": "# Epic\n**Discovery**: 001-driver\n- **EAC-001** isolation (DAC-01)\n- **EAC-002** locking (DAC-02)\n",
+            E + "plan.md": "# Plan\nED-001 accepted risk (DD-001)\n", E + "features.md": "| # | Feature |\n|---|---|\n| 1 | run loop (SC-01) |\n"}
+    with project(full):
+        st = rs.discovery_report("001-driver")
+        check("a V1 scope row with no feature is an error", any("SC-02" in e for e in st["errors"]) and not any("SC-01" in e for e in st["errors"]), str(st["errors"]))
+        check("a deferred spike no feature picks up is an error", any("SP-002" in e for e in st["errors"]))
+        check("a ruling the epic plan does not cite is a warning", any("DD-002" in w for w in st["warnings"]) and not any("DD-001" in w for w in st["warnings"]), str(st["warnings"]))
+    with project({**full, E + "features.md": "| # | Feature |\n|---|---|\n| 1 | run loop (SC-01) |\n| 2 | adapters — probe SP-002 |\n", E + "epic.md": full[E + "epic.md"] + "\nOut of scope: SC-02 dropped — owner: \"later\"\n", E + "plan.md": "DD-001 DD-002\n"}):
+        st = rs.discovery_report("001-driver")
+        check("covered, or dropped in the epic by name: clean", not st["errors"] and not st["warnings"] and st["handoff"]["uncovered"] == [], str(st))
+    with project({**handed, R + "design.md": design, R + "brief.md": brief}):
+        st = rs.discovery_report("001-driver")
+        check("a design without DAC / SC ids at hand-off: a warning that coverage cannot be checked", any("DAC" in w for w in st["warnings"]), str(st["warnings"]))
     tpl = Path(__file__).resolve().parent.parent / "src" / "templates"
     raw = {R + f"{n}.md": (tpl / f"discovery-{n}-template.md").read_text() for n in ("brief", "design", "review", "spikes")}
     with project({**conv, **raw}):

@@ -26,6 +26,7 @@ day-to-day usage.
     - [Brownfield Shortcut](#brownfield-shortcut)
 5.  [Reopen Mode: Fixing Closed Features](#reopen-mode-fixing-closed-features)
 6.  [Phase Reference](#phase-reference)
+    - [Discovery: before an epic](#discovery-before-an-epic)
 7.  [Branch Strategy](#branch-strategy)
 8.  [Git Commit Conventions](#git-commit-conventions)
 9.  [Spec Health Score](#spec-health-score)
@@ -916,6 +917,44 @@ scores, flagging any requirement status changes for user resolution.
 
 ---
 
+### Discovery: before an epic
+
+Use `spec-kit discovery [name]` when the architecture is not settled yet — you have a question, not
+a feature list. It is opt-in: the skill asks once for `discovery_dir` (default `specs/discovery`) and
+writes it to `specs/git-conventions.md`. A discovery holds **high-level design only**; spike code is
+thrown away and never committed.
+
+| Stage | You do | Output in `[discovery_dir]/NNN-name/` |
+|---|---|---|
+| D1 Frame | confirm the question and the decision it must enable | `brief.md` |
+| D2 Design ⇄ devil's advocate | draft the design with the model; another model attacks it; you rule on what only you can decide | `design.md`, `review.md`, `decisions.md` (`DD-###`, your words quoted) |
+| D3 Spike plan | approve which unknowns are tested, and in what order | `spikes.md` |
+| D4 Spikes | read each result | `spikes/SP-###-name.md`, the design patched |
+| D5 Reconcile | accept the readiness verdict | a readiness round in `review.md` |
+| D6 Hand-off | start the epic | `brief.md` → accepted |
+
+- **The devil's advocate** is another model: `discovery_da` (`fresh` · `other-model` · `other-family` ·
+  `other-agent`; by default mvp `fresh`, standard `other-model`, regulated `other-family`). You may paste
+  findings from any other tool; every finding is checked against its source before it is accepted.
+- **It may loop.** Refine the design or add a constraint at any time — also after a READY verdict. The
+  model adds a row to `brief.md` → `## Refinements`, and a new cycle reviews and spikes only what changed.
+- **Where am I?** `spec-kit discovery status [name]` (`mcp_spec_kit_discovery_status`): the cycle, the
+  stage, the next spike, and anything left unfinished.
+- **Hand-off.** Start the epic with `spec-kit epic [name]` and say which discovery it comes from. The epic
+  takes its goal, scope, acceptance criteria and rulings from the discovery and does not ask them again.
+  The design's acceptance criteria (`DAC-##`) and V1 scope rows (`SC-##`) must each reach the epic or be
+  dropped there by name — the status tool reports any that were left out.
+
+```text
+spec-kit discovery headless-driver          # D1: frame the question
+spec-kit discovery headless-driver          # again: continues at the stage the files show
+run spike SP-004                            # D4: one spike
+spec-kit discovery status headless-driver   # cycle, stage, open items
+spec-kit epic headless-driver               # D6 → E1, with **Discovery**: NNN-headless-driver
+```
+
+---
+
 ## Branch Strategy
 
 | Operation | Branch name | Created by |
@@ -1054,6 +1093,7 @@ The server uses the official [mcp Python SDK](https://pypi.org/project/mcp/) (`F
 | `mcp_spec_kit_close_feature` | Validate the close: a close document with `## Architecture Decisions` (and `change-record.md` where required), then the close gate — tasks done, no open bug, verified bugs have Verified-by, acceptance tests frozen (unless `test_freeze: off`), no test that passed in the failing run, the acceptance round PASS and fresh, the final review READY and fresh and inside its cap, `ci_before_pr`, rigor regulated: a clean lint. Returns the `## Facts` block ending in a `- Gate: passed <time> at <commit>` line |
 | `mcp_spec_kit_update_artifact` | Confirm an artifact is on disk |
 | `mcp_spec_kit_auto_detect_features` | Derived state of all features |
+| `mcp_spec_kit_discovery_status` | A discovery derived from its files: cycle, stage, what comes next, the next spike and ids, lint; after the hand-off, what the epic left out. Without an id: the list and the next number |
 | `mcp_spec_kit_next_id` | Next BUG / T / BF / AC id, ADR or EPIC number |
 | `mcp_spec_kit_lint_artifacts` | Schema lint of bugs.md, tasks.md, history.md, ACs, rounds; the failing run (a RED file with no failing test, a test that never failed), `**Tests-by**` with `test_author`, the profile keys' rules |
 | `mcp_spec_kit_acceptance_freeze` | Freeze the acceptance tests after RED; `red_results=…` records the failing run per AC (refused when no acceptance test fails in it) |
@@ -1180,6 +1220,7 @@ Installed to `~/.hermes/skills/spec-kit/templates/`:
 | close-template.md | Phase 6 | Lightweight close |
 | history-template.md | Phase transitions (size L by default — `history: large`) | Append-only log entries |
 | epic-template.md · epic-plan-template.md · epic-features-template.md · epic-review-template.md · epics-index-template.md | `spec-kit epic` (opt-in `epics_dir`) | E1 specify (goal, EACs, rules) · E2 plan (target architecture, ED decisions, sequencing) · E3 breakdown (ordered features) · E3.5 / E6 reviews with devil's advocate |
+| discovery-brief-template.md · discovery-design-template.md · discovery-review-template.md · discovery-spikes-template.md · discovery-spike-template.md | `spec-kit discovery` (opt-in `discovery_dir`) | Brief, high-level design, devil's advocate rounds, spike plan, one spike write-up |
 | design-doc-template.md | `spec-kit design` (opt-in `design_dir`) | Living module design: components, flow, seams, invariants, security, debt |
 | change-record-template.md | Close | The auditor's one page: ticket, risk tier, security impact, approvals, verification, rollback, timeline |
 | git-conventions-template.md | Project setup | Git branch/commit conventions |

@@ -32,7 +32,7 @@ metadata:
 4. **D4 Spikes** → `spikes/SP-###-name.md` [D4 Spikes]: one at a time, in a throwaway environment, measured directly; the write-up names the design sections it changed, patched in the same commit; what is found on the way is reported, not fixed; a result that breaks the design → back to D2.
 5. **D5 Reconcile** → `design.md`, a readiness round in `review.md` [D5 Reconcile]: every consequence in its section, contradictions and leftovers swept, accepted risks with owner and date, the scope table final; verdict READY-FOR-EPIC / READY-WITH-RISKS / NOT-READY; **WAIT** for the owner.
 6. **Refine — a new cycle** [Cycles]: the owner refines or constrains the design (also after a READY verdict, also after hand-off), or the verdict is NOT-READY → one row in `brief.md` `## Refinements` and a ruling in `decisions.md`; the next cycle runs D2 → D5 on the delta only — earlier spikes are kept, each marked still valid or `invalidated`.
-7. **D6 Hand-off** [D6 Hand-off]: Status → accepted; `spec-kit epic [name]` with `**Discovery**: [discovery]` reads the brief, the design, the rulings and the open spikes — and decides none of them again.
+7. **D6 Hand-off** [D6 Hand-off]: Status → accepted; `spec-kit epic [name]` with `**Discovery**: [discovery]` reads the brief, the design, the rulings and the open spikes — and decides none of them again; `mcp_spec_kit_discovery_status` then reports every acceptance criterion (`DAC-##`), V1 scope row (`SC-##`) or deferred spike the epic left out.
 - Each stage and each spike ends in its own commit (`spec-kit/references/commits.md`), after `mcp_spec_kit_discovery_status` shows no error.
 
 ## Done when

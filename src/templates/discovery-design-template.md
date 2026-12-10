@@ -8,9 +8,12 @@
 [Goals for the first version · explicit non-goals]
 
 ## 2. Scope by version
-| In V1 | Later (V2 / V3) |
-|---|---|
-| | |
+| ID | In V1 | Later (V2 / V3) |
+|---|---|---|
+| SC-01 | | |
+
+> Each V1 row keeps its `SC-##` for good: the epic's `features.md` names it in the feature that delivers it
+> (`discovery_status` reports a row no feature picked up).
 
 ## 3. Design
 [Components and their responsibilities · boundaries · contracts (prose or a data shape) · who decides what]
@@ -27,7 +30,7 @@
 [What exists, what it lacks, why build / adopt / drop — with sources]
 
 ## 7. Acceptance criteria for V1
-1. [Behaviour demonstrated end to end — these become the epic's EAC-###]
+- **DAC-01** [Behaviour demonstrated end to end — the epic's `EAC-###` cite these ids; `discovery_status` reports one the epic does not carry]
 
 ## Appendix — Spike results
 | Spike | Question | Result | Sections changed |

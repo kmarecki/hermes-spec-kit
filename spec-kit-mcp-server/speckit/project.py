@@ -70,8 +70,7 @@ def project_report():
         st = discovery_report(r)
         discoveries.append({k: st[k] for k in ("discovery", "status", "cycle", "stage", "verdict", "next_spike")} | {"errors": len(st["errors"])})
         if st["stage"] == "D6 hand-off":
-            epics_dir = conv.get("epics_dir")
-            named = epics_dir and Path(epics_dir).is_dir() and any(re.search(rf"\*\*Discovery\*\*:\s*`?{re.escape(r)}\b", p.read_text(errors="replace")) for p in Path(epics_dir).glob("*/epic.md"))
+            named = st["handoff"] is not None
             if not named:
                 hints.append(f"discovery {r} is {st['verdict']} but no epic names it — hand it off: set its brief to accepted and start 'spec-kit epic' with **Discovery**: {r}")
         if st["errors"]:

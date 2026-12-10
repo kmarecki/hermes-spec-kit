@@ -111,6 +111,47 @@ def list_discoveries():
     return sorted(p.name for p in d.iterdir() if p.is_dir() and not p.name.startswith(".")) if d and d.is_dir() else []
 
 
+def epic_of(discovery):
+    """The epic directory whose epic.md names this discovery in `**Discovery**:` — or None."""
+    epics_dir = _conventions().get("epics_dir")
+    if not epics_dir or not Path(epics_dir).is_dir():
+        return None
+    rx = re.compile(rf"\*\*Discovery\*\*:\s*`?{re.escape(discovery)}(?![\w-])")
+    return next((p.parent for p in sorted(Path(epics_dir).glob("*/epic.md")) if rx.search(_read(p))), None)
+
+
+def _handoff(discovery, design, decisions, spikes, late):
+    """What the design promised against the epic that names it: (report | None, errors, warnings).
+    Acceptance criteria (DAC-##) must appear in epic.md; V1 scope rows (SC-##) and deferred spikes in
+    features.md — or be dropped by name in epic.md; rulings (DD-###) should be cited in the epic plan.
+    Each check starts when the epic file it reads exists."""
+    errors, warnings = [], []
+    dacs = sorted(set(re.findall(r"\bDAC-\d+", design)))
+    scope = sorted({c[0] for c in _rows(design, r"SC-\d+") if len(c) > 1 and _filled(c[1])})
+    if late and not (dacs and scope):
+        warnings.append("design.md has no DAC-## acceptance criteria or no SC-## scope rows — the hand-off to an epic cannot be checked for coverage")
+    ed = epic_of(discovery)
+    if ed is None:
+        return None, errors, warnings
+    epic, plan, features = _read(ed / "epic.md"), _read(ed / "plan.md"), _read(ed / "features.md")
+    has = lambda i, text: re.search(rf"\b{i}\b", text) is not None
+    uncovered = [d for d in dacs if not has(d, epic)]
+    for d in uncovered:
+        errors.append(f"hand-off: acceptance criterion {d} of design.md is not carried by {ed.name}/epic.md — cite it in an EAC, or drop it there by name with the owner's words")
+    if features:
+        deferred = [x["id"] for x in spikes if x["status"] == "deferred"]
+        for i in scope + deferred:
+            if not has(i, features) and not has(i, epic):
+                uncovered.append(i)
+                what = "deferred spike" if i.startswith("SP-") else "V1 scope row"
+                errors.append(f"hand-off: {what} {i} reaches no row of {ed.name}/features.md — name it in the feature that delivers it, or drop it by name in epic.md")
+    if plan:
+        for c in _rows(decisions, r"DD-\d+"):
+            if "ruling" in " ".join(c).lower() and not has(c[0], plan) and not has(c[0], epic):
+                warnings.append(f"hand-off: ruling {c[0]} is not cited in {ed.name}/plan.md — the epic should carry it as an ED-### and not decide it again")
+    return {"epic": ed.name, "acceptance_criteria": len(dacs), "scope_rows": len(scope), "uncovered": uncovered}, errors, warnings
+
+
 def _lint(rd, brief, design, rounds, decisions, spikes, cycle, status):
     errors, warnings = [], []
     for r in rounds:
@@ -194,10 +235,12 @@ def discovery_report(discovery):
         stage, nxt = "accepted", "handed off — a later refinement opens a new cycle (brief.md `## Refinements`)"
     else:
         stage, nxt = "D6 hand-off", "set brief.md Status to accepted and start the epic with **Discovery**: " + discovery
+    handoff, h_err, h_warn = _handoff(discovery, design, decisions, spikes, stage in ("D5 reconcile", "D6 hand-off", "accepted"))
+    errors, warnings = errors + h_err, warnings + h_warn
     counts = {k: sum(1 for s in spikes if s["status"] == k) for k in _SPIKE_STATUSES}
     nums = [int(s["id"].split("-")[1]) for s in spikes]
     return {"discovery": discovery, "status": status, "cycle": cycle, "stage": stage, "next": nxt,
             "verdict": readiness["verdict"] if readiness else None, "devils_advocate": da,
             "rounds": len(rounds), "spikes": counts, "next_spike": open_spikes[0] if open_spikes else None,
-            "next_spike_id": f"SP-{(max(nums) + 1) if nums else 1:03d}", "errors": errors, "warnings": warnings,
+            "next_spike_id": f"SP-{(max(nums) + 1) if nums else 1:03d}", "handoff": handoff, "errors": errors, "warnings": warnings,
             "note": "derived from the files on every call; a new row in brief.md `## Refinements` opens the next cycle"}

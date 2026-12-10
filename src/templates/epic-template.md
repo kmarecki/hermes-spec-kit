@@ -33,6 +33,7 @@ should be able to say "no" to it.]
 
 ## Epic acceptance criteria *(the done-when — measurable, verifiable at the end)*
 
+- *(from a discovery: each EAC cites the `DAC-##` it carries, e.g. "… (DAC-01)"; a criterion or scope row left out is dropped here by name, with the owner's words)*
 - **EAC-001** [outcome, e.g. "every Analyze tab serves from the reader; no V2 request reaches a V1 reporting SP"] — Verify: [feature ACs AC-… of NNN / probe / command / user]
 - **EAC-002** [outcome] — Verify: […]
 
