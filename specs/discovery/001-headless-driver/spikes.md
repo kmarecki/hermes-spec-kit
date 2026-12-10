@@ -157,4 +157,4 @@ Opened by the owner's rulings on the cut round (round 16, DD-046 … DD-052). Th
 ### Spikes — in order
 No new spike.
 
-**Approved-by**: [the owner's words — pending]
+**Approved-by**: Krzysztof Marecki — "no spikes" — 2026-12-10.
