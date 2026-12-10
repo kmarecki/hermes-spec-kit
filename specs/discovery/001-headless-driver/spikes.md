@@ -141,3 +141,20 @@ Opened by the owner's additions after readiness round 13 (DD-040 … DD-044).
 | SP-018 | Can a headless turn be interrupted mid-tool-call and the session taken over? | H: SIGINT ends the turn and its command; the session stays consistent · A: the session breaks; the command keeps running | definitive: the command's effect, the session records, the resumed model's account | one interrupted three-call turn per runtime, resumed | 1 hour | confirmed | Both: the command stopped, the session intact, the model knows what was cut off → §3 Step 3 `attach` (end of turn by default, `--now`), §4.2 `ATTACHED`, DAC-19 |
 
 **Approved-by**: Krzysztof Marecki — "spike again" · "i need to always have possibility to see injside headless sessions what is going on" · "the requirement is that i can jum into headless sessions and then I can work inside them" — 2026-12-10 (DD-042, DD-043, DD-044).
+
+## Cycle 7 — 2026-12-10
+
+Opened by the owner's rulings on the cut round (round 16, DD-046 … DD-052). The delta only removes or narrows behaviour: no gap in it is an unknown that a spike could settle.
+
+### Gaps
+| Gap | Kind | Handling |
+|---|---|---|
+| The six cuts (F127 … F132) and the text slips (F140) | paper exercise | design.md — cycle 7 commit |
+| The `test_author` step (F138, second half) | owner ruling | open |
+| How DD-048 and DD-049 read "cut" (a hand-kept list with refusal; a pause that names the reset time) | owner ruling | to confirm at the readiness round |
+| Earlier spikes: does cycle 7 invalidate any? | — | none. SP-015 and SP-016 now carry SC-17 alone (the sweep fallback is gone). SP-009 stays deferred and matters less: V1 only has to recognise a limit and read its reset time, not time a resume by it. SP-005's Hermes token reading stays in use for headless turns; its transcript reading for interactive Claude sessions is no longer used in V1 |
+
+### Spikes — in order
+No new spike.
+
+**Approved-by**: [the owner's words — pending]
