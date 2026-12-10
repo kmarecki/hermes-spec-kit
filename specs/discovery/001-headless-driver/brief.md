@@ -25,6 +25,7 @@ The owner is the message bus between sessions today: each phase of each feature 
 - Minimal dependencies, plain-script tests — ADR 0009; distribution by clone and install script — ADR 0010.
 - One skill source, two editions (Hermes, Claude Code) — ADR 0007; both runtimes are first-class runners.
 - Constitution (`specs/constitution.md`): rigor `standard`; base branch `initial-design`; `ci_before_pr: required`.
+- Linux-native only — no Windows or macOS adoption is planned (DD-036).
 - Modules the work touches (`docs/design/`): workflow-state, settings, integrity, skills, distribution.
 
 ## Non-goals
