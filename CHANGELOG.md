@@ -10,8 +10,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed — discoveries, epics and specs may only grow by decision
 The first discovery grew from 12 to 20 scope rows over six review cycles: every true finding was
-accepted into V1, and no round asked what could leave.
-- **Discovery**: the brief sets a goal sentence and an **appetite** (`**V1 scope cap**: N rows`);
+accepted into 1.0, and no round asked what could leave.
+- **Discovery**: the brief sets a goal sentence and an **appetite** (`**1.0 scope cap**: N rows`);
   `discovery_status` reports `scope` and errors when the `must` rows exceed it. Scope rows carry
   Priority (`must` / `could`), Origin and Cost. Findings gain the outcomes **defer** (the default for
   a true finding that does not change the design) and **accept-risk**. The devil's advocate is
@@ -45,7 +45,7 @@ accepted into V1, and no round asked what could leave.
   finished spike without a write-up or a consequence, an invalidated spike with no successor,
   accepted without a READY verdict (regulated: without a named approver); code in `design.md` is
   a warning. **Hand-off coverage**: once an epic names the discovery, an acceptance criterion
-  (`DAC-##`) missing from `epic.md`, or a V1 scope row (`SC-##`) or deferred spike that no feature
+  (`DAC-##`) missing from `epic.md`, or a 1.0 scope row (`SC-##`) or deferred spike that no feature
   row names, is an error unless the epic drops it by name; a ruling the plan does not cite is a
   warning. `project_status` lists the discoveries and hints at one that is ready but has no epic.
 
