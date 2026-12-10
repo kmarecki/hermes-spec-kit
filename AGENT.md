@@ -127,6 +127,7 @@ The system has three operational layers plus an optional MCP state layer:
 | 5 | `spec-kit-test` | `specs/NNN-name/bugs.md` | Implement (or spec for bugfix) | ❌ | QA engineer |
 | 6 | `spec-kit-summarize` | `close.md` (+ `change-record.md` at P3, rigor regulated, Security high), patched spec/plan, ADRs + ADR index, AGENTS.md patches | The close gate (below) | ❌ | Auditor / archivist |
 | — | `spec-kit-refresh` | Patched spec/plan/data-model/contracts | Any (standalone) | ❌ | Archivist |
+| — | `spec-kit-discovery` | `[discovery_dir]/<discovery>/{brief,design,review,decisions,spikes}.md` + `spikes/SP-###-name.md` — D1 frame → D2 design ⇄ devil's advocate → D3 spike plan → D4 spikes → D5 reconcile → D6 hand-off to an epic; loops in cycles when the owner refines the design (optional: `discovery_dir` set; high-level design only) | — |
 | — | `spec-kit-epic` | `[epics_dir]/<epic>/{epic,plan,features,review}.md` — E1 specify → E2 plan → E3 breakdown → E3.5 review (+ devil's advocate) → build → E6 close (optional: `epics_dir` set) | — | ❌ | Delivery lead + architect |
 | — | `spec-kit-design` | `[design_dir]/<module>.md` — living module design doc (optional: `design_dir` set) | — | ❌ | Architect describing what is built |
 
@@ -240,6 +241,7 @@ outside its owning skill context.
 | `close_feature` | Validate close: close doc with Architecture Decisions (+ change-record.md where required) and the close gate above — tasks done, no open bug, verified bugs have Verified-by, acceptance tests frozen, no test that passed in the failing run, acceptance round, final review, `ci_before_pr`, regulated: clean lint; lists claimed-unverified; returns `facts` + `facts_md`, which ends in `- Gate: passed <time> at <commit>` | Before the Phase 6 commit |
 | `update_artifact` | Confirm an artifact is on disk (or absent) | After writing an artifact file |
 | `auto_detect_features` | Derived state of every feature; flags a legacy state.json | First-use, diagnostics |
+| `discovery_status` | A discovery (`discovery_dir`) derived from its files: cycle, stage D1…D6, what comes next, spike counts, next `SP-###` and next discovery number, lint (findings without an outcome, rulings not quoted, spikes without a write-up or a consequence, code in design.md), and after the hand-off what the epic left out (`DAC-##` criteria, `SC-##` scope rows, deferred spikes) | `spec-kit-discovery`, before every stage and commit |
 | `next_id` | Next BUG-NNN / T### / BF-### / AC-### by scanning the files; next ADR number in the project's ADR dir, next EPIC number in `epics_dir` | Before adding an entry / an ADR |
 | `acceptance_freeze` | Checksum the `[TEST] [AC-###]` test files after their RED run; refuse silent changes (`test_freeze`: hash · diff · off). `red_results=<JUnit / TRX files or globs>` records the failing run per AC — taken before the implementation, or with it reverted; read at every `test_freeze` value. A run in which no acceptance test of the feature fails is refused ("not a failing run"); a test that passed in a real failing run is reported as `never_failed` and blocks the close | Implement, after each RED sub-phase (or after the revert run) |
 | `acceptance_status` | AC → test → result matrix from spec.md, tasks.md and JUnit/TRX files; regressions; frozen changes | Accept mode (each loop round) |
@@ -310,6 +312,7 @@ hermes-spec-kit/
 │   │   ├── spec-kit-test.md          # Phase 5 — bug tracking
 │   │   ├── spec-kit-summarize.md     # Phase 6 — close/summary
 │   │   ├── spec-kit-refresh.md       # Standalone — artifact reconciliation
+│   │   ├── spec-kit-discovery.md      # Standalone — discovery before an epic (design ⇄ devil's advocate, spikes); optional discovery_dir
 │   │   ├── spec-kit-epic.md          # Standalone — epic plan (time: many features, one goal); optional epics_dir
 │   │   ├── spec-kit-design.md        # Standalone — module design doc + `design map` (system view, module split, docs, ADRs); optional design_dir
 │   │   └── spec-kit/
@@ -322,6 +325,7 @@ hermes-spec-kit/
 │   │   ├── bugs-template.md
 │   │   ├── close-template.md
 │   │   ├── change-record-template.md       # the auditor's one page, written at close
+│   │   ├── discovery-brief-template.md · discovery-design-template.md · discovery-review-template.md · discovery-spikes-template.md · discovery-spike-template.md
 │   │   ├── epic-template.md · epic-plan-template.md · epic-features-template.md · epic-review-template.md · epics-index-template.md
 │   │   ├── design-doc-template.md          # optional document types (epics_dir / design_dir)
 │   │   ├── data-model-template.md
@@ -349,7 +353,7 @@ hermes-spec-kit/
 │   │   ├── core.py                   #   constants, paths, git, JSON
 │   │   ├── settings.py               #   git-conventions / merge-checklist / constitution: rigor, keys, profile, delivery
 │   │   ├── artifacts.py              #   parsers of bugs, tasks, ACs, decisions, test results
-│   │   ├── epics.py · gitstate.py · freeze.py · review.py · state.py · project.py
+│   │   ├── epics.py · gitstate.py · freeze.py · review.py · state.py · project.py · discovery.py
 │   │   ├── lint.py                   #   one function per rule + the RULES registry (add a rule = add a function)
 │   │   └── scan.py                   #   one function per diff check + the CHECKS registry
 │   ├── test_units.py                 # unit tests of speckit, < 1 s; its tool-level checks need the Python with the mcp SDK

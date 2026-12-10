@@ -72,9 +72,14 @@ spec-kit-mcp-server/
 
 ## Skills
 
-14 skills covering every phase + refresh, review, epic, design and workflow routing.
+15 skills covering every phase + refresh, review, discovery, epic, design and workflow routing.
 (The former `spec-kit-bugfix` alias skill was removed — its function is absorbed into the
 workflow skill's bugfix routing.)
+
+**Before an epic — `spec-kit discovery [name]`** (opt-in: `discovery_dir`). For work whose architecture
+is not settled: a high-level design worked out with another model as devil's advocate, its risky
+assumptions tested by spikes, reconciled, and handed to `spec-kit epic`. It may loop when the owner
+refines the design. See [Discovery](user-guide.md#discovery-before-an-epic) in the user guide.
 
 See the [Phase Reference section](user-guide.md#phase-reference) in the user-guide for phases, purposes, and personas.
 
@@ -180,6 +185,7 @@ Claude Code).
 | `close_feature` | Validate the close — the close document, then the close gate above; lists claimed-unverified bugs; returns the `## Facts` block ending in `- Gate: passed <time> at <commit>` |
 | `update_artifact` | Confirm an artifact is on disk |
 | `auto_detect_features` | Derived state of all features |
+| `discovery_status` | A discovery derived from its files: cycle, stage D1–D6, what comes next, next spike and ids, lint, and after the hand-off what the epic left out |
 | `next_id` | Next BUG / T / BF / AC id, ADR or EPIC number, by scanning the files |
 | `lint_artifacts` | Schema lint of bugs.md, tasks.md, spec ACs, acceptance.md, review-final.md (size-aware) |
 | `timestamp` | Real UTC time |

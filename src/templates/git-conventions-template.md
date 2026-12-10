@@ -60,13 +60,16 @@ merge_checklist: specs/merge-checklist.md
 # design_dir: docs/design       # living module design docs (design-doc-template.md); ABSENT → plan.md's Current Design is the only design, nothing else is created
 # epics_dir: specs/epics        # epics as specs/epics/NNN-name/{epic,plan,features,review}.md (NNN = tracker epic id, e.g. ADO); ABSENT → every feature is its own epic
 # epics_index: on               # on | off — keep [epics_dir]/README.md, the roadmap table (one row per epic), maintained by spec-kit-epic
+# discovery_dir: specs/discovery  # discoveries as specs/discovery/NNN-name/{brief,design,review,decisions,spikes}.md + spikes/SP-###-name.md (spec-kit-discovery); ABSENT → no discovery workflow
+# discovery_da: other-model      # fresh | other-model | other-family | other-agent — who attacks a discovery design as devil's advocate; absent → by rigor (mvp fresh · standard other-model · regulated other-family)
 # changelog: CHANGELOG.md       # Keep-a-Changelog file the close adds an Unreleased line to; ABSENT → no changelog step
 # runbooks_dir: docs/runbooks   # operational docs the close checks for statements the diff made wrong; ABSENT → skipped
 # compliance: none            # none | baseline — rigor regulated means baseline unless this line says none (security profile off, change control stays regulated); baseline: per-feature security level, [SEC] tasks, security scans, human approver for high (spec-kit/references/compliance.md)
 ```
 
 The commented keys are written by the constitution's scale question (small: none · platform: adr /
-design / epics). Without `design_dir` / `epics_dir` nothing is created unprompted.
+design / epics). Without `design_dir` / `epics_dir` nothing is created unprompted. `discovery_dir` is opt-in at any scale
+(asked by `spec-kit-discovery` on first use).
 
 ---
 
