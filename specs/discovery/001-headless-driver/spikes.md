@@ -150,8 +150,8 @@ Opened by the owner's rulings on the cut round (round 16, DD-046 … DD-052). Th
 | Gap | Kind | Handling |
 |---|---|---|
 | The six cuts (F127 … F132) and the text slips (F140) | paper exercise | design.md — cycle 7 commit |
-| The `test_author` step (F138, second half) | owner ruling | open |
-| How DD-048 and DD-049 read "cut" (a hand-kept list with refusal; a pause that names the reset time) | owner ruling | to confirm at the readiness round |
+| The `test_author` step (F138, second half) | owner ruling | DD-054: stays |
+| How DD-048 and DD-049 read "cut" (a hand-kept list with refusal; a pause that names the reset time) | owner ruling | DD-048 corrected by DD-053: no version check; DD-049 to confirm |
 | Earlier spikes: does cycle 7 invalidate any? | — | none. SP-015 and SP-016 now carry SC-17 alone (the sweep fallback is gone). SP-009 stays deferred and matters less: V1 only has to recognise a limit and read its reset time, not time a resume by it. SP-005's Hermes token reading stays in use for headless turns; its transcript reading for interactive Claude sessions is no longer used in V1 |
 
 ### Spikes — in order
