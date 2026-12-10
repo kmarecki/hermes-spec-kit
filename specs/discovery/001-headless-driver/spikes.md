@@ -153,6 +153,7 @@ Opened by the owner's rulings on the cut round (round 16, DD-046 … DD-052). Th
 | The `test_author` step (F138, second half) | owner ruling | DD-054: stays |
 | How DD-048 and DD-049 read "cut" (a hand-kept list with refusal; a pause that names the reset time) | owner ruling | DD-048 corrected by DD-053: no version check; DD-049 confirmed by DD-055 |
 | Earlier spikes: does cycle 7 invalidate any? | — | none. SP-015 and SP-016 now carry SC-17 alone (the sweep fallback is gone). SP-009 stays deferred and matters less: 1.0 only has to recognise a limit and read its reset time, not time a resume by it. SP-005's Hermes token reading stays in use for headless turns; its transcript reading for interactive Claude sessions is no longer used in 1.0 |
+| The guard leaves 1.0 (DD-063, after round 17) | owner ruling | SP-002, SP-006, SP-008 and SP-011 stand as findings for 2.0; SP-012 and SP-013 stay deferred, now for the 2.0 guard — no 1.0 feature probes them |
 
 ### Spikes — in order
 No new spike.
