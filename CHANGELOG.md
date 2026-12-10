@@ -8,6 +8,32 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — `spec-kit-discovery`: a design worked out and spiked before an epic
+- New optional workflow, a sibling of specify and epic, for projects that set `discovery_dir` in
+  `specs/git-conventions.md`: **D1 frame** (`brief.md`) → **D2 design ⇄ devil's advocate**
+  (`design.md`, `review.md`, `decisions.md`) → **D3 spike plan** (`spikes.md`) → **D4 spikes**
+  (`spikes/SP-###-name.md`) → **D5 reconcile** (readiness verdict) → **D6 hand-off** to an epic.
+- High-level design only: no code-level design in the document, and spike code is never committed.
+- Every devil's advocate finding is verified against its source before it gets an outcome; the
+  owner's rulings are quoted as `DD-###`. Who attacks the design is the new key `discovery_da`
+  (`fresh` · `other-model` · `other-family` · `other-agent`; absent → by rigor).
+- `spec-kit-epic` reads a discovery named in `**Discovery**:` and does not decide its rulings again.
+- Five templates (`discovery-brief`, `discovery-design`, `discovery-review`, `discovery-spikes`,
+  `discovery-spike`).
+- **A discovery may loop.** A row in `brief.md` → `## Refinements` (the owner refines the design, adds a
+  constraint, or the verdict was NOT-READY) opens the next cycle, which runs D2 → D5 on the delta;
+  earlier spikes are kept and marked still valid or `invalidated`. No cap on cycles.
+- A blocking finding that is accepted or ruled stays open until its `Applied in` cell names where it
+  was applied, so `discovery_status` does not move past D2 before the design is changed.
+- New tool **`discovery_status`**: the cycle, the stage, what comes next, spike counts, the next
+  `SP-###` and discovery number, and lint — a finding without an outcome, a ruling not quoted, a
+  finished spike without a write-up or a consequence, an invalidated spike with no successor,
+  accepted without a READY verdict (regulated: without a named approver); code in `design.md` is
+  a warning. **Hand-off coverage**: once an epic names the discovery, an acceptance criterion
+  (`DAC-##`) missing from `epic.md`, or a V1 scope row (`SC-##`) or deferred spike that no feature
+  row names, is an error unless the epic drops it by name; a ruling the plan does not cite is a
+  warning. `project_status` lists the discoveries and hints at one that is ready but has no epic.
+
 ### Added — duplicate ADR numbers are caught
 - `lint_artifacts` reports **"ADR files share a number"** as an error on every open feature, and
   `project_status` hints at it. Two features closed on parallel branches each take the next ADR

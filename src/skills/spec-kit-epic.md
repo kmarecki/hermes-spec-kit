@@ -21,7 +21,7 @@ metadata:
 
 ## Before writing
 - Preflight checks 1 and 4 (`spec-kit/references/preflight.md`). `epics_dir` from `specs/git-conventions.md`; absent → **ASK** once (default `specs/epics`); declined → stop. Stage = the first missing file; an existing file is patched, never rewritten.
-- Load constitution, ADR index, AGENTS.md, the module design docs (`design_dir`) the epic will touch.
+- Load constitution, ADR index, AGENTS.md, the module design docs (`design_dir`) the epic will touch — and, when the epic comes from a discovery (`**Discovery**:`, `spec-kit-discovery`), its brief, design, rulings and spike list.
 - How the stages run at this project's rigor — mvp in one pass, regulated with another agent as devil's advocate [Rigor].
 
 ## Stages

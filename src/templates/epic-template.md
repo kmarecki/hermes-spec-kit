@@ -1,6 +1,7 @@
 # Epic: [EPIC NAME]
 
-**Id**: [NNN-short-name — NNN = the tracker's epic number (ADO / Jira) when one exists, else the next free number] · **Tracker**: [ADO Epic #NNN / link / none] · **Status**: specified | planned | broken-down | reviewed | building | closed · **Owner**: [name] · **Opened**: [DATE]
+**Id**: [NNN-short-name — NNN = the tracker's epic number (ADO / Jira) when one exists, else the next free number] · **Discovery**: [discovery id — when this epic comes from `spec-kit-discovery`; delete otherwise]
+**Tracker**: [ADO Epic #NNN / link / none] · **Status**: specified | planned | broken-down | reviewed | building | closed · **Owner**: [name] · **Opened**: [DATE]
 **Goal**: [one sentence — the outcome, not the feature list]
 **Feature defaults**: [optional — size ≤ M · security ≥ low · history: on — what every feature of this epic starts from; delete otherwise]
 
@@ -32,6 +33,7 @@ should be able to say "no" to it.]
 
 ## Epic acceptance criteria *(the done-when — measurable, verifiable at the end)*
 
+- *(from a discovery: each EAC cites the `DAC-##` it carries, e.g. "… (DAC-01)"; a criterion or scope row left out is dropped here by name, with the owner's words)*
 - **EAC-001** [outcome, e.g. "every Analyze tab serves from the reader; no V2 request reaches a V1 reporting SP"] — Verify: [feature ACs AC-… of NNN / probe / command / user]
 - **EAC-002** [outcome] — Verify: […]
 

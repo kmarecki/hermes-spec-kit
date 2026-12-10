@@ -89,6 +89,26 @@ def project_status() -> str:
     return _json(project_report())
 
 
+@tool(name="discovery_status")
+def discovery_status(discovery: str = "") -> str:
+    """A discovery (spec-kit-discovery) derived from its files: the cycle, the stage (D1 frame …
+    D6 hand-off), what comes next, spike counts and the next SP id, and lint (findings without an
+    outcome, rulings not quoted, finished spikes without a write-up or a consequence, code in
+    design.md). Without an id: the discoveries of the project and the next discovery number.
+
+    Args:
+        discovery: the discovery's directory name under discovery_dir (not a path); empty = list
+    """
+    from speckit.discovery import list_discoveries, next_discovery_id, discovery_report, _discovery_dir
+    if discovery and not _FEATURE_ID_RE.match(discovery):
+        return _json({"error": f"'{discovery}' is not a discovery id — the name of one directory under discovery_dir, not a path"})
+    if not discovery:
+        if _discovery_dir() is None:
+            return _json(discovery_report(""))
+        return _json({"discovery_dir": str(_discovery_dir()), "discoveries": [discovery_report(r) for r in list_discoveries()], "next_discovery_id": next_discovery_id()})
+    return _json(discovery_report(discovery))
+
+
 @tool(name="project_set_constitution")
 def project_set_constitution(status: str = "present", principles: str = "") -> str:
     """Confirm the constitution after writing it. Nothing is stored: the call checks that

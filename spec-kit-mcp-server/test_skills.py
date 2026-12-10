@@ -47,7 +47,7 @@ PHASE_SKILLS = {
     6:   "spec-kit-summarize",
 }
 
-NON_PHASE_SKILLS = {"spec-kit-refresh", "spec-kit-workflow", "spec-kit-epic", "spec-kit-design"}
+NON_PHASE_SKILLS = {"spec-kit-refresh", "spec-kit-workflow", "spec-kit-epic", "spec-kit-design", "spec-kit-discovery"}
 UMBRELLA_DIR = "spec-kit"  # umbrella SKILL.md inside spec-kit/ directory
 ALL_SKILLS = set(PHASE_SKILLS.values()) | NON_PHASE_SKILLS | {UMBRELLA_DIR}
 
@@ -75,6 +75,11 @@ EXPECTED_TEMPLATES = {
     "history-template.md",
     "plan-template.md",
     "research-template.md",
+    "discovery-brief-template.md",
+    "discovery-design-template.md",
+    "discovery-review-template.md",
+    "discovery-spikes-template.md",
+    "discovery-spike-template.md",
     "spec-template.md",
     "tasks-template.md",
 }
@@ -292,7 +297,7 @@ def test_cross_skill_references_exist():
 def test_preflight_reference():
     """Every phase skill references preflight.md for its pre-action checks."""
     print("\n═══ Pre-flight reference ═══")
-    skip = {"spec-kit-workflow", "spec-kit-refresh", "spec-kit-review", "spec-kit-epic", "spec-kit-design", UMBRELLA_DIR}
+    skip = {"spec-kit-workflow", "spec-kit-refresh", "spec-kit-review", "spec-kit-epic", "spec-kit-design", "spec-kit-discovery", UMBRELLA_DIR}
     for name in sorted(ALL_SKILLS):
         if name in skip:
             continue
