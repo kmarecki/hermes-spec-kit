@@ -122,7 +122,7 @@ Opened by DD-039 at readiness round 11: the owner asked for the systemd scope to
 
 ## Cycle 6 — 2026-12-10
 
-Opened by the owner's additions after readiness round 13 (DD-040 … DD-043).
+Opened by the owner's additions after readiness round 13 (DD-040 … DD-044).
 
 ### Gaps
 | Gap | Kind | Handling |
@@ -130,14 +130,14 @@ Opened by the owner's additions after readiness round 13 (DD-040 … DD-043).
 | First-come locks (DD-040), vetted versions and no automatic update (DD-041) | paper exercise | design.md § Hazard 1, §3 Step 1, SC-10, SC-19, DAC-02, DAC-17 |
 | Hermes inside a scope; a logout without lingering (DD-042) | design-changing unknown | SP-016 |
 | Seeing inside a running headless turn (DD-043) | design-changing unknown | SP-017 |
+| Jumping into a running headless session and working in it (DD-044) | design-changing unknown | SP-018 |
 | How Claude Code's native auto-update is switched off | paper exercise | the Claude Code documentation (`DISABLE_AUTOUPDATER`), recorded in design.md §3 Step 1 and SP-017 |
 
 ### Spikes — in order
 | ID | Question | Hypothesis · alternatives | Evidence that settles it | Method | Timebox | Status | Result → consequence |
 |----|----------|---------------------------|--------------------------|--------|---------|--------|----------------------|
 | SP-016 | Does a Hermes runner behave inside a scope as Claude Code did; what does a logout without lingering do? | H: the same; the run dies at the last logout · A: Hermes escapes the scope | definitive: the scope's members, the process table; for the logout, a real logout | Hermes headless in a scope, crashed mid-command; the logout by the owner | 1 hour | partial | Hermes confirmed — every process in the scope, a crash leaves the command in it, stopping ends it; the logout needs the owner (recipe in the write-up) → none |
-| SP-017 | Can a running headless turn be watched live and read-only on both runtimes? | H: yes, from what each runner writes · A: nothing visible until the end; only an attach shows it | definitive: timed reads of stdout and the session records during a three-call turn | one turn per runtime, an outside reader every 0.5 s | 1 hour | confirmed | Claude Code's `stream-json` shows each call live; Hermes's quiet output shows nothing, its `state.db` shows each result live → §3 Step 4: `speckit watch`; SC-20; DAC-18 |
-
+| SP-017 | Can a running headless turn be watched live and read-only on both runtimes? | H: yes, from what each runner writes · A: nothing visible until the end; only an attach shows it | definitive: timed reads of stdout and the session records during a three-call turn | one turn per runtime, an outside reader every 0.5 s | 1 hour | confirmed | Claude Code's `stream-json` shows each call live; Hermes's quiet output shows nothing, its `state.db` shows each result live → §3 Step 4: `speckit watch`; SC-20; DAC-18 (round 14: Hermes records the tool call before it runs — addendum) |
 | SP-018 | Can a headless turn be interrupted mid-tool-call and the session taken over? | H: SIGINT ends the turn and its command; the session stays consistent · A: the session breaks; the command keeps running | definitive: the command's effect, the session records, the resumed model's account | one interrupted three-call turn per runtime, resumed | 1 hour | confirmed | Both: the command stopped, the session intact, the model knows what was cut off → §3 Step 3 `attach` (end of turn by default, `--now`), §4.2 `ATTACHED`, DAC-19 |
 
 **Approved-by**: Krzysztof Marecki — "spike again" · "i need to always have possibility to see injside headless sessions what is going on" · "the requirement is that i can jum into headless sessions and then I can work inside them" — 2026-12-10 (DD-042, DD-043, DD-044).

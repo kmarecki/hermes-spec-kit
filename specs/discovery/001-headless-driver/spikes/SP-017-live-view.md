@@ -24,7 +24,10 @@ The SP-001 worktree; a turn that makes three tool calls, each a script that slee
 `design.md` §3 Step 4: `speckit watch <run>` (and `logs -f`) shows the current turn live from those two sources, read-only, at any time; SC-20 and DAC-18. Appendix C and `spikes.md` updated.
 
 ## Not covered
-- A very long turn (the view's cost over hours); Hermes's assistant messages with tool calls (only tool results were counted — they appear first in the record, so the call is visible at the latest when its result lands).
+- A very long turn (the view's cost over hours).
+
+## Addendum — round 14 (F123)
+The first run counted only tool **results**, which would leave a long Hermes command invisible until it finished. Re-measured: a turn running a 20-second command — Hermes wrote the assistant's tool call (with the command) to `state.db` at 6.9 s, the command started at 7.4 s (process table) and ended about 27 s. So the call is visible **before** the command runs, and a long command can be followed while it runs. The design also reads the running command from the turn's scope, which needs neither runtime.
 
 ## Found on the way
 - **Claude Code updated itself during this discovery** (2.1.340 → 2.1.341, during SP-004's interactive leg) although `~/.claude.json` says `"autoUpdates": false` — an undocumented key that native installs ignore (public reports; the documented switch is `DISABLE_AUTOUPDATER`). SP-001 to SP-003 ran on 2.1.340, the later spikes on 2.1.341. This is what DD-041 (vetted versions, no automatic update) addresses.

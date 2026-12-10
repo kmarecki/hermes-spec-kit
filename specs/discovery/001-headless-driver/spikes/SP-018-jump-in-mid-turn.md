@@ -1,6 +1,6 @@
 # SP-018 — Jumping into a headless session in the middle of a turn (2026-12-10)
 
-**Result**: confirmed · **Confidence**: almost certain — one interrupted turn per runtime, the commands' effects and the session records read directly, and the resumed model asked what it knew
+**Result**: confirmed · **Confidence**: high — one interrupted turn per runtime (n = 1 each), the commands' effects and the session records read directly; the interrupted session was resumed headless here, and the interactive resume is taken from SP-004 / SP-010 (F126)
 
 ## Question
 The owner must be able to jump into a headless session and work inside it (DD-044). Handing a session over between turns works (SP-004, SP-010); two processes on one session at once do not. Can a turn be **interrupted mid-tool-call** and the session then taken over — does it stay consistent, and does the model know what was cut off?
