@@ -7,6 +7,9 @@
 > rounds, the owner's rulings and spikes 1–3 date from 2026-12-08 to 2026-12-10 and are recorded here as
 > they happened. From SP-004 on, the work runs under `spec-kit discovery`.
 
+**Goal**: [not set — the author's draft, unconfirmed: "1.0 lets the owner run three or four features in parallel, headless from plan to close preparation, on Claude Code and Hermes, with every spec-kit gate kept"]
+**Appetite**: none for now — the owner: size estimates so far are in human, non-LLM measures (DD-072) · **1.0 scope cap**: 20 rows *(raising it is an owner ruling, quoted in decisions.md)*
+
 ## Question
 Can a thin, deterministic driver run the back half of the spec-kit workflow headless — plan, implement, checks, cross-model final review, fixes, CI, close preparation — across several features and repositories on one machine, with Claude Code and Hermes as runners, while every spec-kit guarantee (the close gate, the evidence, the owner's recorded words) stays intact?
 
