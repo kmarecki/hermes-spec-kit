@@ -242,6 +242,10 @@ def discovery_report(discovery):
     cut_due = cycle >= CUT_ROUND_FROM_CYCLE and not any(r["cut"] for r in mine)
     blocking = [f["id"] for r in design_rounds for f in r["findings"] if f["severity"] == "blocking" and _finding_open(f)]
     readiness = next((r for r in reversed(mine) if r["kind"] == "D5" and r["verdict"]), None)
+    # a verdict speaks for the design it read: a design round recorded after it (a pasted review, new findings)
+    # makes it stale — the files give rounds an order, and nothing else
+    stale = readiness and next((r["n"] for r in design_rounds if r["n"] > readiness["n"]), None)
+    stale_verdict, readiness = (readiness, None) if stale else (None, readiness)
     open_spikes = [s["id"] for s in spikes if s["status"] in _SPIKE_OPEN]
     blocked = [s["id"] for s in spikes if s["status"] == "blocked"]
     da = devils_advocate()
@@ -266,6 +270,9 @@ def discovery_report(discovery):
         stage, nxt = "D4 spikes", f"run {open_spikes[0]} ({len(open_spikes)} spike(s) open)"
     elif blocked:
         stage, nxt = "D4 spikes", f"blocked spike(s): {', '.join(blocked)} — the owner unblocks, defers or drops each"
+    elif stale_verdict:
+        stage, nxt = "D5 reconcile", (f"round {stale} came after the readiness round {stale_verdict['n']} ({stale_verdict['verdict']}) — that verdict no longer "
+                                      f"covers the design: run the readiness round ({da}) on the delta; WAIT for the owner")
     elif not readiness:
         stage, nxt = "D5 reconcile", f"reconcile design.md, then the readiness round ({da}); WAIT for the owner"
     elif readiness["verdict"] == "NOT-READY":

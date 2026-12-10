@@ -754,6 +754,11 @@ def test_discovery_state():
         check("a READY verdict: D6 hand-off", st["stage"] == "D6 hand-off" and st["verdict"] == "READY-WITH-RISKS" and not st["errors"], str(st))
         rep = proj.project_report()
         check("project status lists the discovery and hints at the hand-off", rep["discoveries"][0]["stage"] == "D6 hand-off" and any("001-driver" in h and "epic" in h for h in rep["hints"]), str(rep["hints"]))
+    with project({**base, **files, R + "spikes.md": done, R + "review.md": review(ok_round, ready, rnd(3, 1, "D2 design", ""))}):
+        st = rs.discovery_report("001-driver")
+        check("a design round after the readiness round makes the verdict stale: back to D5", st["stage"] == "D5 reconcile" and st["verdict"] is None and "round 3" in st["next"], str(st))
+    with project({**base, **files, R + "spikes.md": done, R + "review.md": review(ok_round, ready, rnd(3, 1, "D2 design", ""), rnd(4, 1, "D5 readiness", "**Verdict**: READY-FOR-EPIC\n"))}):
+        check("a new readiness round after it counts again", rs.discovery_report("001-driver")["stage"] == "D6 hand-off")
     with project({**base, **files, R + "spikes.md": done, R + "review.md": review(ok_round, rnd(2, 1, "D5 readiness", "**Verdict**: NOT-READY\n"))}):
         st = rs.discovery_report("001-driver")
         check("NOT-READY: a new cycle must be opened", st["stage"] == "reopen" and "Refinements" in st["next"], str(st))
