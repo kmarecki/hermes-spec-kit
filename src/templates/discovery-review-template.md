@@ -11,7 +11,7 @@
 
 **The author's own corrections this round**: [earlier claims found wrong, and where they were fixed — or none]
 **Scope sweep**: [what moved between versions, and the leftovers removed — or n/a]
-**Cuts proposed** (the brief's part B — every round): [scope row → needed for the goal? → the fallback → the outcome: cut / moved to `could` / kept by ruling DD-###] · **V1 scope**: [N must rows of a cap of M — within appetite: yes / no]
+**Cuts proposed** (the brief's part B — every round): [scope row → needed for the goal? → the fallback → the outcome: cut / moved to `could` / kept by ruling DD-###] · **1.0 scope**: [N must rows of a cap of M — within appetite: yes / no]
 **Open after this round**: [blocking findings still open — none → the loop ends]
 
 <!-- `Applied in` stays empty until the change is made: an accepted or ruled blocking finding with an empty

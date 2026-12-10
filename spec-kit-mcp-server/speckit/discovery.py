@@ -121,14 +121,15 @@ def list_discoveries():
     return sorted(p.name for p in d.iterdir() if p.is_dir() and not p.name.startswith(".")) if d and d.is_dir() else []
 
 
-_CAP_RE = re.compile(r"\*\*V1 scope cap\*\*:\s*(\d+)")
+_CAP_RE = re.compile(r"\*\*(?:1\.0|V1) scope cap\*\*:\s*(\d+)")   # V1: the spelling before 1.0 / 2.0 / 3.0
+_IN_FIRST = ("In 1.0", "In V1")
 CUT_ROUND_FROM_CYCLE = 3
 
 
 def _scope(brief, design):
-    """V1 scope rows against the brief's appetite: {must, could, cap, over} and the must ids.
+    """1.0 scope rows against the brief's appetite: {must, could, cap, over} and the must ids.
     A row is `could` when the table has a Priority column that says so; without the column every row is must."""
-    header = next((c for c in _rows(design, r"ID") if "In V1" in c), None)
+    header = next((c for c in _rows(design, r"ID") if any(k in c for k in _IN_FIRST)), None)
     pi = header.index("Priority") if header and "Priority" in header else None
     must, could = [], []
     for c in _rows(design, r"SC-\d+"):
@@ -150,14 +151,14 @@ def epic_of(discovery):
 
 def _handoff(discovery, design, decisions, spikes, late, must_rows, brief_text=""):
     """What the design promised against the epic that names it: (report | None, errors, warnings).
-    Acceptance criteria (DAC-##) must appear in epic.md; V1 scope rows (SC-##) and deferred spikes in
+    Acceptance criteria (DAC-##) must appear in epic.md; 1.0 scope rows (SC-##) and deferred spikes in
     features.md — or be dropped by name in epic.md; rulings (DD-###) should be cited in the epic plan.
     Each check starts when the epic file it reads exists."""
     errors, warnings = [], []
     dacs = sorted(set(re.findall(r"\bDAC-\d+", design)))
     scope = must_rows                      # `could` rows may be left out by the epic without a word
     if late and not _CAP_RE.search(brief_text):
-        warnings.append("brief.md sets no appetite (`**V1 scope cap**: N rows`) — nothing bounds what the design may add")
+        warnings.append("brief.md sets no appetite (`**1.0 scope cap**: N rows`) — nothing bounds what the design may add")
     if late and not (dacs and scope):
         warnings.append("design.md has no DAC-## acceptance criteria or no SC-## scope rows — the hand-off to an epic cannot be checked for coverage")
     ed = epic_of(discovery)
@@ -173,7 +174,7 @@ def _handoff(discovery, design, decisions, spikes, late, must_rows, brief_text="
         for i in scope + deferred:
             if not has(i, features) and not has(i, epic):
                 uncovered.append(i)
-                what = "deferred spike" if i.startswith("SP-") else "V1 scope row"
+                what = "deferred spike" if i.startswith("SP-") else "1.0 scope row"
                 errors.append(f"hand-off: {what} {i} reaches no row of {ed.name}/features.md — name it in the feature that delivers it, or drop it by name in epic.md")
     if plan:
         for c in _rows(decisions, r"DD-\d+"):
@@ -236,11 +237,15 @@ def discovery_report(discovery):
     design_rounds = [r for r in mine if r["kind"] == "D2"]
     scope, must_rows = _scope(brief, design)
     if scope["over"]:
-        errors.append(f"V1 scope: {scope['must']} must rows against the appetite's cap of {scope['cap']} (brief.md) — move rows to `could` or a later version, "
+        errors.append(f"1.0 scope: {scope['must']} must rows against the appetite's cap of {scope['cap']} (brief.md) — move rows to `could` or a later version, "
                       "or raise the cap by an owner ruling")
     cut_due = cycle >= CUT_ROUND_FROM_CYCLE and not any(r["cut"] for r in mine)
     blocking = [f["id"] for r in design_rounds for f in r["findings"] if f["severity"] == "blocking" and _finding_open(f)]
     readiness = next((r for r in reversed(mine) if r["kind"] == "D5" and r["verdict"]), None)
+    # a verdict speaks for the design it read: a design round recorded after it (a pasted review, new findings)
+    # makes it stale — the files give rounds an order, and nothing else
+    stale = readiness and next((r["n"] for r in design_rounds if r["n"] > readiness["n"]), None)
+    stale_verdict, readiness = (readiness, None) if stale else (None, readiness)
     open_spikes = [s["id"] for s in spikes if s["status"] in _SPIKE_OPEN]
     blocked = [s["id"] for s in spikes if s["status"] == "blocked"]
     da = devils_advocate()
@@ -255,7 +260,7 @@ def discovery_report(discovery):
     elif blocking:
         stage, nxt = "D2 design", f"blocking finding(s) open: {', '.join(blocking)} — settle each, then the next round reviews the delta"
     elif cut_due:
-        stage, nxt = "D2 design", (f"cycle {cycle}: a cut round is due (`D2 cut`) — the devil's advocate names what can leave V1 or be simplified "
+        stage, nxt = "D2 design", (f"cycle {cycle}: a cut round is due (`D2 cut`) — the devil's advocate names what can leave 1.0 or be simplified "
                                    "for the brief's goal, before anything more is added")
     elif cycle not in approved:
         stage, nxt = "D3 spike plan", f"add `## Cycle {cycle}` to spikes.md: sort the gaps, plan the spikes (or state that none are needed); WAIT for the owner"
@@ -265,6 +270,9 @@ def discovery_report(discovery):
         stage, nxt = "D4 spikes", f"run {open_spikes[0]} ({len(open_spikes)} spike(s) open)"
     elif blocked:
         stage, nxt = "D4 spikes", f"blocked spike(s): {', '.join(blocked)} — the owner unblocks, defers or drops each"
+    elif stale_verdict:
+        stage, nxt = "D5 reconcile", (f"round {stale} came after the readiness round {stale_verdict['n']} ({stale_verdict['verdict']}) — that verdict no longer "
+                                      f"covers the design: run the readiness round ({da}) on the delta; WAIT for the owner")
     elif not readiness:
         stage, nxt = "D5 reconcile", f"reconcile design.md, then the readiness round ({da}); WAIT for the owner"
     elif readiness["verdict"] == "NOT-READY":
