@@ -233,3 +233,23 @@ Is this enough to start an epic? Yes, with risks. SP-014 settles what DD-028 ask
 
 **The author's own corrections this round**: SP-014's first write-up overstated its evidence (F108, F109, F111) — the author's classification counted on-topic assumptions only and read none of the others.
 **Open after this round**: two owner rulings (F108's residual, F110's risk) — ruled: DD-038, DD-039.
+
+## Round 12 — 2026-12-10 — cycle 5 — D2 design — devil's advocate: review:claude · model: claude-opus-5-5 (a fresh-context sub-agent, reviewing 56070dc..9a048e0; the same pass gave round 13)
+
+| ID | Severity | Where (§) | Finding | Verified against | Outcome | Applied in |
+|----|----------|-----------|---------|------------------|---------|------------|
+| F114 | major | §3, §5.2, invariant 2, SC-13 | DD-038 lets the owner "overrule an assumption early with `speckit reply`", but `reply` is defined only for pauses and no rule re-opens a phase for an overruled assumption — the next turn would carry on with the overruled choice | design.md (the `reply` text, invariant 2, the draft rows) — true | accept, without a pause: the overrule writes a `reversed` row; a `reversed` row newer than its phase's last turn makes that phase due again (invariant 2's rule); the overrule walk added | SC-13, the walks (DAC-14), DAC-04 |
+| F115 | minor | SC-13, §5.1 | Two lists of what yields still name only `preflight.md` §6 | design.md — true | accept | SC-13 owner-question item, §5.1 |
+| F116 | minor | §3 Step 2, `ps`, DAC-04, DAC-13 | A run that goes on enters no state that notifies; "new" undefined; not shown to survive a restart; `ps` has no field; only plan turns covered | design.md — true | accept: a fourth notification trigger, the run record's last-shown baseline, a `RUNNING (3 A)` marker, DAC-04 covers implement turns and a restart | §3 Step 2, DAC-04 |
+| F117 | minor | § Hazard 4, SC-17 | The logout consequence names lingering only, not `KillUserProcesses`; the design does not say where the `--bg` worker lives; the check has no scope row or criterion; SP-015's untried cases left the risks table | SP-015 (records both settings) — true; the combinations are judgement | accept: the worker under the user manager too; both settings checked; SC-17 and DAC-16 extended; a risks row | § Hazard 4, SC-17, DAC-16, § Risks |
+| F118 | minor | § Hazard 4 | A scope named per run would collide with a previous turn's scope still alive | a second `systemd-run --user --scope --unit=<name in use>` was refused ("already loaded") — true, run by the author | accept: scopes named per turn, stopped by the run's prefix; lock holders found through `/proc/locks` | § Hazard 4 |
+| F119 | nit | status line | "cycle 4 … eleven rounds" | design.md — true | accept | status line |
+
+**The author's own corrections this round**: DD-038 was written into §5.2, §3 and DAC-04 but not into the two older lists or the `reply` semantics (F114, F115).
+**Open after this round**: none.
+
+## Round 13 — 2026-12-10 — cycle 5 — D5 readiness — devil's advocate: review:claude · model: claude-opus-5-5 (the same pass as round 12)
+
+**Verdict**: READY-WITH-RISKS
+
+Is this enough to start an epic? Yes. The design-changing unknowns are settled by measurement — yield reliability (SP-014) and the systemd scope (SP-015); no spike result is contradicted, and round 12's findings were text and semantics at feature level, applied in the commit that records this round. **Risks the epic inherits**, all ruled: DD-001, DD-003, DD-018 … DD-021, DD-029 … DD-035; DD-015 (the usage-limit output, the adapter's probe); Hazard 5; the yield residual (DD-038 — new tables taken as assumptions, implement and fix turns untested, best-case bounds); SP-015's untried cases (handled by a warning and the live criteria). None needs a new ruling. The hand-off waits for PR #5 (DD-023).
