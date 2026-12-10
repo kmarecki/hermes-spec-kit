@@ -76,6 +76,7 @@ EXPECTED_TEMPLATES = {
     "plan-template.md",
     "research-template.md",
     "discovery-brief-template.md",
+    "discovery-da-brief-template.md",
     "discovery-design-template.md",
     "discovery-review-template.md",
     "discovery-spikes-template.md",

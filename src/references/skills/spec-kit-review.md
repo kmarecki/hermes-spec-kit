@@ -48,7 +48,7 @@ rule that picks it is the Pre-implement review row of `spec-kit/references/rigor
 
 **Devil's advocate** (whether, and by whom: `rigor.md`; a different agent is briefed with the plan
 and the code, not the review so far):
-1. the strongest case against the plan, and the simplest alternative delivering ~80 % of the value;
+1. the strongest case against the plan, and the simplest alternative delivering ~80 % of the value — which FR, AC or task can be dropped and still meet the spec's intent;
 2. pre-mortem — "it is three months later and this failed in production; why?";
 3. abuse cases per new seam: another tenant's id, unauthorized role, oversized / malformed input,
    data exposure in a response or a log, replay / concurrency;
@@ -133,7 +133,7 @@ VERDICT  CRITICAL / HIGH or blocking ❌           → NOT READY
          only MEDIUM / non-blocking ❌             → READY-WITH-FOLLOWUPS
          else                                     → READY
 §6  bugs for CRITICAL / HIGH / blocking failures (spec-kit-test format, mcp_spec_kit_next_id;
-    listed once in the report, no per-bug confirmation); MEDIUM → follow-ups; ↔ deviations → WAIT: patch spec/plan
+    listed once in the report, no per-bug confirmation); MEDIUM → follow-ups; a finding that asks for **behaviour the spec does not contain** is a follow-up (or a new feature), never a fix task — scope grows by the owner's decision, not by review; ↔ deviations → WAIT: patch spec/plan
     (intentional) / log a bug / defer to close; PR description: what / why / how verified /
     risks / rollback / strongest objections and how they were answered
 ```

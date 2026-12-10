@@ -30,6 +30,7 @@ Typo, rename, config value → no spec-kit.
 | Step | S | M | L |
 |------|---|---|---|
 | spec.md | **a few lines**: one sentence of intent, 1–3 FRs, **1–2 ACs**, the Security & Privacy line ("None — because …" allowed), 1 SC | full template | full template |
+| Acceptance criteria — the budget | **1–2** — a third means M | **≤ 7** — more means L, or a second feature | no cap; group by story |
 | Clarify | only if a marker remains | if markers remain | recommended |
 | plan.md | **half a page**: Summary, Current Design (placeholder allowed), the Technical Context lines that matter, External Seams, Acceptance Test Strategy, Rounds; no research / data-model / contracts / quickstart unless the plan cannot be understood without one | + Design section; research / data-model / contracts / quickstart only where the feature needs them (a new entity → data-model; a new endpoint → contracts) | all that apply; research.md with decision → rationale → alternatives per real choice |
 | Specify → Plan → Tasks | **chained**, ONE commit `spec(phase-1-3)` | **chained**, ONE commit `spec(phase-1-3)` | one commit per phase |

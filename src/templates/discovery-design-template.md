@@ -8,9 +8,14 @@
 [Goals for the first version · explicit non-goals]
 
 ## 2. Scope by version
-| ID | In V1 | Later (V2 / V3) |
-|---|---|---|
-| SC-01 | | |
+**The thinnest end-to-end slice**: [what runs first, start to finish, with everything else stubbed or done by hand — the epic's first feature]
+
+| ID | In V1 | Priority | Origin | Cost | Later (V2 / V3) |
+|---|---|---|---|---|---|
+| SC-01 | | must / could | brief / F## / DD-### | [days] | |
+
+> `must` rows count against the brief's **V1 scope cap** (`discovery_status` errors above it); a `could` row is the first to go and the epic may leave it out without a word.
+> A row added after the first design names its **origin** and what it **displaces** — or the ruling that raised the cap.
 
 > Each V1 row keeps its `SC-##` for good: the epic's `features.md` names it in the feature that delivers it
 > (`discovery_status` reports a row no feature picked up).

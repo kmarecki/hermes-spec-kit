@@ -258,7 +258,7 @@ outside its owning skill context.
 | `close_feature` | Validate close: close doc with Architecture Decisions (+ change-record.md where required) and the close gate above — tasks done, no open bug, verified bugs have Verified-by, acceptance tests frozen, no test that passed in the failing run, acceptance round, final review, `ci_before_pr`, regulated: clean lint; lists claimed-unverified; returns `facts` + `facts_md`, which ends in `- Gate: passed <time> at <commit>` | Before the Phase 6 commit |
 | `update_artifact` | Confirm an artifact is on disk (or absent) | After writing an artifact file |
 | `auto_detect_features` | Derived state of every feature; flags a legacy state.json | First-use, diagnostics |
-| `discovery_status` | A discovery (`discovery_dir`) derived from its files: cycle, stage D1…D6, what comes next, spike counts, next `SP-###` and next discovery number, lint (findings without an outcome, rulings not quoted, spikes without a write-up or a consequence, code in design.md), and after the hand-off what the epic left out (`DAC-##` criteria, `SC-##` scope rows, deferred spikes) | `spec-kit-discovery`, before every stage and commit |
+| `discovery_status` | A discovery (`discovery_dir`) derived from its files: cycle, stage D1…D6, what comes next, spike counts, next `SP-###` and next discovery number, lint (findings without an outcome, rulings not quoted, spikes without a write-up or a consequence, code in design.md), V1 scope against the brief's appetite (`scope`: must, could, cap), a cut round due from the third cycle, and after the hand-off what the epic left out (`DAC-##` criteria, `must` `SC-##` rows, deferred spikes) | `spec-kit-discovery`, before every stage and commit |
 | `next_id` | Next BUG-NNN / T### / BF-### / AC-### by scanning the files; next ADR number in the project's ADR dir, next EPIC number in `epics_dir` | Before adding an entry / an ADR |
 | `acceptance_freeze` | Checksum the `[TEST] [AC-###]` test files after their RED run; refuse silent changes (`test_freeze`: hash · diff · off). `red_results=<JUnit / TRX files or globs>` records the failing run per AC — taken before the implementation, or with it reverted; read at every `test_freeze` value. A run in which no acceptance test of the feature fails is refused ("not a failing run"); a test that passed in a real failing run is reported as `never_failed` and blocks the close | Implement, after each RED sub-phase (or after the revert run) |
 | `acceptance_status` | AC → test → result matrix from spec.md, tasks.md and JUnit/TRX files; regressions; frozen changes | Accept mode (each loop round) |
@@ -342,7 +342,7 @@ hermes-spec-kit/
 │   │   ├── bugs-template.md
 │   │   ├── close-template.md
 │   │   ├── change-record-template.md       # the auditor's one page, written at close
-│   │   ├── discovery-brief-template.md · discovery-design-template.md · discovery-review-template.md · discovery-spikes-template.md · discovery-spike-template.md
+│   │   ├── discovery-brief-template.md · discovery-da-brief-template.md · discovery-design-template.md · discovery-review-template.md · discovery-spikes-template.md · discovery-spike-template.md
 │   │   ├── epic-template.md · epic-plan-template.md · epic-features-template.md · epic-review-template.md · epics-index-template.md
 │   │   ├── design-doc-template.md          # optional document types (epics_dir / design_dir)
 │   │   ├── data-model-template.md
