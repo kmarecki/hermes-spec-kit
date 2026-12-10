@@ -384,3 +384,31 @@ Is this enough to start an epic? Yes — nothing is blocking; the majors of this
 
 **Open after this round**: nothing. The readiness verdict of round 19 predates this round: a readiness round on this delta is due before the hand-off.
 
+## Round 21 — 2026-12-10 — cycle 7 — D5 readiness — devil's advocate: review:claude · model: claude-opus-5-5 (a fresh-context sub-agent, reviewing 1868818..2f1c070 under the fixed brief)
+
+**Verdict**: READY-WITH-RISKS
+
+**Within the scope cap**: yes — 19 rows with 1.0 work under a cap of 20 (the reviewer: the count understates the work, SC-13 alone holds about thirteen server changes; about 15 features)
+
+| ID | Severity | Where (§) | Finding | Verified against | Outcome | Applied in |
+|----|----------|-----------|---------|------------------|---------|------------|
+| F177 | major | stage 4, SC-13, SC-14, SC-15 | The skills a headless agent loads tell it to do the driver's work: implement runs the tail, resolves sync conflicts and opens the draft PR; the final review pushes and queues CI. The push would be refused and the run stop on the refusal | `spec-kit-implement.md` (the tail, the DRAFT PR), `spec-kit-review.md` (CI RUN) — true | accept: in a driver turn the skills leave the tail, the push, the PR and CI to the driver — a prerequisite in SC-13 | § Rules of the next step (prerequisites), SC-13 |
+| F178 | major | §5.3 | Any refused tool call stops the run, and refusals are routine in a working turn | SP-003, SP-015, SP-019 — true | accept: a refusal stops the run only with no progress or for a remote operation; otherwise it is shown | §5.3 |
+| F179 | major | §3 Step 1, §7, § Risks | Hermes's own approval policy (`approvals.single_query_mode: deny`) and the preflight SP-003 asked for are not in the design; "nothing refuses a command on Hermes" is partly wrong | SP-003 (measured for `rm -rf`; "the preflight checks it") — true; the other commands the reviewer lists are read from Hermes's source, not run | accept | §3 Step 1, §7 item 1, § Risks |
+| F180 | major | DD-071, §2.5, Appendix A.5 | "The locked command owns the stack's whole life" does not fit a probe over several tool calls or a demo walk; sessions the driver starts outside turns have no scope | design.md — true | accept: for an agent-run step the stack is the locked command; every session the driver starts runs in its own scope | § Hazard 4 |
+| F181 | minor | SC-12 | The 1.0 cell of SC-12 holds a note, so the server counts it as a row and the hand-off would ask for a feature | `discovery._scope` (20 before, 19 after) — true | accept | SC-12 |
+| F182 | minor | SC-08, Hazard 3, DAC-11 | "Unless the project asks for API billing" has no setting behind it | §2.5, DD-058 — true | accept: the key is always removed | § Hazard 3, §7 item 4, DAC-11 |
+| F183 | minor | the run record, §7 | Which environment a worker started by `reply` or `--resume` gets is unstated | design.md — true | accept: each starting command's own; nothing stored | §7 item 2 |
+| F184 | minor | § Probes | Four unmeasured points missing from the probes table | SP-003, SP-007, SP-016, SP-017 — true | accept | § Probes the Epic's Features Own |
+| F185 | minor | §3 Step 2, Hazard 4 | A crashed worker sends no notification | design.md — true | named in § Risks; **the owner's word** | § Risks |
+| F186 | minor | invariant 6, Appendix A.7 | "The PR is ready" against "keep it a draft? yes" | design.md — true | accept | invariant 6 |
+| F187 | minor | leftovers | The size in lines and weeks still given as the measure of 1.0 after DD-072; "a CLI the guard does not refuse" | design.md — true | accept (the five risk rows marked as 2.0 matters stay where they are) | § 1.0 Scope, §7 item 4 |
+| F188 | minor | Hazard 3 | The weekly-limit switch to a Hermes implementer fails `other-agent` when Hermes reviews; a switch needs a fresh session | design.md — true | accept | § Hazard 3 |
+| F189 | minor | scope rows vs criteria | No criterion shows SC-18's bug writing or the tail evidence's commit; the deny rules of implementers belong to no row | design.md — true | accept | SC-16, DAC-06 |
+| F190 | minor | §2.4 | The server checks no `discovery_da` value: the "shared rule" has one user in 1.0 | `speckit/discovery.py` — true | accept | §2.4 |
+
+**What can leave** (part B; cuts the owner already ruled on are not repeated): the tail executor SC-14 and the acceptance executor SC-18 — let the skills' own tail and accept loop run in a model turn, at a cost in tokens (the other way to settle F177); opening the pull request in SC-15; `new` and `clean` in SC-04; SC-11 altogether (`other-agent` only — against DD-069); SC-08 and SC-19 folded into other rows. Simpler forms of two mechanisms: `reply` on an assumption waits for the turn to end and writes the row itself (no queue in the run record); one git rule for every push URL instead of one per remote (unverified). A first slice of about a fifth: Claude only, foreground, local checks, the skills' own tail and accept loop, the owner closes — an order, left to the epic (DD-067).
+
+Is this enough to start an epic? Yes — the four majors are closed in the text, none needed a spike or reopened a ruling. **Inherited risks**: as round 19 lists, with DD-068 (tokens in the shell reach the runners), DD-071 (a detached stack), and F185 once the owner has ruled it. **Still needs the owner**: F185; the cuts above, none taken.
+**Not checked by the reviewer**: neither runtime was run; how refusals appear in Hermes's session record; the oesgpoint repository; the ADR texts; rounds 1–15 beyond searches.
+
