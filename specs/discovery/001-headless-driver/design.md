@@ -151,6 +151,9 @@ While the other 3 runs keep working uninterrupted:
 - **Deep interactive dive (`speckit attach <run>`)** — handles ~10% of pauses (`[DEMO]` walkthroughs, unexpected legacy seam behavior, design pivots):
   - Drops the terminal directly into the feature's worktree inside interactive `claude --resume <uuid>` or `hermes chat -c <name>`.
   - After exiting interactive chat, `speckit run <run> --resume --bg` returns control to the headless driver for the deterministic tail.
+  - **One process per session**: `attach` and `reply` first make sure the run's worker is not in a turn (they wait for it to yield, or stop it), and the run record holds a lock on the session — two processes resuming one session both report success and one turn is lost without a warning (`spikes/SP-004`, Claude Code).
+  - On Claude Code the hand-over is one session with one id from the first headless turn through the interactive session and back (`spikes/SP-004`); Hermes is still to be run (SP-010).
+  - A first interactive Claude Code session in a repository shows a trust dialog (default "No"); the answer is stored per repository and covers its worktrees. `attach` says so when the repository has only been used headless.
 
 ### Step 4 — Inspect, Stop & Reclaim
 - **`speckit logs <run> [-f]`**: Streams concise stage ticks and agent output from the run's dedicated log file.
@@ -584,3 +587,4 @@ The write-ups are in `spikes/`; the plan and status of every spike are in `spike
 | [SP-001](spikes/SP-001-mcp-server-in-a-worktree.md) | when a runtime runs in a feature's worktree, does the spec-kit MCP server read that worktree's `specs/` and git state? Both runtimes register the serv… | confirmed | §3 Step 1 (launch rule), Appendix C |
 | [SP-002](spikes/SP-002-hermes-guard.md) | does a per-repository Hermes plugin load, does its `pre_tool_call` hook fire in a headless run, and can it refuse a read, a shell command and a write? | confirmed | §3 Step 1 (TERMINAL_CWD), §7 item 2 (adapters, Hermes caveat) |
 | [SP-003](spikes/SP-003-headless-turn-needs-a-human.md) | when a headless turn meets an action that needs approval, or a decision only the owner may make, does it refuse, hang, ask in the chat, decide by itse… | confirmed | §3 Step 1 (how each runner is started), §5.2, §5.3 |
+| [SP-004](spikes/SP-004-session-hand-over.md) | Can one session be started headless, resumed headless, opened interactively and returned to headless, on both runtimes? | partial — Claude Code confirmed, Hermes not run | §3 Step 3 |
