@@ -119,3 +119,23 @@ Opened by DD-039 at readiness round 11: the owner asked for the systemd scope to
 | SP-015 | Does stopping a runner's user systemd scope end every descendant (one that started its own session included) and release the locks it held; does the scope survive a kill of the worker; does a background run survive the user's logout? | H: stop ends all and frees the locks; a killed worker leaves its descendants in the scope until it is stopped; a run dies at the last logout unless lingering is on · A1: a descendant that called setsid escapes the scope · A2: the scope ends with its main process and orphans the rest | definitive: the process table and the cgroup's member list before and after; a second process taking the lock; `loginctl` and systemd's own settings for the logout case | a throwaway worker in `systemd-run --user --scope`: a child, a setsid grandchild holding a `flock`; then a real `claude -p` turn running a shell command inside a scope | 1 hour | confirmed | The scope holds every descendant (a `setsid` one included); stopping it ends all and frees the locks; a crashed worker or runner leaves them in the scope until it is stopped (a real `claude -p` turn too); lingering decides what a logout does → § Hazard 4: confirmed as primary; `run --bg` checks lingering |
 
 **Approved-by**: Krzysztof Marecki — "Spike it now" — 2026-12-10 (DD-039).
+
+## Cycle 6 — 2026-12-10
+
+Opened by the owner's additions after readiness round 13 (DD-040 … DD-043).
+
+### Gaps
+| Gap | Kind | Handling |
+|---|---|---|
+| First-come locks (DD-040), vetted versions and no automatic update (DD-041) | paper exercise | design.md § Hazard 1, §3 Step 1, SC-10, SC-19, DAC-02, DAC-17 |
+| Hermes inside a scope; a logout without lingering (DD-042) | design-changing unknown | SP-016 |
+| Seeing inside a running headless turn (DD-043) | design-changing unknown | SP-017 |
+| How Claude Code's native auto-update is switched off | paper exercise | the Claude Code documentation (`DISABLE_AUTOUPDATER`), recorded in design.md §3 Step 1 and SP-017 |
+
+### Spikes — in order
+| ID | Question | Hypothesis · alternatives | Evidence that settles it | Method | Timebox | Status | Result → consequence |
+|----|----------|---------------------------|--------------------------|--------|---------|--------|----------------------|
+| SP-016 | Does a Hermes runner behave inside a scope as Claude Code did; what does a logout without lingering do? | H: the same; the run dies at the last logout · A: Hermes escapes the scope | definitive: the scope's members, the process table; for the logout, a real logout | Hermes headless in a scope, crashed mid-command; the logout by the owner | 1 hour | partial | Hermes confirmed — every process in the scope, a crash leaves the command in it, stopping ends it; the logout needs the owner (recipe in the write-up) → none |
+| SP-017 | Can a running headless turn be watched live and read-only on both runtimes? | H: yes, from what each runner writes · A: nothing visible until the end; only an attach shows it | definitive: timed reads of stdout and the session records during a three-call turn | one turn per runtime, an outside reader every 0.5 s | 1 hour | confirmed | Claude Code's `stream-json` shows each call live; Hermes's quiet output shows nothing, its `state.db` shows each result live → §3 Step 4: `speckit watch`; SC-20; DAC-18 |
+
+**Approved-by**: Krzysztof Marecki — "spike again" · "i need to always have possibility to see injside headless sessions what is going on" — 2026-12-10 (DD-042, DD-043).

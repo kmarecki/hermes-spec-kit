@@ -1,6 +1,6 @@
 # Discovery: Headless multi-model orchestration driver
 
-**Id**: 001-headless-driver · **Status**: reconcile · **Owner**: Krzysztof Marecki
+**Id**: 001-headless-driver · **Status**: design · **Owner**: Krzysztof Marecki
 **Epic**: [filled at hand-off — the epic this discovery feeds]
 
 > Created on 2026-12-10 from work done before the discovery workflow existed: the design, three review
@@ -42,3 +42,4 @@ The owner is the message bus between sessions today: each phase of each feature 
 | 3 | 2026-12-10 | Readiness round 7 said NOT-READY, narrowly: three of the nine invariants are flawed, criteria lack a way to verify them, five risks are unnamed, and the discovery workflow is not merged where the hand-off runs. The owner ruled on ids (DD-024) and locks (DD-025) and will merge PR #5 (DD-023). Cycle 3 is a text-only pass on F65–F78 | DD-023 |
 | 4 | 2026-12-10 | At readiness round 9 (READY-WITH-RISKS) the owner accepted seven risks (DD-029 … DD-035) but not yield reliability: "Spike it before hand-off" — measure, over many headless turns per model, whether a model writes a `question` for an owner decision or decides it silently | DD-028 |
 | 5 | 2026-12-10 | At readiness round 11 (READY-WITH-RISKS) the owner ruled the yield residual (DD-038: the protocol names the tier and constitution exceptions; assumptions surfaced after every turn) and asked for the systemd scope to be measured before hand-off: "Spike it now" | DD-039 |
+| 6 | 2026-12-10 | After readiness round 13 the owner added: first-come locks in V1 (DD-040, "add FIFO in V1"); vetted runner versions and no automatic update (DD-041); SP-015's untried cases spiked again (DD-042); and the requirement to always see inside a running headless session (DD-043) | DD-040 |
