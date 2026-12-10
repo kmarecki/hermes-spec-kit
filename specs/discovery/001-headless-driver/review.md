@@ -369,3 +369,18 @@ Is this enough to start an epic? Yes — nothing is blocking, and the cuts of ro
 Is this enough to start an epic? Yes — nothing is blocking; the majors of this round are closed in the text except F162, which needs the owner. **Inherited risks**: as round 17 lists, with DD-063 (no file protection in 1.0), DD-059, DD-062, DD-066, and three unmeasured points now named as probes: a project's own allow rules beside a role's list (F165), the push URL override under a runner (F168), a Hermes resume on a second real model (SP-020).
 **Not checked by the reviewer**: neither runtime was run; rounds 1–15 beyond a search; the ADR texts; oesgpoint's hook script.
 **Ruled after the round** (2026-12-10): DD-068 — the clean environment shrunk to removing `ANTHROPIC_API_KEY` and the push URL override, the rest deferred to 2.0 (SC-08, §2.5, §7 item 4, DAC-11, § Risks); DD-069 — `other-model` is the 1.0 rule, `other-family` deferred to 2.0 (SC-11, §2.4). F162 ruled by DD-071; the scope cap set to 20 rows, no appetite in time (DD-072). `--plan interactive` and the devil's-advocate record stay in 1.0 (DD-070).
+
+## Round 20 — 2026-12-10 — cycle 7 — D2 design — devil's advocate: pasted by the owner from another model (not recorded), reviewing `237898f`: the unknowns left to the features, and four traps for the implementation
+
+> The pasted part opens "None of these block hand-off to an epic" and "No major design bugs remain"; it carries no verdict word, and its first section was not pasted.
+
+| ID | Severity | Where (§) | Finding | Verified against | Outcome | Applied in |
+|----|----------|-----------|---------|------------------|---------|------------|
+| F172 | minor | the overrule (F164) | An overrule waiting in the run record when a turn crashes or is stopped stays invisible unless `--resume` and `attach` write it out first | design.md — true | accept | § Rules of the next step |
+| F173 | minor | § Hazard 4 (DD-071) | A locked command cut short leaves its containers unless it handles the termination signal and the scope stop gives it time | how a scope is stopped (a signal, then a kill after a grace period) — true; not measured | accept: stated as the project's side of DD-071 | § Hazard 4 |
+| F174 | minor | §7 item 3 (`spikes/SP-019`) | The override must add to an existing git environment configuration, cover every remote, and say whether an `attach` session carries it | git's environment configuration — true | accept: every session the driver starts carries it | §7 item 3 |
+| F175 | minor | §3 Step 1, §2.4 (`spikes/SP-020`) | Each retry of a failed Hermes turn adds a copy of the prompt; trusting the command line on a resume leaves a model substituted behind the provider unseen | SP-020 — true | accept | §3 Step 1, §2.4 |
+| F176 | minor | hand-off | Seven unknowns are left to the features (the CI contract, the push override under runners, project allow rules, the Hermes two-model resume and reader load, `attach --now` in a scope, the limit output, the exact step table) and are scattered over findings | review.md rounds 17–19 — true | accept: one table naming the row that owns each | § Probes the Epic's Features Own |
+
+**Open after this round**: nothing. The readiness verdict of round 19 predates this round: a readiness round on this delta is due before the hand-off.
+
