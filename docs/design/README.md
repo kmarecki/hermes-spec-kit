@@ -7,17 +7,17 @@
 | Module | Paths | Doc | Status | Owner |
 |--------|-------|-----|--------|-------|
 | system | — | [system.md](system.md) | current | Krzysztof Marecki |
-| skills | `src/skills/`, `src/references/skills/` | [skills.md](skills.md) | planned | Krzysztof Marecki |
-| process-rules | `src/references/*.md` | [process-rules.md](process-rules.md) | planned | Krzysztof Marecki |
+| skills | `src/skills/`, `src/references/skills/` | [skills.md](skills.md) | current | Krzysztof Marecki |
+| process-rules | `src/references/*.md` | [process-rules.md](process-rules.md) | current | Krzysztof Marecki |
 | artifacts | `src/templates/`, `spec-kit-mcp-server/speckit/artifacts.py` | [artifacts.md](artifacts.md) | current | Krzysztof Marecki |
 | core | `spec-kit-mcp-server/speckit/core.py` | [core.md](core.md) | current | Krzysztof Marecki |
 | settings | `spec-kit-mcp-server/speckit/settings.py` | [settings.md](settings.md) | current | Krzysztof Marecki |
 | workflow-state | `spec-kit-mcp-server/server.py`, `speckit/state.py`, `speckit/review.py` | [workflow-state.md](workflow-state.md) | current | Krzysztof Marecki |
 | integrity | `spec-kit-mcp-server/speckit/lint.py`, `scan.py`, `freeze.py`, `gitstate.py` | [integrity.md](integrity.md) | current | Krzysztof Marecki |
 | portfolio | `spec-kit-mcp-server/speckit/project.py`, `epics.py` | [portfolio.md](portfolio.md) | current | Krzysztof Marecki |
-| distribution | `scripts/`, `src/scripts/`, `.github/workflows/` | [distribution.md](distribution.md) | planned | Krzysztof Marecki |
+| distribution | `scripts/`, `src/scripts/`, `.github/workflows/` | [distribution.md](distribution.md) | current | Krzysztof Marecki |
 
-A row says `planned` until its page is written and approved; the code it describes exists.
+Every page was recovered from the code on 2026-12-10 and approved by the owner.
 The three test suites (`spec-kit-mcp-server/test_*.py`) are not a module — each page names the
 suite that covers it.
 
