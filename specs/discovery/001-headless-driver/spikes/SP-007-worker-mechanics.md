@@ -1,6 +1,6 @@
 # SP-007 — Worker mechanics: stopping, locks, notifications (2026-12-10)
 
-**Result**: partial · **Confidence**: almost certain for stopping and locks (process tables and lock attempts read directly); open for the notification — it was sent without an error, but nobody confirmed it appeared on screen
+**Result**: confirmed · **Confidence**: almost certain — process tables and lock attempts were read directly, and the owner saw the notifications
 
 ## Question
 Does stopping a detached worker also stop the runner's children; is a file lock released when the worker is killed; does a desktop notification work from a detached process? `design.md` § Hazard 1, § Hazard 4 and §3 Step 2 depend on it.
@@ -21,6 +21,7 @@ Throwaway scripts in the session scratch directory; both real runners (Claude Co
 | `notify-send` from a detached process, full environment | exit code, error text | 0, no error |
 | the same with only `PATH` and `HOME` | exit code, error text | **0, but "Cannot autolaunch D-Bus"** — nothing sent |
 | the same plus `XDG_RUNTIME_DIR` | exit code, error text | 0, no error |
+| the owner's desktop | how many notifications appeared | **two** — user: "yes there were 2 desktop notification" (2026-12-10); three were sent, and the one without the session bus is the one that reported an error |
 | `systemd-run --user --scope` | whether it is available here | yes |
 
 ## Findings
@@ -33,7 +34,7 @@ Throwaway scripts in the session scratch directory; both real runners (Claude Co
 `design.md` § Hazard 1 (the lock is passed to the wrapped command), § Hazard 4 (stop, then sweep the recorded descendants; a systemd scope where available), §3 Step 2 (the worker keeps the session-bus variables and reads the notifier's error output). Appendix C and `spikes.md` updated.
 
 ## Not covered
-- Whether the notification actually appeared on the desktop — to be confirmed by the owner once; a worker started from a login without a graphical session (ssh).
+- A worker started from a login without a graphical session (ssh).
 - Sweeping with a systemd scope was not run, only its availability.
 
 ## Found on the way
