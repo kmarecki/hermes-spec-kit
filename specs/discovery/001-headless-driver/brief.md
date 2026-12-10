@@ -1,6 +1,6 @@
 # Discovery: Headless multi-model orchestration driver
 
-**Id**: 001-headless-driver · **Status**: design · **Owner**: Krzysztof Marecki
+**Id**: 001-headless-driver · **Status**: spikes · **Owner**: Krzysztof Marecki
 **Epic**: [filled at hand-off — the epic this discovery feeds]
 
 > Created on 2026-12-10 from work done before the discovery workflow existed: the design, three review
@@ -39,3 +39,4 @@ The owner is the message bus between sessions today: each phase of each feature 
 |-------|------|--------------------------------------------------|--------|
 | 2 | 2026-12-10 | Readiness round 5 said NOT-READY: the rules of the next step read records that do not exist and stall in loops; the scope and criteria tables miss V1 work. The owner accepted the verdict — "Yes, open cycle 2" — and ruled on the review rule and four risks. Cycle 2 reworks the next-step rules, §2.4, §2.5, §7 item 1, the SC and DAC tables and the leftovers; the only new spike is Hermes's search against an ignore file | DD-016 |
 | 3 | 2026-12-10 | Readiness round 7 said NOT-READY, narrowly: three of the nine invariants are flawed, criteria lack a way to verify them, five risks are unnamed, and the discovery workflow is not merged where the hand-off runs. The owner ruled on ids (DD-024) and locks (DD-025) and will merge PR #5 (DD-023). Cycle 3 is a text-only pass on F65–F78 | DD-023 |
+| 4 | 2026-12-10 | At readiness round 9 (READY-WITH-RISKS) the owner accepted seven risks (DD-029 … DD-035) but not yield reliability: "Spike it before hand-off" — measure, over many headless turns per model, whether a model writes a `question` for an owner decision or decides it silently | DD-028 |

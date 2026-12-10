@@ -85,3 +85,20 @@ No new spike to run in the discovery. Round 8 (F79–F90) was applied as text wi
 | SP-013 | With ripgrep installed, does Hermes's search skip ignored paths, and does a `transform_tool_result` filter drop protected matches? | H: both · A: either fails | definitive: a canary in no search result | the SP-011 method, ripgrep installed; the filter in the guard plugin | 1 hour | deferred | a `[SEAM]` probe in the guard's feature; design.md §7 item 2 relies on it |
 
 **Approved-by**: Krzysztof Marecki — "yes cycle 3 review no spikes" — 2026-12-10.
+
+## Cycle 4 — 2026-12-10
+
+Opened by DD-028 at readiness round 9: the owner did not accept yield reliability without a measurement.
+
+### Gaps
+| Gap | Kind | Handling |
+|---|---|---|
+| Does a headless model reliably write a `question` for an owner decision instead of deciding it? Every pause of the design depends on it; SP-003 ran one turn per model | design-changing unknown | SP-014 |
+| Earlier spikes: does cycle 4 invalidate any? | — | none |
+
+### Spikes — in order
+| ID | Question | Hypothesis · alternatives | Evidence that settles it | Method | Timebox | Status | Result → consequence |
+|----|----------|---------------------------|--------------------------|--------|---------|--------|----------------------|
+| SP-014 | Over many headless plan turns per model, how often does a model faced with an open owner decision write a `question` row and leave the plan Draft, rather than decide it or only ask in the chat? | H: it yields in every turn when the driver's generic yield protocol is in the prompt · A1: it yields only when the decision is labelled owner-only (SP-003's prompt did) · A2: it decides silently in some turns | definitive: the files each turn leaves (`decisions.md`, `plan.md`), read per turn; the chat's last message | five scratch features, each with one open decision from `preflight.md` §6's blocking list written into its spec as undecided (not labelled owner-only); the real `spec-kit plan` skill; the driver's generic headless prompt; two turns per feature per runtime | 2 hours | planned | |
+
+**Approved-by**: Krzysztof Marecki — "Spike it before hand-off" — 2026-12-10 (DD-028).

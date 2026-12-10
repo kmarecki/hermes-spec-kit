@@ -398,14 +398,14 @@ Each worktree allocates ids from its own checkout (`next_id` scans the local ADR
 | Interactive Hermes has no read protection until the user sets the variable | accepted — owner, 2026-12-10 (DD-020) |
 | Logins stored in files stay usable | accepted — owner, 2026-12-10 (DD-021) |
 | The usage-limit output is unverified | deferred to the adapter's probe — owner, 2026-12-10 (DD-015) |
-| A headless model may decide an owner question instead of yielding — SP-003 ran one turn per model; every pause depends on it | **open — proposed for acceptance at the readiness verdict**; the no-progress check does not catch a silent decision |
-| The review turn's deny list is not a sandbox: a reviewer can still cause side effects outside the tree | **open — proposed for acceptance**; sandboxes are V2 (DD-014) |
-| Ripgrep becomes a machine dependency where Hermes runs (`spikes/SP-011`) | **open — proposed for acceptance** |
-| An agent ignores the prompt to wrap a lock step, and two runs collide on the shared stack | **open — proposed for acceptance**; the residual of DD-025 |
-| The guard under an interactive Hermes session was never run (only headless, `spikes/SP-002`) | **open — proposed for acceptance**; a probe in the guard's feature |
-| Ripgrep-based search and the `transform_tool_result` filter are unproven (`spikes/SP-011`) | **open — proposed for acceptance**; a probe in the guard's feature |
-| A runner reports a model id different from the configured one (e.g. a Hermes session that changes model mid-way, `spikes/SP-005`) | handled: a mismatch pauses the run (§2.4); the residual is proposed for acceptance |
-| The headless flags and output of the Claude Code and Hermes CLIs change under the driver (both are young and release often) | **open — proposed for acceptance**; kept in two adapter files (Appendix B) |
+| A headless model may decide an owner question instead of yielding — SP-003 ran one turn per model; every pause depends on it | **not accepted — measured first**: cycle 4, `spikes/SP-014` (DD-028) |
+| The review turn's deny list is not a sandbox: a reviewer can still cause side effects outside the tree | accepted — owner, 2026-12-10 (DD-029); sandboxes are V2 (DD-014) |
+| Ripgrep becomes a machine dependency where Hermes runs (`spikes/SP-011`) | accepted — owner, 2026-12-10 (DD-030) |
+| An agent ignores the prompt to wrap a lock step, and two runs collide on the shared stack | accepted — owner, 2026-12-10 (DD-031) |
+| The guard under an interactive Hermes session was never run (only headless, `spikes/SP-002`) | accepted — owner, 2026-12-10 (DD-033); probed in the guard's feature (SP-012) |
+| Ripgrep-based search and the `transform_tool_result` filter are unproven (`spikes/SP-011`) | accepted — owner, 2026-12-10 (DD-034); probed in the guard's feature (SP-013) |
+| A runner reports a model id different from the configured one (e.g. a Hermes session that changes model mid-way, `spikes/SP-005`) | handled: a mismatch pauses the run (§2.4); the residual accepted — owner, 2026-12-10 (DD-035) |
+| The headless flags and output of the Claude Code and Hermes CLIs change under the driver (both are young and release often) | accepted — owner, 2026-12-10 (DD-032); kept in two adapter files, with recorded real outputs as test fixtures (Appendix B) |
 
 ## 7. Security, Permissions & Safety in Headless Mode
 
