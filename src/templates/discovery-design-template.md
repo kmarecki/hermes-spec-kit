@@ -10,14 +10,14 @@
 ## 2. Scope by version
 **The thinnest end-to-end slice**: [what runs first, start to finish, with everything else stubbed or done by hand — the epic's first feature]
 
-| ID | In V1 | Priority | Origin | Cost | Later (V2 / V3) |
+| ID | In 1.0 | Priority | Origin | Cost | Later (2.0 / 3.0) |
 |---|---|---|---|---|---|
 | SC-01 | | must / could | brief / F## / DD-### | [days] | |
 
-> `must` rows count against the brief's **V1 scope cap** (`discovery_status` errors above it); a `could` row is the first to go and the epic may leave it out without a word.
+> `must` rows count against the brief's **1.0 scope cap** (`discovery_status` errors above it); a `could` row is the first to go and the epic may leave it out without a word.
 > A row added after the first design names its **origin** and what it **displaces** — or the ruling that raised the cap.
 
-> Each V1 row keeps its `SC-##` for good: the epic's `features.md` names it in the feature that delivers it
+> Each 1.0 row keeps its `SC-##` for good: the epic's `features.md` names it in the feature that delivers it
 > (`discovery_status` reports a row no feature picked up).
 
 ## 3. Design
@@ -34,7 +34,7 @@
 ## 6. Prior art — build or adopt
 [What exists, what it lacks, why build / adopt / drop — with sources]
 
-## 7. Acceptance criteria for V1
+## 7. Acceptance criteria for 1.0
 - **DAC-01** [Behaviour demonstrated end to end — the epic's `EAC-###` cite these ids; `discovery_status` reports one the epic does not carry]
 
 ## Appendix — Spike results

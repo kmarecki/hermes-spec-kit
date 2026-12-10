@@ -16,13 +16,13 @@ does not make. Ground each in a file and line. Do not report an exact table row,
 path the design leaves to a feature — name it once as a deferral.
 
 ## B. What can leave — answer this every round, for the whole design
-1. Read the brief's goal sentence and appetite. For **every** V1 scope row: is it needed to reach that
+1. Read the brief's goal sentence and appetite. For **every** 1.0 scope row: is it needed to reach that
    goal? If not, say so — also when the owner ruled it in: a ruling is a decision you may ask the owner
    to revisit, not a constraint on you.
 2. For every mechanism: the simplest fallback that would still meet the goal (pause and ask the owner;
    do it by hand; a warning; a later version).
-3. Is the V1 scope within the appetite? What is your own estimate of its size?
-4. The share of V1 that is prerequisite work before the first end-to-end run — is there a thinner first slice?
+3. Is the 1.0 scope within the appetite? What is your own estimate of its size?
+4. The share of 1.0 that is prerequisite work before the first end-to-end run — is there a thinner first slice?
 
 ## Return
 - Findings: ID, Severity (blocking / major / minor), Where, Finding, Evidence, Suggested outcome —

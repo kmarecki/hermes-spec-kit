@@ -3,8 +3,8 @@
 **Id**: [NNN-short-name] · **Status**: framing | design | spikes | reconcile | accepted | dropped · **Owner**: [who decides]
 **Epic**: [filled at hand-off — the epic this discovery feeds]
 
-**Goal**: [one sentence — what V1 must let the owner do; every scope row is judged against it]
-**Appetite**: [how much this is worth — e.g. 3 weeks, one person] · **V1 scope cap**: [N] rows *(raising either is an owner ruling, quoted in decisions.md)*
+**Goal**: [one sentence — what 1.0 must let the owner do; every scope row is judged against it]
+**Appetite**: [how much this is worth — e.g. 3 weeks, one person] · **1.0 scope cap**: [N] rows *(raising either is an owner ruling, quoted in decisions.md)*
 
 ## Question
 [One sentence: what must be found out.]

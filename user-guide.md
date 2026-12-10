@@ -936,14 +936,14 @@ thrown away and never committed.
 - **The devil's advocate** is another model: `discovery_da` (`fresh` · `other-model` · `other-family` ·
   `other-agent`; by default mvp `fresh`, standard `other-model`, regulated `other-family`). You may paste
   findings from any other tool; every finding is checked against its source before it is accepted.
-- **It is bounded.** The brief sets a goal and an appetite (a cap on V1 scope rows). A true finding is deferred by default; every review round also says what can leave; anything you add later is asked as "V1 or later — and if V1, what leaves?". `spec-kit discovery status` shows the scope against the cap.
+- **It is bounded.** The brief sets a goal and an appetite (a cap on 1.0 scope rows). A true finding is deferred by default; every review round also says what can leave; anything you add later is asked as "1.0 or later — and if 1.0, what leaves?". `spec-kit discovery status` shows the scope against the cap.
 - **It may loop.** Refine the design or add a constraint at any time — also after a READY verdict. The
   model adds a row to `brief.md` → `## Refinements`, and a new cycle reviews and spikes only what changed.
 - **Where am I?** `spec-kit discovery status [name]` (`mcp_spec_kit_discovery_status`): the cycle, the
   stage, the next spike, and anything left unfinished.
 - **Hand-off.** Start the epic with `spec-kit epic [name]` and say which discovery it comes from. The epic
   takes its goal, scope, acceptance criteria and rulings from the discovery and does not ask them again.
-  The design's acceptance criteria (`DAC-##`) and V1 scope rows (`SC-##`) must each reach the epic or be
+  The design's acceptance criteria (`DAC-##`) and 1.0 scope rows (`SC-##`) must each reach the epic or be
   dropped there by name — the status tool reports any that were left out.
 
 ```text

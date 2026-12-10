@@ -24,7 +24,7 @@ metadata:
 - Preflight checks 1 and 4 (`spec-kit/references/preflight.md`). `discovery_dir` from `specs/git-conventions.md`; absent → **ASK** once (default `specs/discovery`); declined → stop. **Cycle and stage** = `mcp_spec_kit_discovery_status(discovery)` (derived from the files; no MCP: the first missing file, then the first open item in it); an existing file is patched, never rewritten. A new discovery takes `next_discovery_id` from the same tool.
 - Load the constitution, the ADR index, AGENTS.md and the module design docs (`design_dir`) the discovery touches.
 - How the stages run at this project's rigor, and who the devil's advocate is (`discovery_da`) [Rigor].
-- **Scope is bounded** [Scope control]: the brief sets a goal sentence and an appetite (a V1 scope cap); a true finding is deferred by default; every round also asks what can leave; an addition names what it displaces.
+- **Scope is bounded** [Scope control]: the brief sets a goal sentence and an appetite (a 1.0 scope cap); a true finding is deferred by default; every round also asks what can leave; an addition names what it displaces.
 
 ## Stages
 1. **D1 Frame** → `brief.md` [D1 Frame]: the question, the goal sentence and the appetite, why now, the decision the discovery must enable, constraints, non-goals; **WAIT** for the owner.
@@ -33,11 +33,11 @@ metadata:
 4. **D4 Spikes** → `spikes/SP-###-name.md` [D4 Spikes]: one at a time, in a throwaway environment, measured directly; the write-up names the design sections it changed, patched in the same commit; what is found on the way is reported, not fixed; a result that breaks the design → back to D2.
 5. **D5 Reconcile** → `design.md`, a readiness round in `review.md` [D5 Reconcile]: every consequence in its section, contradictions and leftovers swept, accepted risks with owner and date, the scope table final; verdict READY-FOR-EPIC / READY-WITH-RISKS / NOT-READY; **WAIT** for the owner.
 6. **Refine — a new cycle** [Cycles]: the owner refines or constrains the design (also after a READY verdict, also after hand-off), or the verdict is NOT-READY → one row in `brief.md` `## Refinements` and a ruling in `decisions.md`; the next cycle runs D2 → D5 on the delta only — earlier spikes are kept, each marked still valid or `invalidated`.
-7. **D6 Hand-off** [D6 Hand-off]: Status → accepted; `spec-kit epic [name]` with `**Discovery**: [discovery]` reads the brief, the design, the rulings and the open spikes — and decides none of them again; `mcp_spec_kit_discovery_status` then reports every acceptance criterion (`DAC-##`), V1 scope row (`SC-##`) or deferred spike the epic left out.
+7. **D6 Hand-off** [D6 Hand-off]: Status → accepted; `spec-kit epic [name]` with `**Discovery**: [discovery]` reads the brief, the design, the rulings and the open spikes — and decides none of them again; `mcp_spec_kit_discovery_status` then reports every acceptance criterion (`DAC-##`), 1.0 scope row (`SC-##`) or deferred spike the epic left out.
 - Each stage and each spike ends in its own commit (`spec-kit/references/commits.md`), after `mcp_spec_kit_discovery_status` shows no error.
 
 ## Done when
-- [ ] Stage file written, patched not rewritten; every finding has an outcome (accept / defer / accept-risk / reject / ruling); V1 scope within the appetite or raised by a ruling; the owner's rulings quoted with name and date; every finished spike names its consequence; `design.md` holds no code-level design.
+- [ ] Stage file written, patched not rewritten; every finding has an outcome (accept / defer / accept-risk / reject / ruling); 1.0 scope within the appetite or raised by a ruling; the owner's rulings quoted with name and date; every finished spike names its consequence; `design.md` holds no code-level design.
 
 ## Next
 D1 → D2 → D3 → D4 (per spike) → D5 → (refine → D2 … D5, as often as needed) → D6 → `spec-kit-epic` E1 with `**Discovery**: [discovery]`.

@@ -754,6 +754,11 @@ def test_discovery_state():
         check("a READY verdict: D6 hand-off", st["stage"] == "D6 hand-off" and st["verdict"] == "READY-WITH-RISKS" and not st["errors"], str(st))
         rep = proj.project_report()
         check("project status lists the discovery and hints at the hand-off", rep["discoveries"][0]["stage"] == "D6 hand-off" and any("001-driver" in h and "epic" in h for h in rep["hints"]), str(rep["hints"]))
+    with project({**base, **files, R + "spikes.md": done, R + "review.md": review(ok_round, ready, rnd(3, 1, "D2 design", ""))}):
+        st = rs.discovery_report("001-driver")
+        check("a design round after the readiness round makes the verdict stale: back to D5", st["stage"] == "D5 reconcile" and st["verdict"] is None and "round 3" in st["next"], str(st))
+    with project({**base, **files, R + "spikes.md": done, R + "review.md": review(ok_round, ready, rnd(3, 1, "D2 design", ""), rnd(4, 1, "D5 readiness", "**Verdict**: READY-FOR-EPIC\n"))}):
+        check("a new readiness round after it counts again", rs.discovery_report("001-driver")["stage"] == "D6 hand-off")
     with project({**base, **files, R + "spikes.md": done, R + "review.md": review(ok_round, rnd(2, 1, "D5 readiness", "**Verdict**: NOT-READY\n"))}):
         st = rs.discovery_report("001-driver")
         check("NOT-READY: a new cycle must be opened", st["stage"] == "reopen" and "Refinements" in st["next"], str(st))
@@ -786,6 +791,7 @@ def test_discovery_state():
         st = rs.discovery_report("001-driver")
         check("discovery_da is read; a dropped discovery is dropped", st["devils_advocate"] == "other-agent" and st["stage"] == "dropped", str(st))
     # hand-off coverage: what the design promised must reach the epic that names it
+    # dz keeps the earlier spelling (`In V1`) on purpose: both spellings are read
     dz = ("# Driver — Design\n\n## 2. Scope by version\n| ID | In V1 | Later |\n|---|---|---|\n| SC-01 | run loop | caps |\n| SC-02 | hooks | |\n\n"
           "## 7. Acceptance criteria for V1\n- **DAC-01** parallel isolation\n- **DAC-02** named locking\n")
     dec2 = decisions + "| DD-002 | 2026-12-09 | ruling | D2 | sync? | merge only | rebase | user: \"merge only\" | — |\n"
@@ -805,7 +811,7 @@ def test_discovery_state():
             E + "plan.md": "# Plan\nED-001 accepted risk (DD-001)\n", E + "features.md": "| # | Feature |\n|---|---|\n| 1 | run loop (SC-01) |\n"}
     with project(full):
         st = rs.discovery_report("001-driver")
-        check("a V1 scope row with no feature is an error", any("SC-02" in e for e in st["errors"]) and not any("SC-01" in e for e in st["errors"]), str(st["errors"]))
+        check("a 1.0 scope row with no feature is an error", any("SC-02" in e for e in st["errors"]) and not any("SC-01" in e for e in st["errors"]), str(st["errors"]))
         check("a deferred spike no feature picks up is an error", any("SP-002" in e for e in st["errors"]))
         check("a ruling the epic plan does not cite is a warning", any("DD-002" in w for w in st["warnings"]) and not any("DD-001" in w for w in st["warnings"]), str(st["warnings"]))
     with project({**full, E + "features.md": "| # | Feature |\n|---|---|\n| 1 | run loop (SC-01) |\n| 2 | adapters — probe SP-002 |\n", E + "epic.md": full[E + "epic.md"] + "\nOut of scope: SC-02 dropped — owner: \"later\"\n", E + "plan.md": "DD-001 DD-002\n"}):
@@ -815,9 +821,9 @@ def test_discovery_state():
         st = rs.discovery_report("001-driver")
         check("a design without DAC / SC ids at hand-off: a warning that coverage cannot be checked", any("DAC" in w for w in st["warnings"]), str(st["warnings"]))
     # scope control: appetite, must / could, defer and accept-risk, the cut round
-    capped = brief.replace("## Question", "**Appetite**: 3 weeks · **V1 scope cap**: 2 rows\n\n## Question")
-    dscope = ("# D\n\n## 2. Scope by version\n| ID | In V1 | Priority | Origin | Cost | Later |\n|---|---|---|---|---|---|\n"
-              "| SC-01 | run loop | must | brief | 1 w | |\n| SC-02 | hooks | must | brief | 1 w | |\n| SC-03 | FIFO locks | {p3} | DD-040 | 3 d | |\n\n## 7. Acceptance criteria for V1\n- **DAC-01** x\n")
+    capped = brief.replace("## Question", "**Appetite**: 3 weeks · **1.0 scope cap**: 2 rows\n\n## Question")
+    dscope = ("# D\n\n## 2. Scope by version\n| ID | In 1.0 | Priority | Origin | Cost | Later |\n|---|---|---|---|---|---|\n"
+              "| SC-01 | run loop | must | brief | 1 w | |\n| SC-02 | hooks | must | brief | 1 w | |\n| SC-03 | FIFO locks | {p3} | DD-040 | 3 d | |\n\n## 7. Acceptance criteria for 1.0\n- **DAC-01** x\n")
     with project({**conv, R + "brief.md": capped, R + "design.md": dscope.format(p3="must")}):
         st = rs.discovery_report("001-driver")
         check("three must rows against a cap of two is an error", st["scope"] == {"must": 3, "could": 1 - 1, "cap": 2, "over": True} and any("appetite" in e for e in st["errors"]), str(st.get("scope")) + str(st["errors"]))
@@ -827,7 +833,7 @@ def test_discovery_state():
     with project({**conv, R + "brief.md": brief, R + "design.md": design}):
         check("no appetite, no scope table: nothing reported", rs.discovery_report("001-driver")["scope"]["cap"] is None and not rs.discovery_report("001-driver")["errors"])
     for word in ("defer → a [SEAM] probe in the adapter feature; fallback: pause", "accept-risk → DD-001"):
-        r1 = rnd(1, 1, "D2 design", FH + f"| F1 | blocking | §3 | true but not needed in V1 | code — true | {word} | |\n")
+        r1 = rnd(1, 1, "D2 design", FH + f"| F1 | blocking | §3 | true but not needed in 1.0 | code — true | {word} | |\n")
         with project({**conv, R + "brief.md": brief, R + "design.md": design, R + "review.md": review(r1)}):
             check(f"a blocking finding settled as '{word.split()[0]}' needs no Applied in", rs.discovery_report("001-driver")["stage"] == "D3 spike plan")
     three = brief + "\n## Refinements\n| Cycle | Date | Refinement | Ruling |\n|---|---|---|---|\n| 2 | 2026-12-10 | a | DD-001 |\n| 3 | 2026-12-11 | b | DD-001 |\n"
