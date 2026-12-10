@@ -86,6 +86,8 @@ agent through a skill.
 
 | ADR | Title | Status |
 |-----|-------|--------|
+| [0006](../adr/0006-one-screen-skills.md) | A skill is a one-screen checklist; its full procedure is loaded on demand | Accepted (retroactive) |
+| [0007](../adr/0007-one-source-two-editions.md) | One skill source, two editions; the Claude Code edition is generated | Accepted (retroactive) |
 
 ## Change log
 

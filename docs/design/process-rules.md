@@ -85,6 +85,8 @@ compliance `:777`, keys `:881`).
 
 | ADR | Title | Status |
 |-----|-------|--------|
+| [0003](../adr/0003-evidence-needs-an-oracle.md) | Evidence needs an oracle other than the implementing agent | Accepted (retroactive) |
+| [0005](../adr/0005-ceremony-is-rigor-times-size.md) | Ceremony is rigor × size; an absent key keeps the old behaviour | Accepted (retroactive) |
 
 ## Change log
 

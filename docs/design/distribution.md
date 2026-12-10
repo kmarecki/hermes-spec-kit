@@ -98,6 +98,9 @@ generated edition, including the refusal of a stale tree (`:577`). Nothing tests
 
 | ADR | Title | Status |
 |-----|-------|--------|
+| [0007](../adr/0007-one-source-two-editions.md) | One skill source, two editions; the Claude Code edition is generated | Accepted (retroactive) |
+| [0009](../adr/0009-minimal-dependencies-plain-tests.md) | Minimal dependencies and plain-script tests | Accepted (retroactive) |
+| [0010](../adr/0010-install-by-script.md) | Distribution by clone and install script; no package, no release | Accepted (retroactive) |
 
 ## Change log
 

@@ -81,6 +81,8 @@ There is no test that reads each template through its parser.
 
 | ADR | Title | Status |
 |-----|-------|--------|
+| [0001](../adr/0001-no-stored-state.md) | The server keeps no state; the files under specs/ are the only truth | Accepted (retroactive) |
+| [0003](../adr/0003-evidence-needs-an-oracle.md) | Evidence needs an oracle other than the implementing agent | Accepted (retroactive) |
 
 ## Change log
 

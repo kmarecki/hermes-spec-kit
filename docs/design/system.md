@@ -87,6 +87,9 @@ drives an agent through the skills.
 
 | ADR | Title | Status |
 |-----|-------|--------|
+| [0001](../adr/0001-no-stored-state.md) | The server keeps no state; the files under specs/ are the only truth | Accepted (retroactive) |
+| [0007](../adr/0007-one-source-two-editions.md) | One skill source, two editions; the Claude Code edition is generated | Accepted (retroactive) |
+| [0010](../adr/0010-install-by-script.md) | Distribution by clone and install script; no package, no release | Accepted (retroactive) |
 
 ## Change log
 

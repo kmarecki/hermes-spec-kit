@@ -99,6 +99,8 @@ lint rules (`:261`), test integrity (`:315`), project checks (`:462`). `test_wor
 
 | ADR | Title | Status |
 |-----|-------|--------|
+| [0004](../adr/0004-acceptance-tests-are-frozen.md) | Acceptance tests are frozen after their failing run | Accepted (retroactive) |
+| [0008](../adr/0008-rules-are-registries.md) | Lint rules and diff checks are registries of functions; server.py registers tools | Accepted (retroactive) |
 
 ## Change log
 

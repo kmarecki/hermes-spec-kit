@@ -75,6 +75,7 @@ the project tools (`:197`), epics and design docs (`:420`).
 
 | ADR | Title | Status |
 |-----|-------|--------|
+| [0001](../adr/0001-no-stored-state.md) | The server keeps no state; the files under specs/ are the only truth | Accepted (retroactive) |
 
 ## Change log
 

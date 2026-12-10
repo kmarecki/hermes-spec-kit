@@ -9,6 +9,7 @@ Artifact paths:
   - Constitution: `specs/constitution.md` · Conventions: `specs/git-conventions.md` (rigor `standard`, base branch `initial-design`)
   - Features: `specs/NNN-name/{spec,plan,tasks,bugs,review-final,close}.md` · Epics: `specs/epics/`
   - Merge checklist: `specs/merge-checklist.md` · ADRs: `docs/adr/` · Design docs: `docs/design/`
+  - Start here: `docs/design/system.md` (system view) · `docs/design/README.md` (module map) · `docs/adr/README.md` (decisions)
 
 Stack: Python 3.12, `mcp<2` (FastMCP, stdio), `pyyaml`; Markdown skills, templates and references under `src/`; bash installers.
 Test (all three suites, from `spec-kit-mcp-server/`): `test_units.py && test_workflow.py && test_skills.py` — see *Installation & Testing*.

@@ -80,6 +80,7 @@ fail-closed header reads. `test_workflow.py` covers each key's effect through th
 
 | ADR | Title | Status |
 |-----|-------|--------|
+| [0005](../adr/0005-ceremony-is-rigor-times-size.md) | Ceremony is rigor × size; an absent key keeps the old behaviour | Accepted (retroactive) |
 
 ## Change log
 

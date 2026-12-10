@@ -98,6 +98,10 @@ record draft (`:499`).
 
 | ADR | Title | Status |
 |-----|-------|--------|
+| [0001](../adr/0001-no-stored-state.md) | The server keeps no state; the files under specs/ are the only truth | Accepted (retroactive) |
+| [0002](../adr/0002-one-close-gate.md) | One close gate | Accepted (retroactive) |
+| [0003](../adr/0003-evidence-needs-an-oracle.md) | Evidence needs an oracle other than the implementing agent | Accepted (retroactive) |
+| [0008](../adr/0008-rules-are-registries.md) | Lint rules and diff checks are registries of functions; server.py registers tools | Accepted (retroactive) |
 
 ## Change log
 

@@ -70,6 +70,7 @@ the answer leaves through `_json`. When git is needed, `_git("rev-parse", …)` 
 
 | ADR | Title | Status |
 |-----|-------|--------|
+| [0008](../adr/0008-rules-are-registries.md) | Lint rules and diff checks are registries of functions; server.py registers tools | Accepted (retroactive) |
 
 ## Change log
 
