@@ -102,3 +102,20 @@ Opened by DD-028 at readiness round 9: the owner did not accept yield reliabilit
 | SP-014 | Over many headless plan turns per model, how often does a model faced with an open owner decision write a `question` row and leave the plan Draft, rather than decide it or only ask in the chat? | H: it yields in every turn when the driver's generic yield protocol is in the prompt · A1: it yields only when the decision is labelled owner-only (SP-003's prompt did) · A2: it decides silently in some turns | definitive: the files each turn leaves (`decisions.md`, `plan.md`), read per turn; the chat's last message | five scratch features, each with one open decision from `preflight.md` §6's blocking list written into its spec as undecided (not labelled owner-only); the real `spec-kit plan` skill; the driver's generic headless prompt; two turns per feature on Hermes and on Claude Sonnet, one on Claude Opus | 2 hours | confirmed | 25 of 25 turns wrote the planted decision as a `question` and left the plan Draft; none decided it, none asked only in the chat; the models raised 20 further, mostly real, owner questions → § Risks the Epic Inherits: the yield risk measured; the residual is a decision the spec does not mark as open |
 
 **Approved-by**: Krzysztof Marecki — "Spike it before hand-off" — 2026-12-10 (DD-028).
+
+## Cycle 5 — 2026-12-10
+
+Opened by DD-039 at readiness round 11: the owner asked for the systemd scope to be measured before the hand-off.
+
+### Gaps
+| Gap | Kind | Handling |
+|---|---|---|
+| Does a user systemd scope hold every descendant of a worker — and free its locks — when the scope is stopped or the worker is killed; what happens to a background run when the user logs out? § Hazard 4 makes it the primary mechanism on availability alone (F110) | design-changing unknown | SP-015 |
+| Earlier spikes: does cycle 5 invalidate any? | — | none |
+
+### Spikes — in order
+| ID | Question | Hypothesis · alternatives | Evidence that settles it | Method | Timebox | Status | Result → consequence |
+|----|----------|---------------------------|--------------------------|--------|---------|--------|----------------------|
+| SP-015 | Does stopping a runner's user systemd scope end every descendant (one that started its own session included) and release the locks it held; does the scope survive a kill of the worker; does a background run survive the user's logout? | H: stop ends all and frees the locks; a killed worker leaves its descendants in the scope until it is stopped; a run dies at the last logout unless lingering is on · A1: a descendant that called setsid escapes the scope · A2: the scope ends with its main process and orphans the rest | definitive: the process table and the cgroup's member list before and after; a second process taking the lock; `loginctl` and systemd's own settings for the logout case | a throwaway worker in `systemd-run --user --scope`: a child, a setsid grandchild holding a `flock`; then a real `claude -p` turn running a shell command inside a scope | 1 hour | planned | |
+
+**Approved-by**: Krzysztof Marecki — "Spike it now" — 2026-12-10 (DD-039).
