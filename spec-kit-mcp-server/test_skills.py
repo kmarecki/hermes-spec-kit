@@ -419,7 +419,7 @@ def test_mcp_tool_names_match_server():
     doc_files = []
     for d in doc_dirs:
         doc_files.extend(d.rglob("*.md"))
-    doc_files.extend([REPO / "README.md", REPO / "AGENT.md", REPO / "user-guide.md"])
+    doc_files.extend([REPO / "README.md", REPO / "AGENTS.md", REPO / "user-guide.md"])
 
     pattern = re.compile(r'mcp_spec_kit_([a-z_]+)')
     bad = []
