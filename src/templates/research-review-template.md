@@ -1,9 +1,9 @@
 # Research review: [RESEARCH NAME]
 
 > One `## Round N` per devil's advocate pass, appended. R2 rounds attack the design; the R5 round gives
-> the readiness verdict. Every finding is verified against its source before it gets an outcome.
+> the readiness verdict. A later cycle (brief.md `## Refinements`) appends its own rounds — `cycle 2`, … — on the delta only. Every finding is verified against its source before it gets an outcome.
 
-## Round 1 — [YYYY-MM-DD] — R2 design — devil's advocate: [review:<agent> · model: <model> | pasted by the owner from <model>]
+## Round 1 — [YYYY-MM-DD] — cycle 1 — R2 design — devil's advocate: [review:<agent> · model: <model> | pasted by the owner from <model>]
 
 | ID | Severity | Where (§) | Finding | Verified against | Outcome | Applied in |
 |----|----------|-----------|---------|------------------|---------|------------|
@@ -13,7 +13,7 @@
 **Scope sweep**: [what moved between versions, and the leftovers removed — or n/a]
 **Open after this round**: [blocking findings still open — none → the loop ends]
 
-## Round N — [YYYY-MM-DD] — R5 readiness — devil's advocate: [review:<agent> · model: <model>]
+## Round N — [YYYY-MM-DD] — cycle 1 — R5 readiness — devil's advocate: [review:<agent> · model: <model>]
 
 **Verdict**: READY-FOR-EPIC | READY-WITH-RISKS | NOT-READY
 **Approved-by**: [rigor regulated — <owner> — "<quoted words>"; delete otherwise]

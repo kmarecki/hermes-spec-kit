@@ -676,10 +676,116 @@ def test_duplicate_adr_numbers():
         check("no ADR directory: nothing to check", settings._duplicate_adr_numbers() == {})
 
 
+def test_research_state():
+    print("\n═══ Research: stage and cycle derived from the files, lint of findings / rulings / spikes ═══")
+    import json, server
+    from speckit import project as proj, research as rs
+    conv = {"specs/git-conventions.md": "rigor: standard\nresearch_dir: specs/research\n"}
+    R = "specs/research/001-driver/"
+    brief = "# Research: driver\n\n**Id**: 001-driver · **Status**: design · **Owner**: K\n\n## Question\nq\n"
+    design = "# Driver — Design\n\n## 3. Design\nprose\n\n```text\n{ \"step\": \"plan\" }\n```\n"
+    def review(*rounds):
+        return "# Research review\n\n" + "\n".join(rounds)
+    def rnd(n, cycle, kind, body):
+        return f"## Round {n} — 2026-12-0{n} — cycle {cycle} — {kind} — devil's advocate: review:hermes · model: gpt\n\n{body}\n"
+    FH = "| ID | Severity | Where (§) | Finding | Verified against | Outcome | Applied in |\n|----|----|----|----|----|----|----|\n"
+    ok_round = rnd(1, 1, "R2 design", FH + "| F1 | blocking | §3 | wrong key | merge-checklist.md — true | accept | §3 |\n| F2 | major | §5 | risk | — | owner ruling → RD-001 | §5 |\n")
+    decisions = "| ID | Date (UTC) | Kind | Phase | Question | Taken | Alternative not taken | Source | Confirm at |\n|---|---|---|---|---|---|---|---|---|\n| RD-001 | 2026-12-09 | ruling | R2 | shared numbers? | accepted risk | lock | user: \"first commit wins\" | — |\n"
+    SH = "| ID | Question | Hypothesis · alternatives | Evidence that settles it | Method | Timebox | Status | Result → consequence |\n|----|----|----|----|----|----|----|----|\n"
+    def spikes(*cycles):
+        return "# Spikes\n\n" + "\n".join(cycles)
+    def cyc(n, rows, approved='K — "go" — 2026-12-09'):
+        return f"## Cycle {n} — 2026-12-09\n\n{SH}{rows}\n**Approved-by**: {approved}\n"
+
+    with project({"specs/git-conventions.md": "rigor: standard\n"}):
+        check("no research_dir: the tool says so", "error" in rs.research_report("001-driver") and rs.list_researches() == [])
+    with project({**conv, R + "notes.txt": "x"}):
+        st = rs.research_report("001-driver")
+        check("no brief: R1 frame", st["stage"] == "R1 frame" and st["cycle"] == 1, str(st))
+        check("next research id counts the folders", rs.next_research_id() == "002")
+    with project({**conv, R + "brief.md": brief}):
+        check("brief only: R2 design (draft)", rs.research_report("001-driver")["stage"] == "R2 design")
+    with project({**conv, R + "brief.md": brief, R + "design.md": design}):
+        st = rs.research_report("001-driver")
+        check("design without a devil's advocate round: still R2", st["stage"] == "R2 design" and "devil" in st["next"], str(st))
+        check("devil's advocate by rigor: standard → other-model", st["devils_advocate"] == "other-model")
+    open_round = rnd(1, 1, "R2 design", FH + "| F1 | blocking | §3 | wrong key | | | |\n")
+    with project({**conv, R + "brief.md": brief, R + "design.md": design, R + "review.md": review(open_round)}):
+        st = rs.research_report("001-driver")
+        check("a blocking finding without an outcome keeps R2 and is a lint error", st["stage"] == "R2 design" and any("F1" in e and "outcome" in e for e in st["errors"]), str(st))
+    base = {**conv, R + "brief.md": brief, R + "design.md": design, R + "review.md": review(ok_round), R + "decisions.md": decisions}
+    with project(base):
+        st = rs.research_report("001-driver")
+        check("findings settled, no spike plan: R3", st["stage"] == "R3 spike plan" and not st["errors"], str(st))
+    with project({**base, R + "decisions.md": "# none\n"}):
+        check("a finding that cites a ruling the decisions file does not hold is an error", any("RD-001" in e for e in rs.research_report("001-driver")["errors"]))
+    with project({**base, R + "decisions.md": decisions.replace('user: "first commit wins"', "user")}):
+        check("a ruling without the owner's quoted words is an error", any("RD-001" in e and "quote" in e for e in rs.research_report("001-driver")["errors"]))
+    with project({**base, R + "spikes.md": spikes(cyc(1, "| SP-001 | cwd? | H · A | /proc | probe | ½ day | planned | |\n", approved="[owner]"))}):
+        check("a spike plan the owner has not approved: still R3", rs.research_report("001-driver")["stage"] == "R3 spike plan")
+    plan = spikes(cyc(1, "| SP-001 | cwd? | H · A | /proc | probe | ½ day | confirmed | §3 changed |\n| SP-002 | guard? | H · A | run | plugin | ½ day | planned | |\n"))
+    with project({**base, R + "spikes.md": plan, R + "spikes/SP-001-cwd.md": "# SP-001\n"}):
+        st = rs.research_report("001-driver")
+        check("a planned spike: R4, and it is named", st["stage"] == "R4 spikes" and st["next_spike"] == "SP-002" and st["next_spike_id"] == "SP-003", str(st))
+        check("spike counts", st["spikes"]["confirmed"] == 1 and st["spikes"]["planned"] == 1)
+    with project({**base, R + "spikes.md": plan}):
+        check("a finished spike without its write-up is an error", any("SP-001" in e and "write-up" in e for e in rs.research_report("001-driver")["errors"]))
+    done = spikes(cyc(1, "| SP-001 | cwd? | H · A | /proc | probe | ½ day | confirmed | §3 changed |\n| SP-002 | guard? | H · A | run | plugin | ½ day | refuted | |\n"))
+    files = {R + "spikes/SP-001-cwd.md": "# SP-001\n", R + "spikes/SP-002-guard.md": "# SP-002\n"}
+    with project({**base, **files, R + "spikes.md": done}):
+        st = rs.research_report("001-driver")
+        check("all spikes finished: R5 reconcile", st["stage"] == "R5 reconcile", str(st))
+        check("a finished spike without a consequence is an error", any("SP-002" in e and "consequence" in e for e in st["errors"]))
+    done = done.replace("| refuted | |", "| refuted | §7 rewritten |")
+    ready = rnd(2, 1, "R5 readiness", "**Verdict**: READY-WITH-RISKS\n")
+    with project({**base, **files, R + "spikes.md": done, R + "review.md": review(ok_round, ready)}):
+        st = rs.research_report("001-driver")
+        check("a READY verdict: R6 hand-off", st["stage"] == "R6 hand-off" and st["verdict"] == "READY-WITH-RISKS" and not st["errors"], str(st))
+        rep = proj.project_report()
+        check("project status lists the research and hints at the hand-off", rep["researches"][0]["stage"] == "R6 hand-off" and any("001-driver" in h and "epic" in h for h in rep["hints"]), str(rep["hints"]))
+    with project({**base, **files, R + "spikes.md": done, R + "review.md": review(ok_round, rnd(2, 1, "R5 readiness", "**Verdict**: NOT-READY\n"))}):
+        st = rs.research_report("001-driver")
+        check("NOT-READY: a new cycle must be opened", st["stage"] == "reopen" and "Refinements" in st["next"], str(st))
+    accepted = brief.replace("**Status**: design", "**Status**: accepted")
+    with project({**base, **files, R + "spikes.md": done, R + "review.md": review(ok_round, ready), R + "brief.md": accepted}):
+        check("accepted after a READY verdict: done", rs.research_report("001-driver")["stage"] == "accepted")
+    with project({**base, **files, R + "spikes.md": done, R + "brief.md": accepted}):
+        check("accepted without a READY verdict is an error", any("accepted" in e for e in rs.research_report("001-driver")["errors"]))
+    # a second cycle: the owner refines after the spikes
+    refined = brief + "\n## Refinements\n| Cycle | Date | Refinement or new constraint | Ruling |\n|---|---|---|---|\n| 2 | 2026-12-11 | must run offline | RD-001 |\n"
+    c1 = {**base, **files, R + "spikes.md": done, R + "review.md": review(ok_round, ready), R + "brief.md": refined}
+    with project(c1):
+        st = rs.research_report("001-driver")
+        check("a refinement row opens cycle 2 at R2 — the old verdict no longer counts", st["cycle"] == 2 and st["stage"] == "R2 design" and st["verdict"] is None, str(st))
+    r3 = rnd(3, 2, "R2 design", FH + "| F3 | major | §4 | offline path | — | accept | §4 |\n")
+    with project({**c1, R + "review.md": review(ok_round, ready, r3)}):
+        check("cycle 2 reviewed, no cycle 2 spike plan: R3", rs.research_report("001-driver")["stage"] == "R3 spike plan")
+    inval = done.replace("| confirmed | §3 changed |", "| invalidated | |")
+    c2 = spikes(inval.split("# Spikes\n\n", 1)[1], cyc(2, "| SP-003 | offline? | H · A | run | probe | ½ day | planned | |\n"))
+    with project({**c1, R + "review.md": review(ok_round, ready, r3), R + "spikes.md": c2}):
+        st = rs.research_report("001-driver")
+        check("cycle 2 spike planned: R4 with SP-003", st["stage"] == "R4 spikes" and st["next_spike"] == "SP-003", str(st))
+        check("an invalidated spike must be re-run or dropped", any("SP-001" in e and "invalidated" in e for e in st["errors"]))
+    with project({**base, R + "design.md": design + "\n```python\ndef run(): pass\n```\n"}):
+        check("code in design.md is a warning", any("python" in w for w in rs.research_report("001-driver")["warnings"]))
+    with project({"specs/git-conventions.md": "rigor: regulated\nresearch_dir: specs/research\n", **{k: v for k, v in base.items() if k != "specs/git-conventions.md"}, **files, R + "spikes.md": done, R + "review.md": review(ok_round, ready)}):
+        st = rs.research_report("001-driver")
+        check("regulated: a READY verdict needs a named approver; devil's advocate other-family", any("Approved-by" in e for e in st["errors"]) and st["devils_advocate"] == "other-family", str(st))
+    with project({**conv.copy(), "specs/git-conventions.md": "research_dir: specs/research\nresearch_da: other-agent\n", R + "brief.md": brief.replace("design ·", "dropped ·")}):
+        st = rs.research_report("001-driver")
+        check("research_da is read; a dropped research is dropped", st["devils_advocate"] == "other-agent" and st["stage"] == "dropped", str(st))
+    tpl = Path(__file__).resolve().parent.parent / "src" / "templates"
+    raw = {R + f"{n}.md": (tpl / f"research-{n}-template.md").read_text() for n in ("brief", "design", "review", "spikes")}
+    with project({**conv, **raw}):
+        st = rs.research_report("001-driver")
+        check("untouched templates: the example round and rows count for nothing — R2, no errors", st["stage"] == "R2 design" and not st["errors"] and st["next_spike_id"] == "SP-001", str(st))
+    check("the tool rejects a path as an id", "error" in json.loads(server.research_status("../x")))
+
+
 def main():
     print("═" * 55 + "\n  spec-kit — unit tests of the speckit package\n" + "═" * 55)
     for t in (test_package_shape, test_globs, test_settings_parser, test_freeze_digest, test_artifact_parsers, test_review_rounds, test_epic_files,
-              test_fail_closed_parsing, test_rigor_cannot_be_lowered_silently, test_close_gate, test_scan_and_staleness, test_regulated_lint, test_tool_guard, test_test_integrity, test_existing_projects, test_project_checks, test_change_record_draft, test_lean_evidence_and_ui_acceptance, test_final_review_round, test_recheck_round, test_five_gaps, test_duplicate_adr_numbers):
+              test_fail_closed_parsing, test_rigor_cannot_be_lowered_silently, test_close_gate, test_scan_and_staleness, test_regulated_lint, test_tool_guard, test_test_integrity, test_existing_projects, test_project_checks, test_change_record_draft, test_lean_evidence_and_ui_acceptance, test_final_review_round, test_recheck_round, test_five_gaps, test_duplicate_adr_numbers, test_research_state):
         try:
             t()
         except Exception as e:                                   # a crash is a failure, with its trace

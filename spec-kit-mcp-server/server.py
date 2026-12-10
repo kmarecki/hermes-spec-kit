@@ -89,6 +89,26 @@ def project_status() -> str:
     return _json(project_report())
 
 
+@tool(name="research_status")
+def research_status(research: str = "") -> str:
+    """A research (spec-kit-research) derived from its files: the cycle, the stage (R1 frame …
+    R6 hand-off), what comes next, spike counts and the next SP id, and lint (findings without an
+    outcome, rulings not quoted, finished spikes without a write-up or a consequence, code in
+    design.md). Without an id: the researches of the project and the next research number.
+
+    Args:
+        research: the research's directory name under research_dir (not a path); empty = list
+    """
+    from speckit.research import list_researches, next_research_id, research_report, _research_dir
+    if research and not _FEATURE_ID_RE.match(research):
+        return _json({"error": f"'{research}' is not a research id — the name of one directory under research_dir, not a path"})
+    if not research:
+        if _research_dir() is None:
+            return _json(research_report(""))
+        return _json({"research_dir": str(_research_dir()), "researches": [research_report(r) for r in list_researches()], "next_research_id": next_research_id()})
+    return _json(research_report(research))
+
+
 @tool(name="project_set_constitution")
 def project_set_constitution(status: str = "present", principles: str = "") -> str:
     """Confirm the constitution after writing it. Nothing is stored: the call checks that

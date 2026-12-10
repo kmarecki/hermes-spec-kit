@@ -1,0 +1,203 @@
+"""Research folders (spec-kit-research): the cycle and the stage derived from the files, and their lint.
+
+A research lives in <research_dir>/<NNN-name>/: brief.md, design.md, review.md, decisions.md,
+spikes.md and spikes/SP-###-name.md. It may loop: every row of the brief's `## Refinements` table
+opens a new cycle, and review rounds and spike plans name the cycle they belong to."""
+
+import re
+from pathlib import Path
+
+from .settings import _conventions, _project_rigor
+
+RESEARCH_DA_VALUES = ("fresh", "other-model", "other-family", "other-agent")
+_DA_BY_RIGOR = {"mvp": "fresh", "standard": "other-model", "regulated": "other-family"}
+_SPIKE_OPEN = ("planned", "running")
+_SPIKE_DONE = ("confirmed", "refuted", "partial")
+_SPIKE_STATUSES = _SPIKE_OPEN + _SPIKE_DONE + ("blocked", "deferred", "invalidated", "dropped")
+_ALLOWED_FENCES = ("", "text", "txt", "plaintext", "json", "yaml", "yml", "mermaid", "markdown", "md")
+
+_STATUS_RE = re.compile(r"\*\*Status\*\*:\s*\[?([a-z-]+)", re.I)
+_ROUND_RE = re.compile(r"^## Round (\d+)\s*—[^\n]*?(?:—\s*cycle (\d+)\s*)?—\s*(R2 design|R5 readiness)[^\n]*$", re.M | re.I)
+_VERDICT_RE = re.compile(r"^\*\*Verdict\*\*:\s*(READY-FOR-EPIC|READY-WITH-RISKS|NOT-READY)\s*$", re.M)
+_APPROVED_RE = re.compile(r"^\*\*Approved-by\*\*:[ \t]*(\S[^\n]*)$", re.M)
+_CYCLE_RE = re.compile(r"^## Cycle (\d+)\b[^\n]*$", re.M)
+
+
+def _research_dir():
+    d = _conventions().get("research_dir")
+    return Path(d) if d else None
+
+
+def _read(p):
+    return p.read_text(errors="replace") if p.exists() else ""
+
+
+def _rows(text, first_cell):
+    """Table rows whose first cell matches `first_cell` (a regex), as lists of stripped cells."""
+    out = []
+    for line in text.splitlines():
+        if line.lstrip().startswith("|"):
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if cells and re.fullmatch(first_cell, cells[0]):
+                out.append(cells)
+    return out
+
+
+def _filled(cell):
+    """A cell a person filled in: not empty, not a dash, not a template placeholder."""
+    c = (cell or "").strip()
+    return bool(c) and c not in ("—", "-") and not c.startswith("[")
+
+
+def _sections(text, rx):
+    """[(match, body)] for each header matched by `rx`, the body running to the next such header."""
+    ms = list(rx.finditer(text))
+    return [(m, text[m.end():(ms[i + 1].start() if i + 1 < len(ms) else len(text))]) for i, m in enumerate(ms)]
+
+
+def _cycle(brief):
+    """The current cycle: 1, or the highest cycle a `## Refinements` row opened."""
+    section = brief.split("## Refinements", 1)[1].split("\n## ", 1)[0] if "## Refinements" in brief else ""
+    nums = [int(r[0]) for r in _rows(section, r"\d+") if len(r) > 2 and _filled(r[2])]
+    return max([1] + nums)
+
+
+def _rounds(review):
+    """Review rounds: [{n, cycle, kind, verdict, approved, findings}] — a round without `cycle N` is cycle 1."""
+    out = []
+    for m, body in _sections(review, _ROUND_RE):
+        if "[YYYY" in m.group(0):               # the template's own example round
+            continue
+        v, a = _VERDICT_RE.search(body), _APPROVED_RE.search(body)
+        findings = [{"id": c[0], "severity": c[1].lower(), "outcome": c[5] if len(c) > 5 else ""}
+                    for c in _rows(body, r"F\d+") if len(c) > 1 and "/" not in c[1]]
+        out.append({"n": int(m.group(1)), "cycle": int(m.group(2) or 1), "kind": m.group(3).upper()[:2],
+                    "verdict": v.group(1) if v else None, "approved": bool(a and _filled(a.group(1))), "findings": findings})
+    return out
+
+
+def _spikes(text):
+    """Spike rows by cycle: ([{id, cycle, status, result}], {cycle: approved}). Rows before any `## Cycle N` are cycle 1."""
+    parts = _sections(text, _CYCLE_RE)
+    blocks = [(int(m.group(1)), body) for m, body in parts] or ([(1, text)] if text.strip() else [])
+    spikes, approved = [], {}
+    for cycle, body in blocks:
+        a = _APPROVED_RE.search(body)
+        approved[cycle] = bool(a and _filled(a.group(1)))
+        header = next((c for c in _rows(body, r"ID") if "Status" in c), None)
+        si = header.index("Status") if header else 6
+        for c in _rows(body, r"SP-\d+"):
+            status = c[si].lower() if len(c) > si else ""
+            if "/" in status:                      # the template's own example row
+                continue
+            spikes.append({"id": c[0], "cycle": cycle, "status": status, "result": c[si + 1] if len(c) > si + 1 else ""})
+    return spikes, approved
+
+
+def devils_advocate():
+    """Who attacks a research design: `research_da`, else by rigor."""
+    v = (_conventions().get("research_da") or "").lower()
+    return v if v in RESEARCH_DA_VALUES else _DA_BY_RIGOR.get(_project_rigor(), "other-model")
+
+
+def next_research_id():
+    d = _research_dir()
+    nums = [int(m.group(1)) for p in (d.glob("*") if d and d.is_dir() else []) for m in [re.match(r"(\d{2,6})-", p.name)] if m and p.is_dir()]
+    return f"{(max(nums) + 1) if nums else 1:03d}"
+
+
+def list_researches():
+    d = _research_dir()
+    return sorted(p.name for p in d.iterdir() if p.is_dir() and not p.name.startswith(".")) if d and d.is_dir() else []
+
+
+def _lint(rd, brief, design, rounds, decisions, spikes, cycle, status):
+    errors, warnings = [], []
+    for r in rounds:
+        for f in r["findings"]:
+            if not _filled(f["outcome"]):
+                errors.append(f"review.md round {r['n']}: finding {f['id']} has no outcome — accept, reject with the evidence, or an owner ruling (RD-###)")
+            for rd_id in re.findall(r"RD-\d+", f["outcome"]):
+                if not re.search(rf"\|\s*{rd_id}\s*\|", decisions):
+                    errors.append(f"review.md round {r['n']}: finding {f['id']} cites {rd_id}, which decisions.md does not hold")
+    for c in _rows(decisions, r"RD-\d+"):
+        row = " | ".join(c)
+        if "ruling" in row.lower() and not re.search(r"[\"“][^\"”]{2,}[\"”]", row):
+            errors.append(f"decisions.md: ruling {c[0]} does not quote the owner's words")
+    writeups = {m.group(1) for p in (rd / "spikes").glob("SP-*.md") for m in [re.match(r"(SP-\d+)", p.name)] if m} if (rd / "spikes").is_dir() else set()
+    for s in spikes:
+        if s["status"] not in _SPIKE_STATUSES:
+            errors.append(f"spikes.md: {s['id']} has status '{s['status']}' — one of {', '.join(_SPIKE_STATUSES)}")
+        if s["status"] in _SPIKE_DONE:
+            if s["id"] not in writeups:
+                errors.append(f"spikes.md: {s['id']} is {s['status']} but has no write-up spikes/{s['id']}-name.md")
+            if not _filled(s["result"]):
+                errors.append(f"spikes.md: {s['id']} is {s['status']} but names no consequence — the design.md sections it changed, or 'none: the design holds'")
+        if s["status"] == "invalidated" and not re.search(r"SP-\d+|dropped", s["result"], re.I):
+            errors.append(f"spikes.md: {s['id']} is invalidated — name the spike that re-runs it (→ SP-###) or 'dropped' with the ruling")
+    for lang in re.findall(r"^```([A-Za-z0-9_+-]*)[ \t]*$", design, re.M)[::2]:
+        if lang.lower() not in _ALLOWED_FENCES:
+            warnings.append(f"design.md holds a `{lang}` code block — a research design is high-level (prose, data shapes, diagrams); code belongs to a feature's plan")
+    ready = next((r for r in reversed(rounds) if r["kind"] == "R5" and r["cycle"] == cycle and (r["verdict"] or "").startswith("READY")), None)
+    if status == "accepted" and not ready:
+        errors.append(f"brief.md says accepted, but cycle {cycle} has no READY readiness round in review.md")
+    if ready and _project_rigor() == "regulated" and not ready["approved"]:
+        errors.append(f"review.md round {ready['n']}: rigor regulated — a READY verdict needs **Approved-by**: a named human, quoted")
+    return errors, warnings
+
+
+def research_report(research):
+    """One research: cycle, stage, what comes next, spike counts, lint — derived from its files."""
+    d = _research_dir()
+    if d is None:
+        return {"error": "git-conventions.md sets no research_dir — researches are not kept in this project (spec-kit research asks for it on first use)"}
+    rd = d / research
+    if not rd.is_dir():
+        return {"error": f"no research '{research}' in {d}", "available": list_researches(), "next_research_id": next_research_id()}
+    brief, design, review = _read(rd / "brief.md"), _read(rd / "design.md"), _read(rd / "review.md")
+    decisions, spikes_text = _read(rd / "decisions.md"), _read(rd / "spikes.md")
+    sm = _STATUS_RE.search(brief)
+    status = sm.group(1).lower() if sm else None
+    cycle, rounds = _cycle(brief), _rounds(review)
+    spikes, approved = _spikes(spikes_text)
+    errors, warnings = _lint(rd, brief, design, rounds, decisions, spikes, cycle, status)
+    mine = [r for r in rounds if r["cycle"] == cycle]
+    design_rounds = [r for r in mine if r["kind"] == "R2"]
+    blocking = [f["id"] for r in design_rounds for f in r["findings"] if f["severity"] == "blocking" and (not _filled(f["outcome"]) or "awaiting" in f["outcome"].lower())]
+    readiness = next((r for r in reversed(mine) if r["kind"] == "R5" and r["verdict"]), None)
+    open_spikes = [s["id"] for s in spikes if s["status"] in _SPIKE_OPEN]
+    blocked = [s["id"] for s in spikes if s["status"] == "blocked"]
+    da = devils_advocate()
+    if status == "dropped":
+        stage, nxt = "dropped", "nothing — the research was dropped"
+    elif not brief:
+        stage, nxt = "R1 frame", "write brief.md; WAIT for the owner"
+    elif not design:
+        stage, nxt = "R2 design", "draft design.md with the owner"
+    elif not design_rounds:
+        stage, nxt = "R2 design", f"cycle {cycle}: run a devil's advocate round ({da}) on {'the changes since the last cycle' if cycle > 1 else 'the design'}"
+    elif blocking:
+        stage, nxt = "R2 design", f"blocking finding(s) open: {', '.join(blocking)} — settle each, then the next round reviews the delta"
+    elif cycle not in approved:
+        stage, nxt = "R3 spike plan", f"add `## Cycle {cycle}` to spikes.md: sort the gaps, plan the spikes (or state that none are needed); WAIT for the owner"
+    elif not approved[cycle]:
+        stage, nxt = "R3 spike plan", f"the cycle {cycle} spike plan waits for the owner's approval (**Approved-by**:)"
+    elif open_spikes:
+        stage, nxt = "R4 spikes", f"run {open_spikes[0]} ({len(open_spikes)} spike(s) open)"
+    elif blocked:
+        stage, nxt = "R4 spikes", f"blocked spike(s): {', '.join(blocked)} — the owner unblocks, defers or drops each"
+    elif not readiness:
+        stage, nxt = "R5 reconcile", f"reconcile design.md, then the readiness round ({da}); WAIT for the owner"
+    elif readiness["verdict"] == "NOT-READY":
+        stage, nxt = "reopen", f"round {readiness['n']} says NOT-READY — record why as a row in brief.md `## Refinements` (cycle {cycle + 1}), which opens the next cycle"
+    elif status == "accepted":
+        stage, nxt = "accepted", "handed off — a later refinement opens a new cycle (brief.md `## Refinements`)"
+    else:
+        stage, nxt = "R6 hand-off", "set brief.md Status to accepted and start the epic with **Research**: " + research
+    counts = {k: sum(1 for s in spikes if s["status"] == k) for k in _SPIKE_STATUSES}
+    nums = [int(s["id"].split("-")[1]) for s in spikes]
+    return {"research": research, "status": status, "cycle": cycle, "stage": stage, "next": nxt,
+            "verdict": readiness["verdict"] if readiness else None, "devils_advocate": da,
+            "rounds": len(rounds), "spikes": counts, "next_spike": open_spikes[0] if open_spikes else None,
+            "next_spike_id": f"SP-{(max(nums) + 1) if nums else 1:03d}", "errors": errors, "warnings": warnings,
+            "note": "derived from the files on every call; a new row in brief.md `## Refinements` opens the next cycle"}

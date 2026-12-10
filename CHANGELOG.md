@@ -19,8 +19,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
   (`fresh` · `other-model` · `other-family` · `other-agent`; absent → by rigor).
 - `spec-kit-epic` reads a research named in `**Research**:` and does not decide its rulings again.
 - Five templates (`research-brief`, `research-design`, `research-review`, `research-spikes`,
-  `research-spike`). No server change: the stage is read from the files; `research_dir` and
-  `research_da` are read by the skill only.
+  `research-spike`).
+- **A research may loop.** A row in `brief.md` → `## Refinements` (the owner refines the design, adds a
+  constraint, or the verdict was NOT-READY) opens the next cycle, which runs R2 → R5 on the delta;
+  earlier spikes are kept and marked still valid or `invalidated`. No cap on cycles.
+- New tool **`research_status`**: the cycle, the stage, what comes next, spike counts, the next
+  `SP-###` and research number, and lint — a finding without an outcome, a ruling not quoted, a
+  finished spike without a write-up or a consequence, an invalidated spike with no successor,
+  accepted without a READY verdict (regulated: without a named approver); code in `design.md` is
+  a warning. `project_status` lists the researches and hints at one that is ready but has no epic.
 
 ### Added — duplicate ADR numbers are caught
 - `lint_artifacts` reports **"ADR files share a number"** as an error on every open feature, and

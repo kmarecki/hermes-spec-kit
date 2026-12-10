@@ -17,3 +17,10 @@
 
 ## Non-goals
 - [What this research will not answer]
+
+## Refinements
+> One row per refinement or new constraint the owner adds after the first design — each opens the next cycle
+> (R2 → R5 on the delta). Also the row for a NOT-READY verdict. Empty in cycle 1.
+
+| Cycle | Date | Refinement or new constraint (the owner's words) | Ruling |
+|-------|------|--------------------------------------------------|--------|
