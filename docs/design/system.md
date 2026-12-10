@@ -63,8 +63,10 @@ templates; the server lints them and, at the end, decides whether the feature ma
 - **No network, no shell.** The only subprocess is git, started with an argument list (`core.py:150`).
 - **Personal data:** none handled. The server reads commit trailers to name the implementing
   agent (`artifacts.py:73`); it does not read author names or e-mail addresses.
-- **The server never edits `bugs.md`** — it reads and lints it (`server.py:25`); it does write
-  `context.md`, `history.md`, the freeze file and the archive files.
+- **The server never changes a bug's content or status** — it reads and lints `bugs.md`. Its one
+  write to that file is `archive_feature` moving verified and superseded entries, unchanged, to
+  `bugs-archive.md` (`server.py:683`). It also writes `context.md`, `history.md`, the freeze
+  file and the other archive files.
 
 ## Testing
 
@@ -78,6 +80,8 @@ drives an agent through the skills.
 - CI does not run `test_units.py` — constitution, *Engineering Guidelines*.
 - The suites write no JUnit XML, so this project's own acceptance criteria are `command` criteria.
 - No linter is configured — constitution, Principles 2 and 12.
+- The `server.py` module docstring says the server "never edits" `bugs.md` (`server.py:25`);
+  `archive_feature` rewrites it when it moves closed entries out (`server.py:683`).
 
 ## Decisions
 

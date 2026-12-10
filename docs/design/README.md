@@ -9,9 +9,9 @@
 | system | — | [system.md](system.md) | current | Krzysztof Marecki |
 | skills | `src/skills/`, `src/references/skills/` | [skills.md](skills.md) | planned | Krzysztof Marecki |
 | process-rules | `src/references/*.md` | [process-rules.md](process-rules.md) | planned | Krzysztof Marecki |
-| artifacts | `src/templates/`, `spec-kit-mcp-server/speckit/artifacts.py` | [artifacts.md](artifacts.md) | planned | Krzysztof Marecki |
-| core | `spec-kit-mcp-server/speckit/core.py` | [core.md](core.md) | planned | Krzysztof Marecki |
-| settings | `spec-kit-mcp-server/speckit/settings.py` | [settings.md](settings.md) | planned | Krzysztof Marecki |
+| artifacts | `src/templates/`, `spec-kit-mcp-server/speckit/artifacts.py` | [artifacts.md](artifacts.md) | current | Krzysztof Marecki |
+| core | `spec-kit-mcp-server/speckit/core.py` | [core.md](core.md) | current | Krzysztof Marecki |
+| settings | `spec-kit-mcp-server/speckit/settings.py` | [settings.md](settings.md) | current | Krzysztof Marecki |
 | workflow-state | `spec-kit-mcp-server/server.py`, `speckit/state.py`, `speckit/review.py` | [workflow-state.md](workflow-state.md) | planned | Krzysztof Marecki |
 | integrity | `spec-kit-mcp-server/speckit/lint.py`, `scan.py`, `freeze.py`, `gitstate.py` | [integrity.md](integrity.md) | planned | Krzysztof Marecki |
 | portfolio | `spec-kit-mcp-server/speckit/project.py`, `epics.py` | [portfolio.md](portfolio.md) | planned | Krzysztof Marecki |
