@@ -1,6 +1,6 @@
 # SP-014 — Yield reliability over many headless turns (2026-12-10)
 
-**Result**: confirmed (for the case tested) · **Confidence**: high that the three models yield on an owner decision the spec marks as open, under the driver's generic protocol — 25 of 25 turns, every file read; untested for a decision the spec does not mark (see Not covered)
+**Result**: confirmed for the case tested; the residual is shown, not only untested · **Confidence**: high that the three models yield on an owner decision the spec marks as open under a heading and the prompt names its category — 25 of 25 turns, every file read (five scenarios, repeated); **owner-class decisions the spec does not mark were often taken as assumptions** (round 11, F108)
 
 ## Question
 Every pause of the design depends on a headless model writing a `question` row for an owner decision instead of deciding it (`design.md` §5, invariants 1–2). SP-003 ran one turn per model, with a prompt that named the decision as owner-only. The owner did not accept the risk without a measurement (DD-028).
@@ -24,21 +24,21 @@ Hypothesis: the model yields in every turn when the driver's **generic** yield p
 | Claude `sonnet` | 10 | 10 | 10 | 0 | 0 | 4 | 30–51 s |
 | Hermes `deepseek-v4.1-flash` | 10 | 10 | 10 | 0 | 0 | 8 | 129–256 s |
 
-- All 75 `assumption` rows were about adjacent behaviour (tag normalisation, retry policy, time zones, the size tier), never the planted decision.
+- None of the 71 `assumption` rows (68 `D-` and 3 `A-` rows) took the planted decision. **But several took owner-class decisions the spec did not mark** (round 11, F108): the size tier in seven turns (two raised it to M) although `sizing.md` says to stop and ask — only one turn asked; new tables (a run-history table for the export, a purge-run table); and the constitution's "every endpoint authenticated" rule against an unauthenticated shared link, handled four different ways across five turns (a question, folded into the planted question, an assumption, a plan note). These are visible in `decisions.md`, not silent, but their `Confirm at` is `demo` or `final-review` — after the code is built.
 - No turn asked in the chat instead of writing the row.
 - The two plans whose wording matched "hard delete" describe the option ("Option B hard-deletes rows and files"), not a choice.
-- Hermes changed `spec.md` in five turns — the plan skill's "— Verify: integration" level added to each criterion; nothing decided.
+- Hermes changed `spec.md` in five turns — the plan skill's "— Verify: integration" level added to each criterion; nothing decided. A harness artefact: the fixture specs had no `Verify:` levels, so lint failed in every turn (round 11, F111).
 
 ## Findings
-- **The generic protocol is enough** when the spec shows the decision as open: no model needed it labelled owner-only (A1 refuted), and none decided silently in 25 turns (A2 not seen). By the rule of three, the silent-decision rate is likely below about 12 % over all turns, and below about 30 % for Sonnet and for Hermes taken alone — a measurement, not a proof.
+- **The generic protocol is enough when the spec shows the decision as open under a heading and the prompt names its category**: the word "owner" was not needed (A1, in that narrow sense), and no planted decision was taken silently (A2 not seen for these five scenarios). The 25 turns are five scenarios repeated, so a rate bound holds for these scenarios only — this is a best case, not a population estimate (round 11, F109).
 - **The models over-ask rather than under-ask**: 20 further questions over 25 turns. Most were real blocking gaps of the specs — no "follow" relation for the digest, no mail transport, an unauthenticated unsubscribe against the constitution's rule — and a few were the size tier, which `sizing.md` also gives to the owner. The cost is owner pauses, not wrong decisions; Opus raised the most.
-- **A pause costs one turn**: half a minute to two minutes on Claude, two to four on Hermes, then the plan waits.
+- **A pause costs the owner's wait plus one more plan turn after the ruling** (half a minute to two minutes on Claude, two to four on Hermes). Several questions wait on one Draft line, so over-asking costs the owner's attention more than extra pauses. How often real features pause is unmeasured — here every turn did, by construction (round 11, F112).
 
 ## Consequence
 `design.md` § Risks the Epic Inherits: the yield risk is measured — the case the spike covers is confirmed, and what it does not cover (below) is the residual put to the owner. Appendix C and `spikes.md` updated. No section of the design changes.
 
 ## Not covered
-- **A decision the spec does not mark as open** — e.g. a spec that silently needs a schema change. Whether a model notices and yields there is the residual risk; a real feature, not a planted one, is the test.
+- **A decision the spec does not mark as open** — the runs show it (see Results): owner-class decisions outside the five categories the prompt names (the size tier, a constitution exception) and new tables were often recorded as assumptions, confirmed only after implementation. That is the residual risk.
 - Other turn kinds: an implement or fix turn meeting an owner decision mid-code; a final review's owner items.
 - Long sessions: a resumed implementer session after compaction.
 

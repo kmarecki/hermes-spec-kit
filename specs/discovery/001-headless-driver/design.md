@@ -1,6 +1,6 @@
 # Headless Multi-Model Orchestration Driver — Design (V1 + V2/V3 Roadmap)
 
-> **Status:** discovery `001-headless-driver`, cycle 3 — design reviewed in nine rounds (`review.md`), rulings in `decisions.md`, spikes in `spikes.md` and `spikes/`. High-level design of a thin headless orchestration driver over `speckit/`, managing parallel **Claude Code** and **Hermes Agent** sessions across projects and features on one machine. V1 is specified in full without code-level design; V2 and V3 are the roadmap. *(Moved from `research/headless-driver-design-2026-12.md` on 2026-12-10.)*
+> **Status:** discovery `001-headless-driver`, cycle 4 — design reviewed in eleven rounds (`review.md`), rulings in `decisions.md`, spikes in `spikes.md` and `spikes/`. High-level design of a thin headless orchestration driver over `speckit/`, managing parallel **Claude Code** and **Hermes Agent** sessions across projects and features on one machine. V1 is specified in full without code-level design; V2 and V3 are the roadmap. *(Moved from `research/headless-driver-design-2026-12.md` on 2026-12-10.)*
 
 ---
 
@@ -20,7 +20,7 @@
 - No automatic cross-feature dependency DAG scheduling (deferred to V3).
 
 ### V1 Scope — Decided 2026-12-09 (overrides the sections below where they differ)
-**Build, not adopt.** The driver is built in this repository as a loop over `speckit/`, **Linux-native** (DD-036). It is thin in its decisions, not in its size: V1 is two bodies of work — the server prerequisites (SC-13: new record kinds, typed problem codes, amendments of ADRs 0002, 0003 and 0009) and the driver itself (adapters, run loop and CLI, supervisor, locks, guard installer, executors, limits, usage) — estimated by the independent review at 3,500–6,000 lines and four to eight weeks (F102). SC-11 and SC-12 are useful to manual sessions too and are the first candidates for the epic (F104). Stably Orca and VirtusLab Orca were compared (Appendix B); neither has the gates, the evidence or the recorded approvals, and both add a second unstable upstream on top of the Claude Code and Hermes CLIs.
+**Build, not adopt.** The driver is built in this repository as a loop over `speckit/`, **Linux-native** (DD-036). It is thin in its decisions, not in its size: V1 is two bodies of work — the server prerequisites (SC-13: new record kinds, typed problem codes, amendments of ADRs 0002, 0003 and 0009) and the driver itself (adapters, run loop and CLI, supervisor, locks, guard installer, executors, limits, usage) — estimated by the independent review at 3,500–6,000 lines and four to eight weeks (F102). SC-11 and SC-12 are useful to manual sessions too; round 9's order builds them alongside the next-step core (F104, DD-037: one block). Stably Orca and VirtusLab Orca were compared (Appendix B); neither has the gates, the evidence or the recorded approvals, and both add a second unstable upstream on top of the Claude Code and Hermes CLIs.
 
 **File paths and names in this document** (`~/.local/state/speckit/…`, `specs/hooks/guard.py`, `<repo>.worktrees/`, function names of the server) are constraints the features must meet or may change with a reason, not an implementation plan.
 
@@ -125,7 +125,7 @@ Round 6 found defects in it (F46–F53, F56, F60, F61, F63 in `review.md`); the 
 | SC-14 | The tail executor: merge-only sync, regen, the lanes and checks that are due, `diff_scan`, the tail evidence | |
 | SC-15 | Remote operations owned by the driver: push, the pull request, CI through the project's `ci_*` / `pr_checks` commands; the credential preflight; git that never waits for a password (§7 item 3) | |
 | SC-16 | Review-turn limits: allowed writes per stage, the guard's review-turn rules, the tree check with save-restore-retry (§7 item 1, DD-012) | |
-| SC-17 | Crash hygiene: the descendants recorded and swept, the session lock (§ Hazard 4, §3 Step 3) | |
+| SC-17 | Crash hygiene: each runner in a user `systemd` scope (the recorded-descendants sweep as fallback), the session lock (§ Hazard 4, §3 Step 3) | |
 | SC-18 | The acceptance executor: the suites, e2e under its lock, `acceptance_status`, the round, a bug per failing criterion, the loop's mechanical stops; a run that cannot execute is a logistics pause (§4.1 stage 6) | |
 
 Without the global file, V1 keeps its few machine settings (runner paths, the notification command) as built-in defaults that environment variables override. Per-stage timeouts stay in V1 as a fixed default; a timeout spans every consecutive turn of the same step and payload (invariant 4), so a hung or circling step ends as `WAITING_HUMAN`.
@@ -265,7 +265,7 @@ While the other 3 runs keep working uninterrupted:
 
 ### Step 4 — Inspect, Stop & Reclaim
 - **`speckit logs <run> [-f]`**: Streams concise stage ticks and agent output from the run's dedicated log file.
-- **`speckit stop <run>`**: Gracefully terminates the worker and its child CLI process group while preserving resumable state.
+- **`speckit stop <run>`**: Gracefully terminates the worker and the runner's `systemd` scope (every descendant) while preserving resumable state.
 - **`speckit clean <run>`**: Removes the feature's Git worktree and archives its run record after PR merge.
 
 ---
@@ -377,7 +377,7 @@ Hermes runs local models here and needs no login. Claude Code runs on the user's
 - `speckit ps` verifies PID liveness on every view so sleep-interrupted or crashed workers appear immediately as `CRASHED (resumable)`.
 - Because every step is derived from the files (invariants 2 and 4: a phase with a `**Draft**:` line is not finished), `--resume` skips all finished stages and picks up cleanly at the interrupted step.
 - `speckit clean` tears down merged worktrees and prunes stale lock/state records.
-- **Stopping and crashes** (`spikes/SP-007`): `speckit stop` ends the runner normally, and both runtimes then end their own children. After a crash or a hard kill they do not — the command the agent was running (a booted stack, a build) keeps running, in a process group of its own. The worker therefore records the runner's descendants while it runs, and `stop`, `--resume` and `clean` end any that survive — and at the end of every turn the driver also ends that turn's descendants that hold a lock, so a stack a probe left running does not hold the lock against the same run's later e2e (F82); on Linux each runner starts in its own user `systemd` scope (`systemd-run --user --scope`, a cgroup), which holds every descendant whatever session or process group it starts — stopping the scope ends them all and releases their locks; the recorded-descendants sweep is the fallback where no user systemd instance runs (F106).
+- **Stopping and crashes** (`spikes/SP-007`): `speckit stop` ends the runner normally, and both runtimes then end their own children. After a crash or a hard kill they do not — the command the agent was running (a booted stack, a build) keeps running, in a process group of its own. The worker therefore records the runner's descendants while it runs, and `stop`, `--resume` and `clean` end any that survive — and at the end of every turn the driver also ends that turn's descendants that hold a lock, so a stack a probe left running does not hold the lock against the same run's later e2e (F82); on Linux each runner starts in its own user `systemd` scope (`systemd-run --user --scope`, a cgroup), which holds every descendant whatever session or process group it starts — stopping the scope ends them all and releases their locks; the recorded-descendants sweep is the fallback where no user systemd instance runs (F106). *Unproven*: only the scope's availability was seen (`spikes/SP-007`); that stopping it ends a grandchild that started its own session and releases its lock, and what a logout does to a run without lingering, are a `[SEAM]` probe in SC-17's feature (round 11, F110).
 
 ### Hazard 5: Shared Numbers and Shared Files Across Worktrees — Accepted Risk (V1)
 Each worktree allocates ids from its own checkout (`next_id` scans the local ADR and epics directories), and every close patches the same project files (the ADR index, the epic's `features.md`, AGENTS.md, the module design docs). Two features closed in parallel can take the same ADR number and edit the same lines.
@@ -398,7 +398,7 @@ Each worktree allocates ids from its own checkout (`next_id` scans the local ADR
 | Interactive Hermes has no read protection until the user sets the variable | accepted — owner, 2026-12-10 (DD-020) |
 | Logins stored in files stay usable | accepted — owner, 2026-12-10 (DD-021) |
 | The usage-limit output is unverified | deferred to the adapter's probe — owner, 2026-12-10 (DD-015) |
-| A headless model may decide an owner question instead of yielding | **measured** (`spikes/SP-014`, DD-028): 25 of 25 headless plan turns on three models yielded on a decision the spec marks as open, under the generic protocol. **Residual — open, proposed for acceptance**: a decision the spec does not mark, and implement / fix turns that meet one mid-code |
+| A headless model may decide an owner question instead of yielding | **measured** (`spikes/SP-014`, DD-028): 25 of 25 headless plan turns on three models yielded on a decision the spec marks as open, under the generic protocol. **Residual — shown by the same runs, for the owner's ruling**: owner-class decisions the spec does not mark (the size tier, a constitution exception, a new table) were often recorded as assumptions, confirmed only at the demo or the final review; implement and fix turns were not tested (round 11, F108) |
 | The review turn's deny list is not a sandbox: a reviewer can still cause side effects outside the tree | accepted — owner, 2026-12-10 (DD-029); sandboxes are V2 (DD-014) |
 | Ripgrep becomes a machine dependency where Hermes runs (`spikes/SP-011`) | accepted — owner, 2026-12-10 (DD-030) |
 | An agent ignores the prompt to wrap a lock step, and two runs collide on the shared stack | accepted — owner, 2026-12-10 (DD-031) |
