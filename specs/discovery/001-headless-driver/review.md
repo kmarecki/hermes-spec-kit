@@ -400,7 +400,7 @@ Is this enough to start an epic? Yes — nothing is blocking; the majors of this
 | F182 | minor | SC-08, Hazard 3, DAC-11 | "Unless the project asks for API billing" has no setting behind it | §2.5, DD-058 — true | accept: the key is always removed | § Hazard 3, §7 item 4, DAC-11 |
 | F183 | minor | the run record, §7 | Which environment a worker started by `reply` or `--resume` gets is unstated | design.md — true | accept: each starting command's own; nothing stored | §7 item 2 |
 | F184 | minor | § Probes | Four unmeasured points missing from the probes table | SP-003, SP-007, SP-016, SP-017 — true | accept | § Probes the Epic's Features Own |
-| F185 | minor | §3 Step 2, Hazard 4 | A crashed worker sends no notification | design.md — true | named in § Risks; **the owner's word** | § Risks |
+| F185 | minor | §3 Step 2, Hazard 4 | A crashed worker sends no notification | design.md — true | owner ruling → DD-073: accepted | § Risks |
 | F186 | minor | invariant 6, Appendix A.7 | "The PR is ready" against "keep it a draft? yes" | design.md — true | accept | invariant 6 |
 | F187 | minor | leftovers | The size in lines and weeks still given as the measure of 1.0 after DD-072; "a CLI the guard does not refuse" | design.md — true | accept (the five risk rows marked as 2.0 matters stay where they are) | § 1.0 Scope, §7 item 4 |
 | F188 | minor | Hazard 3 | The weekly-limit switch to a Hermes implementer fails `other-agent` when Hermes reviews; a switch needs a fresh session | design.md — true | accept | § Hazard 3 |
@@ -409,6 +409,6 @@ Is this enough to start an epic? Yes — nothing is blocking; the majors of this
 
 **What can leave** (part B; cuts the owner already ruled on are not repeated): the tail executor SC-14 and the acceptance executor SC-18 — let the skills' own tail and accept loop run in a model turn, at a cost in tokens (the other way to settle F177); opening the pull request in SC-15; `new` and `clean` in SC-04; SC-11 altogether (`other-agent` only — against DD-069); SC-08 and SC-19 folded into other rows. Simpler forms of two mechanisms: `reply` on an assumption waits for the turn to end and writes the row itself (no queue in the run record); one git rule for every push URL instead of one per remote (unverified). A first slice of about a fifth: Claude only, foreground, local checks, the skills' own tail and accept loop, the owner closes — an order, left to the epic (DD-067).
 
-Is this enough to start an epic? Yes — the four majors are closed in the text, none needed a spike or reopened a ruling. **Inherited risks**: as round 19 lists, with DD-068 (tokens in the shell reach the runners), DD-071 (a detached stack), and F185 once the owner has ruled it. **Still needs the owner**: F185; the cuts above, none taken.
+Is this enough to start an epic? Yes — the four majors are closed in the text, none needed a spike or reopened a ruling. **Inherited risks**: as round 19 lists, with DD-068 (tokens in the shell reach the runners), DD-071 (a detached stack), and F185 once the owner has ruled it. **Still needs the owner**: the cuts above, none taken (F185 ruled by DD-073).
 **Not checked by the reviewer**: neither runtime was run; how refusals appear in Hermes's session record; the oesgpoint repository; the ADR texts; rounds 1–15 beyond searches.
 
