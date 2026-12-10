@@ -77,6 +77,11 @@ Opened by readiness round 7 (NOT-READY, narrowly). A text-only pass: no gap in i
 | Earlier spikes: does cycle 3 invalidate any? | — | none: SP-001 … SP-011 stand; SP-009 stays deferred |
 
 ### Spikes — in order
-No new spikes.
+No new spike to run in the discovery. Round 8 (F79–F90) was applied as text with the owner's ruling DD-026; readiness round 9 named two probes the design relies on, recorded here as deferred so the hand-off can track them:
+
+| ID | Question | Hypothesis · alternatives | Evidence that settles it | Method | Timebox | Status | Result → consequence |
+|----|----------|---------------------------|--------------------------|--------|---------|--------|----------------------|
+| SP-012 | Does the guard plugin protect an interactive Hermes session once `HERMES_ENABLE_PROJECT_PLUGINS=1` is set in the shell? | H: yes, as headless (SP-002) · A: the interactive CLI loads plugins differently | definitive: a canary in no output of an interactive session | the SP-002 method, interactive | 1 hour | deferred | a `[SEAM]` probe in the guard's feature; the risk is listed in design.md § Risks the Epic Inherits |
+| SP-013 | With ripgrep installed, does Hermes's search skip ignored paths, and does a `transform_tool_result` filter drop protected matches? | H: both · A: either fails | definitive: a canary in no search result | the SP-011 method, ripgrep installed; the filter in the guard plugin | 1 hour | deferred | a `[SEAM]` probe in the guard's feature; design.md §7 item 2 relies on it |
 
 **Approved-by**: Krzysztof Marecki — "yes cycle 3 review no spikes" — 2026-12-10.
