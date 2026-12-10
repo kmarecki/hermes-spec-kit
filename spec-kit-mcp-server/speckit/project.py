@@ -5,7 +5,7 @@ from pathlib import Path
 
 from .artifacts import _epic_of, _modules_of
 from .core import CLOSE_DOCS, LEGACY_STATE_FILE, SPECS_DIR
-from .research import _research_dir, list_researches, research_report
+from .discovery import _discovery_dir, list_discoveries, discovery_report
 from .epics import _EPIC_STATUS_RE, _epic_followups, _epic_progress
 from .settings import _adr_dir, _duplicate_adr_msg, _compliance, _security_off, _constitution_state, _conventions, _delivery, _profile, _project_rigor
 
@@ -65,17 +65,17 @@ def project_report():
                            if l.lstrip().startswith("|") and not re.match(r"\s*\|[\s|:-]+\|\s*$", l) and "Question" not in l]
                 if etext and not any(answers):
                     hints.append(f"compliance: baseline — {d.name}/epic.md Security & Privacy table is empty; 'None — because …' is an answer, an empty cell is not")
-    researches = []
-    for r in list_researches():
-        st = research_report(r)
-        researches.append({k: st[k] for k in ("research", "status", "cycle", "stage", "verdict", "next_spike")} | {"errors": len(st["errors"])})
-        if st["stage"] == "R6 hand-off":
+    discoveries = []
+    for r in list_discoveries():
+        st = discovery_report(r)
+        discoveries.append({k: st[k] for k in ("discovery", "status", "cycle", "stage", "verdict", "next_spike")} | {"errors": len(st["errors"])})
+        if st["stage"] == "D6 hand-off":
             epics_dir = conv.get("epics_dir")
-            named = epics_dir and Path(epics_dir).is_dir() and any(re.search(rf"\*\*Research\*\*:\s*`?{re.escape(r)}\b", p.read_text(errors="replace")) for p in Path(epics_dir).glob("*/epic.md"))
+            named = epics_dir and Path(epics_dir).is_dir() and any(re.search(rf"\*\*Discovery\*\*:\s*`?{re.escape(r)}\b", p.read_text(errors="replace")) for p in Path(epics_dir).glob("*/epic.md"))
             if not named:
-                hints.append(f"research {r} is {st['verdict']} but no epic names it — hand it off: set its brief to accepted and start 'spec-kit epic' with **Research**: {r}")
+                hints.append(f"discovery {r} is {st['verdict']} but no epic names it — hand it off: set its brief to accepted and start 'spec-kit epic' with **Discovery**: {r}")
         if st["errors"]:
-            hints.append(f"research {r} has {len(st['errors'])} lint error(s) — research_status('{r}') lists them")
+            hints.append(f"discovery {r} has {len(st['errors'])} lint error(s) — discovery_status('{r}') lists them")
     if _duplicate_adr_msg():
         hints.append(_duplicate_adr_msg())
     cstate = _constitution_state()
@@ -93,8 +93,8 @@ def project_report():
         "constitution_state": cstate,
         "profile": _profile(),
         "epics": epics,
-        "researches": researches,
-        "research_dir": str(_research_dir()) if _research_dir() else None,
+        "discoveries": discoveries,
+        "discovery_dir": str(_discovery_dir()) if _discovery_dir() else None,
         "epics_dir": conv.get("epics_dir"),
         "design_dir": conv.get("design_dir"),
         "rigor": _project_rigor(),

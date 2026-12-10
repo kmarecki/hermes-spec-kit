@@ -1,7 +1,7 @@
-# Spikes: [RESEARCH NAME]
+# Spikes: [DISCOVERY NAME]
 
-> The readiness pass (R3): every gap sorted, every spike planned before it is run. Status and result
-> are filled by R4; the write-up is `spikes/SP-###-name.md`. One `## Cycle N` section per cycle.
+> The readiness pass (D3): every gap sorted, every spike planned before it is run. Status and result
+> are filled by D4; the write-up is `spikes/SP-###-name.md`. One `## Cycle N` section per cycle.
 
 ## Cycle 1 — [YYYY-MM-DD]
 

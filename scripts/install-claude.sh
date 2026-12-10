@@ -121,7 +121,7 @@ arg_hint = {
     "spec-kit-constitution": "[project description]",
     "spec-kit-workflow": "[command] [feature]",
     "spec-kit-epic": "[epic]",
-    "spec-kit-research": "[research | spike]",
+    "spec-kit-discovery": "[discovery | spike]",
     "spec-kit-design": "[module | map]",
 }.get(skill, "[feature]")
 

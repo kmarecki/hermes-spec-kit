@@ -1,6 +1,6 @@
 # Epic: [EPIC NAME]
 
-**Id**: [NNN-short-name — NNN = the tracker's epic number (ADO / Jira) when one exists, else the next free number] · **Research**: [research id — when this epic comes from `spec-kit-research`; delete otherwise]
+**Id**: [NNN-short-name — NNN = the tracker's epic number (ADO / Jira) when one exists, else the next free number] · **Discovery**: [discovery id — when this epic comes from `spec-kit-discovery`; delete otherwise]
 **Tracker**: [ADO Epic #NNN / link / none] · **Status**: specified | planned | broken-down | reviewed | building | closed · **Owner**: [name] · **Opened**: [DATE]
 **Goal**: [one sentence — the outcome, not the feature list]
 **Feature defaults**: [optional — size ≤ M · security ≥ low · history: on — what every feature of this epic starts from; delete otherwise]

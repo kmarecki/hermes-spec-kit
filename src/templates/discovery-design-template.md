@@ -1,4 +1,4 @@
-# [RESEARCH NAME] — Design
+# [DISCOVERY NAME] — Design
 
 > **Status**: PROPOSED | RECONCILED ([date]) — high-level design only: components, responsibilities,
 > boundaries, contracts as prose or data shapes. No functions, classes, algorithms or file lists.
@@ -21,7 +21,7 @@
 ## 5. Risks and hazards
 | Risk | Handling | Status |
 |---|---|---|
-| | mitigated by … / accepted — RD-###, [owner], [date] | |
+| | mitigated by … / accepted — DD-###, [owner], [date] | |
 
 ## 6. Prior art — build or adopt
 [What exists, what it lacks, why build / adopt / drop — with sources]

@@ -89,24 +89,24 @@ def project_status() -> str:
     return _json(project_report())
 
 
-@tool(name="research_status")
-def research_status(research: str = "") -> str:
-    """A research (spec-kit-research) derived from its files: the cycle, the stage (R1 frame …
-    R6 hand-off), what comes next, spike counts and the next SP id, and lint (findings without an
+@tool(name="discovery_status")
+def discovery_status(discovery: str = "") -> str:
+    """A discovery (spec-kit-discovery) derived from its files: the cycle, the stage (D1 frame …
+    D6 hand-off), what comes next, spike counts and the next SP id, and lint (findings without an
     outcome, rulings not quoted, finished spikes without a write-up or a consequence, code in
-    design.md). Without an id: the researches of the project and the next research number.
+    design.md). Without an id: the discoveries of the project and the next discovery number.
 
     Args:
-        research: the research's directory name under research_dir (not a path); empty = list
+        discovery: the discovery's directory name under discovery_dir (not a path); empty = list
     """
-    from speckit.research import list_researches, next_research_id, research_report, _research_dir
-    if research and not _FEATURE_ID_RE.match(research):
-        return _json({"error": f"'{research}' is not a research id — the name of one directory under research_dir, not a path"})
-    if not research:
-        if _research_dir() is None:
-            return _json(research_report(""))
-        return _json({"research_dir": str(_research_dir()), "researches": [research_report(r) for r in list_researches()], "next_research_id": next_research_id()})
-    return _json(research_report(research))
+    from speckit.discovery import list_discoveries, next_discovery_id, discovery_report, _discovery_dir
+    if discovery and not _FEATURE_ID_RE.match(discovery):
+        return _json({"error": f"'{discovery}' is not a discovery id — the name of one directory under discovery_dir, not a path"})
+    if not discovery:
+        if _discovery_dir() is None:
+            return _json(discovery_report(""))
+        return _json({"discovery_dir": str(_discovery_dir()), "discoveries": [discovery_report(r) for r in list_discoveries()], "next_discovery_id": next_discovery_id()})
+    return _json(discovery_report(discovery))
 
 
 @tool(name="project_set_constitution")

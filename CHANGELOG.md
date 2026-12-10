@@ -8,26 +8,26 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
-### Added — `spec-kit-research`: a design worked out and spiked before an epic
-- New optional workflow, a sibling of specify and epic, for projects that set `research_dir` in
-  `specs/git-conventions.md`: **R1 frame** (`brief.md`) → **R2 design ⇄ devil's advocate**
-  (`design.md`, `review.md`, `decisions.md`) → **R3 spike plan** (`spikes.md`) → **R4 spikes**
-  (`spikes/SP-###-name.md`) → **R5 reconcile** (readiness verdict) → **R6 hand-off** to an epic.
+### Added — `spec-kit-discovery`: a design worked out and spiked before an epic
+- New optional workflow, a sibling of specify and epic, for projects that set `discovery_dir` in
+  `specs/git-conventions.md`: **D1 frame** (`brief.md`) → **D2 design ⇄ devil's advocate**
+  (`design.md`, `review.md`, `decisions.md`) → **D3 spike plan** (`spikes.md`) → **D4 spikes**
+  (`spikes/SP-###-name.md`) → **D5 reconcile** (readiness verdict) → **D6 hand-off** to an epic.
 - High-level design only: no code-level design in the document, and spike code is never committed.
 - Every devil's advocate finding is verified against its source before it gets an outcome; the
-  owner's rulings are quoted as `RD-###`. Who attacks the design is the new key `research_da`
+  owner's rulings are quoted as `DD-###`. Who attacks the design is the new key `discovery_da`
   (`fresh` · `other-model` · `other-family` · `other-agent`; absent → by rigor).
-- `spec-kit-epic` reads a research named in `**Research**:` and does not decide its rulings again.
-- Five templates (`research-brief`, `research-design`, `research-review`, `research-spikes`,
-  `research-spike`).
-- **A research may loop.** A row in `brief.md` → `## Refinements` (the owner refines the design, adds a
-  constraint, or the verdict was NOT-READY) opens the next cycle, which runs R2 → R5 on the delta;
+- `spec-kit-epic` reads a discovery named in `**Discovery**:` and does not decide its rulings again.
+- Five templates (`discovery-brief`, `discovery-design`, `discovery-review`, `discovery-spikes`,
+  `discovery-spike`).
+- **A discovery may loop.** A row in `brief.md` → `## Refinements` (the owner refines the design, adds a
+  constraint, or the verdict was NOT-READY) opens the next cycle, which runs D2 → D5 on the delta;
   earlier spikes are kept and marked still valid or `invalidated`. No cap on cycles.
-- New tool **`research_status`**: the cycle, the stage, what comes next, spike counts, the next
-  `SP-###` and research number, and lint — a finding without an outcome, a ruling not quoted, a
+- New tool **`discovery_status`**: the cycle, the stage, what comes next, spike counts, the next
+  `SP-###` and discovery number, and lint — a finding without an outcome, a ruling not quoted, a
   finished spike without a write-up or a consequence, an invalidated spike with no successor,
   accepted without a READY verdict (regulated: without a named approver); code in `design.md` is
-  a warning. `project_status` lists the researches and hints at one that is ready but has no epic.
+  a warning. `project_status` lists the discoveries and hints at one that is ready but has no epic.
 
 ### Added — duplicate ADR numbers are caught
 - `lint_artifacts` reports **"ADR files share a number"** as an error on every open feature, and
