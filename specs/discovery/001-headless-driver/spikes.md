@@ -61,6 +61,6 @@ Opened by DD-016 after readiness round 5 (NOT-READY). The round found no spike w
 ### Spikes — in order
 | ID | Question | Hypothesis · alternatives | Evidence that settles it | Method | Timebox | Status | Result → consequence |
 |----|----------|---------------------------|--------------------------|--------|---------|--------|----------------------|
-| SP-011 | Does Hermes's built-in search (`search_files`) skip a path listed in `.ignore` or `.gitignore`? | H: yes, like Claude Code's · A1: it honours `.gitignore` only · A2: it honours neither | definitive: the canary in the tool's result, with and without each ignore file | the SP-002 worktree and canary, guard off, one headless Hermes turn per case | 1 hour | planned | |
+| SP-011 | Does Hermes's built-in search (`search_files`) skip a path listed in `.ignore` or `.gitignore`? | H: yes, like Claude Code's · A1: it honours `.gitignore` only · A2: it honours neither | definitive: the canary in the tool's result, with and without each ignore file | the SP-002 worktree and canary, guard off, one headless Hermes turn per case | 1 hour | refuted | Hermes's search returned the canary in all three cases: without ripgrep it falls back to `grep -r`, which honours no ignore file → §7 item 2: ripgrep required where Hermes runs, the Hermes adapter filters search results; DAC-08 names both |
 
 **Approved-by**: Krzysztof Marecki — "Yes, open cycle 2 (Recommended)" — 2026-12-10 (the option said: "no new spikes except a Hermes search probe"; DD-016).
