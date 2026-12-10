@@ -1,3 +1,20 @@
+<!-- SPECKIT START -->
+This project uses spec-driven development via its own spec-kit skills (it is developed with itself).
+
+Skills: constitution, specify, clarify, plan, tasks, implement, test, review, summarize, refresh, workflow, epic, design
+
+(the skills carry the phase mechanics; this file does not)
+
+Artifact paths:
+  - Constitution: `specs/constitution.md` · Conventions: `specs/git-conventions.md` (rigor `standard`, base branch `initial-design`)
+  - Features: `specs/NNN-name/{spec,plan,tasks,bugs,review-final,close}.md` · Epics: `specs/epics/` · Discoveries: `specs/discovery/`
+  - Merge checklist: `specs/merge-checklist.md` · ADRs: `docs/adr/` · Design docs: `docs/design/`
+  - Start here: `docs/design/system.md` (system view) · `docs/design/README.md` (module map) · `docs/adr/README.md` (decisions)
+
+Stack: Python 3.12, `mcp<2` (FastMCP, stdio), `pyyaml`; Markdown skills, templates and references under `src/`; bash installers.
+Test (all three suites, from `spec-kit-mcp-server/`): `test_units.py && test_workflow.py && test_skills.py` — see *Installation & Testing*.
+<!-- SPECKIT END -->
+
 # Hermes Spec Kit — Agent Instructions
 
 Project-level context for Hermes Agent when working on the **spec-kit** repository.
@@ -291,7 +308,7 @@ Common errors:
 
 ```
 hermes-spec-kit/
-├── AGENT.md                          # ← This file — agent project context
+├── AGENTS.md                         # ← This file — agent project context
 ├── README.md                         # User-facing quick start
 ├── user-guide.md                     # Full workflow documentation
 ├── design.md                         # Original system design document
@@ -598,7 +615,7 @@ The template at `src/templates/AGENTS-template.md` provides the starter.
 2. Run `test_units.py` and `test_workflow.py` to verify state machine integrity
 3. Run `test_skills.py` to verify no skill reference breakage
 4. Run `./scripts/install.sh` to deploy
-5. If adding tools: update the AGENT.md tool table AND the MCP section in
+5. If adding tools: update the AGENTS.md tool table AND the MCP section in
    `src/skills/spec-kit/SKILL.md` AND `spec-kit-mcp-server/README.md`
 
 ### Adding a new feature (for spec-kit itself)
