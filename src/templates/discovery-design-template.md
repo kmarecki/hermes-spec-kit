@@ -2,7 +2,9 @@
 
 > **Status**: PROPOSED | RECONCILED ([date]) — high-level design only: components, responsibilities,
 > boundaries, contracts as prose or data shapes. No functions, classes, algorithms or file lists.
-> One living document: patched, never rewritten. Spike consequences are written into the section they change.
+> One living document: patched, never rewritten — until the hand-off, where it is distilled to what is to be built
+> and the annotated text moves to `design-history.md` (then: `**Distilled**: [date] from design-history.md — checked by [agent · model]`).
+> Spike consequences are written into the section they change.
 
 ## 1. Purpose, goals, non-goals
 [Goals for the first version · explicit non-goals]

@@ -12,7 +12,7 @@
 ## Current Design
 
 > **Regenerated, never appended** — what is BUILT, ≤ 1 page; rewritten by the close (and by
-> refresh). The rounds below are the dated history.
+> refresh). Present tense, no bug / task / round references. The rounds below are the dated history.
 
 [Until the first close: "Not yet built — see the sections below."]
 

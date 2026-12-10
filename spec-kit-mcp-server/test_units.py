@@ -789,6 +789,35 @@ def test_discovery_state():
             check(f"a commit cited in the record is a warning: {cited}", any("cites a commit" in w for w in rs.discovery_report("001-driver")["warnings"]))
     with project({**base, R + "review.md": review(ok_round) + "\nsee round 3, F12, DD-004 and `decided` in §2.4\n"}):
         check("rounds, findings, rulings and plain words are not commits", not any("cites a commit" in w for w in rs.discovery_report("001-driver")["warnings"]))
+    # the hand-off distils design.md; design-history.md keeps the annotated text
+    handed = {**base, **files, R + "spikes.md": done, R + "review.md": review(ok_round, ready)}
+    with project(handed):
+        st = rs.discovery_report("001-driver")
+        check("D6 without a distilled design: the next step says to distil", "distil" in st["next"] and not any("distil" in w for w in st["warnings"]), str(st))
+    with project({**handed, R + "brief.md": accepted}):
+        check("accepted without a distilled design is a warning", any("without a distilled design" in w for w in rs.discovery_report("001-driver")["warnings"]))
+    annotated = design + "\n| ID | In 1.0 |\n|---|---|\n| SC-01 | the loop (F12) |\n| SC-02 | the adapters |\n\n- **DAC-01** it runs\n"
+    clean = "# Design\n> **Distilled**: 2026-12-11 from design-history.md — checked by claude · claude-opus-5-5\n\n| ID | In 1.0 |\n|---|---|\n| SC-01 | the loop |\n| SC-02 | the adapters |\n\n- **DAC-01** it runs\n"
+    dist = {**handed, R + "design-history.md": annotated, R + "design.md": clean}
+    with project(dist):
+        st = rs.discovery_report("001-driver")
+        check("a distilled design with every row, no finding id and a checker is clean", st["stage"] == "D6 hand-off" and "distil" not in st["next"] and not st["errors"] and all("appetite" in w for w in st["warnings"]), str(st))
+    with project({**dist, R + "design.md": clean.replace("| SC-02 | the adapters |\n", "")}):
+        check("a scope row lost in the distillation is an error", any("SC-02" in e and "distillation" in e for e in rs.discovery_report("001-driver")["errors"]))
+    with project({**dist, R + "design.md": clean.replace("the loop", "the loop (F12)")}):
+        check("a finding id left in the distilled design is a warning", any("F12" in w for w in rs.discovery_report("001-driver")["warnings"]))
+    with project({**dist, R + "design.md": clean.replace("checked by claude · claude-opus-5-5", "checked by [agent · model]")}):
+        check("a distilled design without a named checker is a warning", any("names no checker" in w for w in rs.discovery_report("001-driver")["warnings"]))
+    row2 = '| DD-002 | 2026-12-10 | ruling | D2 | keep it? | Cut: DD-001 reversed, the risk of DD-009 accepted again | keep | user: "cut it" | — |\n'
+    with project({**dist, R + "decisions.md": decisions + row2}):
+        ws = rs.discovery_report("001-driver")["warnings"]
+        check("a reversed ruling not listed under Superseded is a warning — only the reversed one", any("DD-001" in w and "Superseded" in w for w in ws) and not any("DD-009" in w for w in ws), str(ws))
+    sup = "\n## Superseded\n\n| Ruling | By | What still stands |\n|---|---|---|\n| DD-001 | DD-002 | nothing |\n"
+    with project({**dist, R + "decisions.md": decisions + row2 + sup}):
+        st = rs.discovery_report("001-driver")
+        check("listed under Superseded: no warning, and the table's rows are not rulings to quote", all("appetite" in w for w in st["warnings"]) and not st["errors"], str(st))
+    d_, n_ = rs.superseded("| DD-005 | d | ruling | D2 | q | No. DD-003 is superseded by DD-004, reversing DD-002 | a | s | — |\n")
+    check("superseded(): ids before a passive word, after an active one", n_ == {"DD-003": "DD-005", "DD-002": "DD-005"}, str(n_))
     with project({"specs/git-conventions.md": "rigor: regulated\ndiscovery_dir: specs/discovery\n", **{k: v for k, v in base.items() if k != "specs/git-conventions.md"}, **files, R + "spikes.md": done, R + "review.md": review(ok_round, ready)}):
         st = rs.discovery_report("001-driver")
         check("regulated: a READY verdict needs a named approver; devil's advocate other-family", any("Approved-by" in e for e in st["errors"]) and st["devils_advocate"] == "other-family", str(st))
@@ -821,7 +850,7 @@ def test_discovery_state():
         check("a ruling the epic plan does not cite is a warning", any("DD-002" in w for w in st["warnings"]) and not any("DD-001" in w for w in st["warnings"]), str(st["warnings"]))
     with project({**full, E + "features.md": "| # | Feature |\n|---|---|\n| 1 | run loop (SC-01) |\n| 2 | adapters — probe SP-002 |\n", E + "epic.md": full[E + "epic.md"] + "\nOut of scope: SC-02 dropped — owner: \"later\"\n", E + "plan.md": "DD-001 DD-002\n"}):
         st = rs.discovery_report("001-driver")
-        check("covered, or dropped in the epic by name: clean (only the missing appetite is warned about)", not st["errors"] and all("appetite" in w for w in st["warnings"]) and st["handoff"]["uncovered"] == [], str(st))
+        check("covered, or dropped in the epic by name: clean (only the missing appetite and the undistilled design are warned about)", not st["errors"] and all("appetite" in w or "distilled" in w for w in st["warnings"]) and st["handoff"]["uncovered"] == [], str(st))
     with project({**handed, R + "design.md": design, R + "brief.md": brief}):
         st = rs.discovery_report("001-driver")
         check("a design without DAC / SC ids at hand-off: a warning that coverage cannot be checked", any("DAC" in w for w in st["warnings"]), str(st["warnings"]))

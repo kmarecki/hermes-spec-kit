@@ -8,6 +8,25 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed — a hand-off distils the design; a close leaves design documents clean
+- **`spec-kit-discovery` D6 distils `design.md`.** Through its cycles a discovery design collects finding
+  ids, rounds, the story of what was cut and mechanisms that moved to a later version; a reader who meets
+  the old text beside the new builds the wrong thing. At the hand-off the annotated text moves to
+  `design-history.md` (cold), `design.md` is written again as what is to be built — every `SC-##` and
+  `DAC-##` kept, later versions a line each — `decisions.md` gains `## Superseded` (ruling, by, what still
+  stands), and a reader other than the author checks the copy (`**Distilled**: … checked by …`).
+  The epic reads the brief, the distilled design, the rulings in force and the spikes — not `review.md`
+  or `design-history.md`.
+- `discovery_status` checks it once `design-history.md` exists: a scope row or criterion lost from
+  `design.md` is an error; a finding id left in it, no named checker, a reversed ruling missing from
+  `## Superseded`, and a hand-off without a distilled design are warnings. A superseded ruling is no
+  longer asked of the epic plan.
+- **A feature close leaves design documents saying what is built now** (`spec-kit-summarize`): present
+  tense, no bug / task / round ids, no replaced text beside the new. Lint warns when `## Current Design`
+  of a closed feature cites a bug, a fix task or a round.
+- The driver discovery (`specs/discovery/001-headless-driver`) is distilled: 213 finding and ruling tags
+  down to rulings and spikes only, the 2.0 guard and clean-environment designs reduced to roadmap lines.
+
 ### Fixed — a discovery's record survives a squash and a late review
 - A discovery's files no longer cite commits: `discovery_status` warns when the brief, the design, the
   review, the rulings or the spike plan name a commit hash or range — a squash merge would leave the

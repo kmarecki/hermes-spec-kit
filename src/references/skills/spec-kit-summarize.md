@@ -36,6 +36,10 @@ Reuse review-final §1 rows and the acceptance matrix — do not re-derive them.
 Deviations → draft each spec.md / plan.md / data-model.md patch ("(Updated at close)") for the
 approval list; rejected → ⚠️ needs review in Artifact State. Regenerate `plan.md` →
 `## Current Design` (≤ 1 page, what is BUILT; rounds untouched).
+**A design document says what is built now — the close leaves every one it touches clean**: `## Current Design`, the
+module design docs and the system view are written in the present tense, with no bug, task or finding id, no round
+number, no "was … now …" and none of the text a change replaced. Why it changed is the ADR's; when, the change
+log's one line; how it got there, the rounds'. Lint warns when `## Current Design` of a closed feature cites one.
 
 ## Not Done
 A ❌ Not Done gap means the feature is not finished, and an open bug blocks `close_feature`
@@ -106,6 +110,8 @@ FOR each module in plan.md **Modules**:  DOC = DESIGN_DIR/<module>.md
          contracts, invariants & security, testing, known debt, Decisions (new ADRs)
          → targeted patch per section → the approval list; append "- <date> <feature> — <what>"
          to the change log; bump Last patched
+         a patch REPLACES what the diff made wrong: the old text does not stay beside the new, and
+         the section does not tell the story of the change (that is the change-log line and the ADR)
 EPIC = spec.md **Epic**:  FILE = EPICS_DIR/<epic>/features.md
   missing → NOTE "spec names epic <epic> but <FILE> does not exist — run 'spec-kit epic <epic>'"
   else → set this feature's row: Status closed; add the row if absent (PR, health and ADRs stay

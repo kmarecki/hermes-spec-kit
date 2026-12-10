@@ -46,6 +46,6 @@ that starts it and where it ends.]
 | ADR | Title | Status |
 |-----|-------|--------|
 
-## Change log *(one line per feature close that patched this page)*
+## Change log *(one line per feature close that patched this page — the only place this page tells its history; the sections above say what is built now)*
 
 - [DATE] [feature] — [what changed in the design]

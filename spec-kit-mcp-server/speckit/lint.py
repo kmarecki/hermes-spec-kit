@@ -235,8 +235,16 @@ def _rule_current_design(c):
     findings = []
     fd = c.fd
     if (fd / "plan.md").exists() and any((fd / c).exists() for c in CLOSE_DOCS):
-        if "## Current Design" not in (fd / "plan.md").read_text(errors="replace"):
+        plan = (fd / "plan.md").read_text(errors="replace")
+        if "## Current Design" not in plan:
             findings.append({"file": "plan.md", "severity": "warning", "msg": "closed feature without a '## Current Design' section — regenerate it at close"})
+        else:
+            # what is built, not how it got there: an id of a bug, a fix task or a review round is history
+            section = plan.split("## Current Design", 1)[1].split("\n## ", 1)[0]
+            cited = sorted(set(re.findall(r"\bBUG-\d+|\bBF-[A-Z]*-?\d+|\b[Rr]ound \d+", section)))
+            if cited:
+                findings.append({"file": "plan.md", "severity": "warning",
+                                 "msg": f"'## Current Design' cites {', '.join(cited[:5])} — it says what is built now; the bug, the fix and the round belong to the rounds below and the ADRs"})
     return findings
 
 
