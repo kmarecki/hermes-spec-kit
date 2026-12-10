@@ -1,6 +1,6 @@
 # Discovery: Headless multi-model orchestration driver
 
-**Id**: 001-headless-driver · **Status**: spikes · **Owner**: Krzysztof Marecki
+**Id**: 001-headless-driver · **Status**: reconcile · **Owner**: Krzysztof Marecki
 **Epic**: [filled at hand-off — the epic this discovery feeds]
 
 > Created on 2026-12-10 from work done before the discovery workflow existed: the design, three review

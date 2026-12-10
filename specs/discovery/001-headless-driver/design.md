@@ -36,6 +36,30 @@
 
 The driver never reads prose and never decides the order. A new kind of work adds step values there, with their tests.
 
+#### Rules of the next step — which state gives which step
+The function reads the same derived state as the phase card and returns the **first** row that matches:
+
+| # | The files show | Step · role | Payload |
+|---|---|---|---|
+| 1 | the feature is closed (the gate's stamp in the close document) | `done` · driver | the close commit |
+| 2 | an `AWAITING-OWNER` row in `decisions.md`, an `AWAITING-OWNER` verdict in `review-final.md`, or the review cap reached with a blocking finding open | `wait_human` · owner | the open questions with their options, or the findings at the cap |
+| 3 | `spec.md` without `plan.md` or `tasks.md` | `plan` · planner | what is missing; the plan mode |
+| 4 | a pre-implement review is due at this process level and `review.md` has no round | `pre_review` · reviewer | lite or full; whether a devil's advocate is required |
+| 5 | the next open task is a `[DEMO]` and `demo_walk: human` | `wait_human` · owner | the task and what to walk |
+| 6 | open bugs, or open fix tasks from a review round | `fix` · implementer | the bug and task ids; the round they come from |
+| 7 | open tasks | `implement` · implementer | the implement phase, its tasks, the seams to probe first |
+| 8 | every task done, and the tail is not recorded for the current code commit | `tail` · driver | sync needed or not; the regen command; the lanes and checks that are due |
+| 9 | the acceptance round or the final review is due — in the order `acceptance_run` sets | `accept` · driver, or `final_review` · reviewer | `accept`: the round number, the criteria, which are manual, whether CI is due (`ci_before_pr`, `review_run`) · `final_review`: the round number, the commit the last round reviewed (the delta), who may review (`final_review`) |
+| 10 | a manual criterion without the owner's quoted words | `wait_human` · owner | the criteria to walk |
+| 11 | the close gate reports no problem, and no close approval is recorded | `close_approval` · owner | the proposed ADRs, document patches and follow-ups |
+| 12 | the close approval is recorded, the close document carries no gate stamp | `close_finalize` · implementer | the approved items; the facts block |
+
+- A step is derived, never stored: after a turn the driver asks again, and an unchanged answer with no new commit is the no-progress case (§5.3).
+- Rows 2, 5 and 10 are the only pauses. The pull request, the push and the CI wait are not steps of the server — they are what the driver does while executing `tail`, `accept` and `close_finalize`, by the project's keys.
+- **Two facts the files do not record today**, checked against a closed feature of another project (oesgpoint `462`): its evidence folder has no record of the tail, and its `decisions.md` has no ruling for the close approval. Both become prerequisites, written by whoever runs the step — the driver or a manual session:
+  - *the tail's record*: one evidence file naming the commit it ran on and each lane and check with its result. The tail is due when a code commit that touches a lane is newer than that record — the lane rule the server already applies to review and acceptance rounds.
+  - *the close approval*: a `ruling` row in `decisions.md` for the close (phase 6) that quotes the owner and lists what was approved. `speckit reply` writes it; the close skill writes it in a manual session.
+
 | ID | In V1 | Moved to V2 |
 |---|---|---|
 | SC-01 | The run loop over one typed next step from `speckit/`, with the no-progress check | The global config file (`~/.config/speckit/config.yaml`) |
@@ -94,6 +118,25 @@ Under `rigor: regulated`, no project, feature, or task override may silently vio
 - **Old entries still read**: a bare agent name (`claude`) has no model. It satisfies `other-agent` by the agent alone; for `other-model` and `other-family` an entry without a model counts as *not shown to differ*, and the gate asks for the model to be recorded.
 - **Where it is enforced**: in the close gate (`_gate_problems`), which compares the two records by the configured value. The driver checks the same rule before launching a reviewer, so a mismatch stops early — but the gate is the authority, and a manual run meets the same check.
 
+### 2.5 The Settings — Names and Where They Live
+Every setting has one home, like the existing keys; an absent key keeps today's behaviour, and each is added the way `KEY_SPECS` entries are.
+
+| Key | File | Values · example | Absent |
+|---|---|---|---|
+| `runners` | `specs/merge-checklist.md` | a block, one line per role: `planner: claude/opus` · `implementer: claude/opus` · `reviewer: hermes/gpt-5` · `closer: claude/sonnet` — a runner, optionally `/model` | the built-in default per role |
+| `**Runners**:` | the feature's `tasks.md` header, beside `**Implemented-by**:` | `implementer=claude/sonnet` — a per-feature override of single roles | the project's `runners` |
+| `--planner` · `--implementer` · `--reviewer` · `--closer` | flags of `speckit run` | the same `runner/model` form, for one run | the feature's, then the project's |
+| `→ lock=<name>` | a further arrow part on a `lanes` or `checks` line in `specs/merge-checklist.md`, like `→ paths=` | `e2e: tail → npm run e2e → block → lock=aspire-stack` | no lock |
+| `locks` | `specs/merge-checklist.md` | the steps outside lanes and checks that need a resource: `aspire-stack: probe, demo, e2e` | no lock |
+| `read_protected` · `write_protected` | `specs/git-conventions.md` | globs: `read_protected: data/ecoinvent/**` | nothing protected — no guard is installed |
+| `forbidden_commands` | `specs/git-conventions.md` | patterns a guard refuses in any turn: `terraform apply, az * delete` | only the built-in list (force-push, `--no-verify`, remote operations in a driver turn) |
+| `plan_mode` | `specs/git-conventions.md` | `headless` · `interactive` | `headless` |
+| `runner_env` | `specs/git-conventions.md` | `inherit`, or the extra variable names a runner may see: `DOTNET_ROOT, NODE_OPTIONS` | the clean allow-list (§7 item 4) |
+| `worktree_dir` | `specs/git-conventions.md` | where feature worktrees are created: `../{repo}.worktrees` | `../{repo}.worktrees` — beside the repository, not inside it |
+| `worktree_setup` | `specs/git-conventions.md` | a command run once in a new worktree: `npm ci && dotnet restore` | nothing is run |
+
+The role names are the `role` values of the typed next step. Under `rigor: regulated` an override that would break `final_review` is refused (§2.3), whichever of the three places it comes from.
+
 ---
 
 ## 3. Daily User Experience & CLI Command Surface (V1)
@@ -125,6 +168,13 @@ speckit run 003-stripe-mvp --repo ~/projects/side-mvp --bg
 - **How each runner is started headless** (`spikes/SP-003`): Claude Code as `claude -p` with stdin from `/dev/null`, `--output-format stream-json`, and the role's tool allow-list; Hermes as `hermes chat -Q --query-file <prompt>` (single-query mode), **never `hermes -z`** — the oneshot mode turns on `HERMES_YOLO_MODE` and approves every dangerous command without asking. Both exit `0` whether the turn worked, was refused or failed, so the driver reads the files and the structured output, never the exit code.
 - Each invocation spawns an independent detached worker process (so a crash in one never kills the other three) and writes atomic state updates to `~/.local/state/speckit/runs/<id>.json`.
 - Optional CLI flags support per-run model overrides, foreground execution, and `--resume`.
+
+### The Run Record and Where Worktrees Live
+- **Worktrees** are created under `worktree_dir` — by default a folder beside the repository (`<repo>.worktrees/<feature>/`), never inside it: a checkout nested in the repository would be walked by every search, test discovery and build of the main checkout.
+- **The run record** (`~/.local/state/speckit/runs/<id>.json`, one per run; `<id>` = repository name + feature) is the driver's own memory, not a source of truth about the feature — the feature's state is always derived from its files. It holds only what the files cannot: the repository, the worktree and the branch; the run's state and the last step it was given, with the reason; the worker's process id and start time; per role the runner, the model and the session id; who holds the session lock; the processes the runner started (for the sweep after a crash, § Hazard 4); what the run is waiting for; and the usage log. It is written whole and atomically. Losing it loses the session ids and the usage log, nothing else: `speckit run` starts again from the files with fresh sessions.
+- **A paused run has no process.** A worker that reaches `wait_human` writes the record and exits; `speckit reply` records the owner's words in the artifact and starts a new worker that resumes the saved session. Nothing has to be signalled, and a pause costs nothing.
+- The log of a run is one file beside its record; `speckit clean` archives both.
+- Left to the features of the epic: the timeout's value, and how the `speckit` command is installed next to the skills.
 
 ### Step 2 — Watch All Runs in One Terminal (`speckit ps --watch`)
 
@@ -262,7 +312,7 @@ Hermes runs local models here and needs no login. Claude Code runs on the user's
   - **Other Claude runs** read the shared file before starting a turn and queue for the same reset instead of failing one after another. Hermes runs continue.
   - **A weekly limit** can be days away: the run queues the same way, and the notification names the date and the alternative — resume with another implementer runner (`speckit run <run> --resume --implementer hermes/<model>`), which the `final_review` check (§2.4) still governs.
 - **Retries are layered**: Claude Code itself retries 429 and 529 (up to 10 times, `CLAUDE_CODE_MAX_RETRIES`) and reports each retry as a `system/api_retry` event; the driver's own backoff applies only after Claude Code gives up.
-- **Not yet verified** (SP-009): the exact output of a `claude -p` turn that hits the limit — the exit code, the result fields (`is_error`, `api_error_status`), and whether the `rate_limit_event` then says `rejected`. The documentation does not describe it. Until it is seen, the adapter treats any of these as a limit hit: a `rate_limit_event` whose status is not `allowed`, a final `api_retry` with `error: rate_limit`, or an error result with status 429 or the text "hit your … limit".
+- **Not yet verified** (SP-009, deferred to a probe in the Claude adapter's feature — DD-015): the exact output of a `claude -p` turn that hits the limit — the exit code, the result fields (`is_error`, `api_error_status`), and whether the `rate_limit_event` then says `rejected`. The documentation does not describe it. Until it is seen, the adapter treats any of these as a limit hit: a `rate_limit_event` whose status is not `allowed`, a final `api_retry` with `error: rate_limit`, or an error result with status 429 or the text "hit your … limit".
 
 ### Hazard 4: Crashed Workers, Orphans & Worktree Hygiene
 - Each `~/.local/state/speckit/runs/<id>.json` records its OS PID, worktree path, branch, active stage, and CLI session IDs.
