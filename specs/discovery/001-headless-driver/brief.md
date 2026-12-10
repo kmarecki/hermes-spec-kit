@@ -1,6 +1,6 @@
 # Discovery: Headless multi-model orchestration driver
 
-**Id**: 001-headless-driver · **Status**: reconcile · **Owner**: Krzysztof Marecki
+**Id**: 001-headless-driver · **Status**: design · **Owner**: Krzysztof Marecki
 **Epic**: [filled at hand-off — the epic this discovery feeds]
 
 > Created on 2026-12-10 from work done before the discovery workflow existed: the design, three review
@@ -37,3 +37,4 @@ The owner is the message bus between sessions today: each phase of each feature 
 
 | Cycle | Date | Refinement or new constraint (the owner's words) | Ruling |
 |-------|------|--------------------------------------------------|--------|
+| 2 | 2026-12-10 | Readiness round 5 said NOT-READY: the rules of the next step read records that do not exist and stall in loops; the scope and criteria tables miss V1 work. The owner accepted the verdict — "Yes, open cycle 2" — and ruled on the review rule and four risks. Cycle 2 reworks the next-step rules, §2.4, §2.5, §7 item 1, the SC and DAC tables and the leftovers; the only new spike is Hermes's search against an ignore file | DD-016 |
