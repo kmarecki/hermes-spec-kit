@@ -275,7 +275,7 @@ Is this enough to start an epic? Yes. The design-changing unknowns are settled b
 
 Is this enough to start an epic? Yes, once F122 is ruled. The cycle 6 spikes hold — the scope is runtime-independent (SP-016), a running turn can be watched read-only on both runtimes (SP-017, the Hermes gap closed by the re-measurement), and a session interrupted mid-turn stays consistent (SP-018); nothing earlier is contradicted. Round 14's other findings are text, applied in the commit that records this round. **Inherited risks**: DD-001, DD-003, DD-019 … DD-021, DD-029 … DD-035; DD-015; Hazard 5; the yield residual (DD-038); the logout without lingering (SP-016, an owner step; `run --bg` warns); DD-032 as narrowed by DD-041 and F124. DD-018 is replaced by DD-040. **Still needs the owner**: F122 (attaching during a review turn) — ruled DD-045, read-only during review. The reviewer notes DD-023's condition is met — PR #5 is merged into this branch.
 
-## Round 16 — 2026-12-10 — cycle 7 — D2 design — devil's advocate: pasted by the owner from another model (the owner named Gemini, through Antigravity; not otherwise recorded) — a cut round: what can leave 1.0
+## Round 16 — 2026-12-10 — cycle 7 — D2 cut — devil's advocate: pasted by the owner from another model (the owner named Gemini, through Antigravity; not otherwise recorded) — a cut round: what can leave 1.0
 
 > The review named feature creep — twenty scope rows, eight of them added in cycles 4 to 6 after the first READY verdict — and proposed thirteen cuts. The author gave each cut's gain, loss and repercussion; the owner ruled. Five text slips the review listed are F140.
 
