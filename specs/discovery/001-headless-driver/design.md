@@ -9,7 +9,7 @@
 ### Goals (V1)
 1. **Eliminate the "human as message bus" bottleneck**: Automatically drive the deterministic back half of `spec-kit` (`pre-review → implement → sync/checks → cross-model final review → fix batch → CI → close draft`) while keeping collaborative discovery (`specify`, `clarify`, `[DEMO]`) interactive.
 2. **True multi-model orchestration**: Assign different runners (`claude`, `hermes`) and models per role, per project and per feature (per individual task in V2) — enforcing fresh-context and cross-model review separation by construction rather than by convention.
-3. **Safe single-machine parallelism (3–4 concurrent runs)**: Isolate concurrent features in the same repository via Git worktrees while preventing port collisions, CPU/RAM exhaustion, and quota drain through OS-level locks and shared global limits.
+3. **Safe single-machine parallelism (3–4 concurrent runs)**: Isolate concurrent features in the same repository via Git worktrees and prevent port collisions through named OS-level locks. *(V2: CPU/RAM and quota limits through shared global caps.)*
 4. **One configuration shared by Claude and Hermes**: both runtimes read the same project settings, so nothing is duplicated between `~/.claude` and `~/.hermes`. *(V2: a single user-level `spec-kit` config for machine-wide limits, concurrency caps and fallback defaults.)*
 5. **Preserve all `spec-kit` guarantees**: Keep existing artifacts, `mvp | standard | regulated` profiles, fail-closed ISO/IEC 27001 gates (including `change-record.md` with its `## Facts` block and optional `compliance: baseline | none`), and repository safety hooks intact.
 
@@ -22,6 +22,8 @@
 ### V1 Scope — Decided 2026-12-09 (overrides the sections below where they differ)
 **Build, not adopt.** The driver is built in this repository as a thin loop over `speckit/` (about 800–1,000 lines of Python). Stably Orca and VirtusLab Orca were compared (Appendix B); neither has the gates, the evidence or the recorded approvals, and both add a second unstable upstream on top of the Claude Code and Hermes CLIs.
 
+**File paths and names in this document** (`~/.local/state/speckit/…`, `specs/hooks/guard.py`, `<repo>.worktrees/`, function names of the server) are constraints the features must meet or may change with a reason, not an implementation plan.
+
 **The rule that keeps it thin: the server decides, the driver executes.** The driver asks `speckit/` for the next action, runs it (a mechanical step, or one headless model turn), checks that the files changed, and repeats. It holds no stage order of its own, so a new kind of work — refactoring, test cleanup, infrastructure — is a new route in the skills and the server, with no driver change.
 
 **Prerequisite in `speckit/`: one typed next step.** `get_next_actions` stays as it is — it serves an agent choosing among several actions, and it has no entry for the mechanical tail, a fix batch, a pause or "done". The driver reads a new function built on the same derived state, which returns exactly **one** step:
@@ -29,36 +31,58 @@
 ```text
 { "step": "plan" | "pre_review" | "implement" | "tail" | "final_review" | "fix" | "accept"
           | "close_approval" | "close_finalize" | "wait_human" | "done",
-  "role": "planner" | "implementer" | "reviewer" | "driver" | "owner",
+  "role": "planner" | "implementer" | "test_author" | "reviewer" | "devils_advocate" | "closer" | "driver" | "owner",
   "reason": "<why this step, from the state>",
   "payload": { … }        # e.g. the phase, the round number, the open questions, the checks that are due }
 ```
 
 The driver never reads prose and never decides the order. A new kind of work adds step values there, with their tests.
 
-#### Rules of the next step — which state gives which step
-The function reads the same derived state as the phase card and returns the **first** row that matches:
+#### Rules of the next step — which state gives which step *(cycle 2)*
+The function reads the same derived state as the phase card and returns the **first** row that matches. Every pause is a record in the feature's files, so a restarted driver, a manual session and the server all see the same thing.
 
 | # | The files show | Step · role | Payload |
 |---|---|---|---|
-| 1 | the feature is closed (the gate's stamp in the close document) | `done` · driver | the close commit |
-| 2 | an `AWAITING-OWNER` row in `decisions.md`, an `AWAITING-OWNER` verdict in `review-final.md`, or the review cap reached with a blocking finding open | `wait_human` · owner | the open questions with their options, or the findings at the cap |
-| 3 | `spec.md` without `plan.md` or `tasks.md` | `plan` · planner | what is missing; the plan mode |
-| 4 | a pre-implement review is due at this process level and `review.md` has no round | `pre_review` · reviewer | lite or full; whether a devil's advocate is required |
-| 5 | the next open task is a `[DEMO]` and `demo_walk: human` | `wait_human` · owner | the task and what to walk |
-| 6 | open bugs, or open fix tasks from a review round | `fix` · implementer | the bug and task ids; the round they come from |
-| 7 | open tasks | `implement` · implementer | the implement phase, its tasks, the seams to probe first |
-| 8 | every task done, and the tail is not recorded for the current code commit | `tail` · driver | sync needed or not; the regen command; the lanes and checks that are due |
-| 9 | the acceptance round or the final review is due — in the order `acceptance_run` sets | `accept` · driver, or `final_review` · reviewer | `accept`: the round number, the criteria, which are manual, whether CI is due (`ci_before_pr`, `review_run`) · `final_review`: the round number, the commit the last round reviewed (the delta), who may review (`final_review`) |
-| 10 | a manual criterion without the owner's quoted words | `wait_human` · owner | the criteria to walk |
-| 11 | the close gate reports no problem, and no close approval is recorded | `close_approval` · owner | the proposed ADRs, document patches and follow-ups |
-| 12 | the close approval is recorded, the close document carries no gate stamp | `close_finalize` · implementer | the approved items; the facts block |
+| 1 | derived status `closed` (the gate's stamp, and no open bug) | `done` · driver | the close commit |
+| 2 | an open owner question: a `question` row in `decisions.md` that no later `ruling` row answers | `wait_human` · owner | the question, its options, the recommended one |
+| 3 | the latest final-review verdict is AWAITING-OWNER and every question it raised has a ruling | `final_review` · reviewer | a specs-only round N+1 (it does not count against `review_max_rounds`) |
+| 4 | the latest final-review verdict is NOT READY at `review_max_rounds` with a blocking finding open | `wait_human` · owner | the findings at the cap: another round, defer, or accept the risk (`**Cap-decision**:`) |
+| 5 | the latest acceptance round is STOPPED, or a stop of the acceptance loop holds (`acceptance_max_rounds`, the same failure twice, a fix that needs a spec or frozen-test change, a run that cannot execute) | `wait_human` · owner | the stop and its options (revert or refreeze; another round; a spec change) |
+| 6 | `spec.md` without `plan.md` or `tasks.md` | `plan` · planner | what is missing; the plan mode |
+| 7 | a pre-implement review is due at this process level and `review.md` has no round for the current tasks | `pre_review` · reviewer (+ `devils_advocate` when the level requires a different agent) | lite or full |
+| 8 | the next open task is a `[DEMO]` and `demo_walk: human` | `wait_human` · owner | the task and what to walk |
+| 9 | open or in-progress bugs, or open `BF-###` tasks | `fix` · implementer | one turn runs the bugfix chain (`spec-kit bugfix`: a plan round, the tasks, the fix) for all of them |
+| 10 | open tasks | `implement` · implementer, with `test_author` first for the `[TEST]` tasks when `test_author` is `fresh` or `other-agent` | the implement phase, its tasks, the seams to probe first |
+| 11 | every task done; the tail's evidence is missing, older than the newest code commit that touches a lane, or red | `tail` · driver — red → the failing lane goes to `fix` as a bug | sync needed or not; the regen command; the lanes and checks that are due |
+| 12 | acceptance or the final review is due, in the order `acceptance_run` sets | `accept` · driver, or `final_review` · reviewer (+ `devils_advocate` where required) | `accept`: the round, the criteria, which are manual, whether CI is due · `final_review`: the round, the commit the last round reviewed, who may review |
+| 13 | an acceptance round whose automated criteria passed, with a manual criterion still without the owner's quoted words | `wait_human` · owner | the criteria to walk |
+| 14 | the close gate reports no problem, and no close-approval ruling is recorded | `close_approval` · owner | the approval list: ADRs, document patches, follow-ups |
+| 15 | a close-approval ruling is recorded and the close document carries no gate stamp | `close_finalize` · closer | the approved items; the facts block |
 
 - A step is derived, never stored: after a turn the driver asks again, and an unchanged answer with no new commit is the no-progress case (§5.3).
-- Rows 2, 5 and 10 are the only pauses. The pull request, the push and the CI wait are not steps of the server — they are what the driver does while executing `tail`, `accept` and `close_finalize`, by the project's keys.
-- **Two facts the files do not record today**, checked against a closed feature of another project (oesgpoint `462`): its evidence folder has no record of the tail, and its `decisions.md` has no ruling for the close approval. Both become prerequisites, written by whoever runs the step — the driver or a manual session:
-  - *the tail's record*: one evidence file naming the commit it ran on and each lane and check with its result. The tail is due when a code commit that touches a lane is newer than that record — the lane rule the server already applies to review and acceptance rounds.
-  - *the close approval*: a `ruling` row in `decisions.md` for the close (phase 6) that quotes the owner and lists what was approved. `speckit reply` writes it; the close skill writes it in a manual session.
+- **Row 13 comes after row 12 on purpose**: the driver runs the automated part of the round and writes the round, then pauses for the manual criteria; `speckit reply` writes the owner's words into that round's manual rows before the round is committed, so it stays one round (`acceptance.md`). Under `before-review` the same holds inside the loop.
+- **`done` is idempotent publishing**: executing it, the driver makes sure the pull request exists and is ready (the project's PR commands, `review_run`, `ci_before_pr`), then marks the run DONE. A crash after the close commit therefore ends with the PR opened on the next `--resume`. A reopened feature has an open bug, so its status is `reopened`, not `closed`, and row 9 takes it.
+- **Pauses that arise while the driver executes a step** — `always_push: false` before the first push, a conflict at the sync, a credential that needs a prompt — are written by the driver as a `question` row (row 2), so they survive a restart and show in every session.
+
+**What `speckit/` must gain before the driver can rely on these rows** (the prerequisites — SC-13):
+- *The owner question*: a fourth kind, `question`, in `decisions.md` (beside assumption, ruling, reversed). It is answered by a later `ruling` row that names it — additive, as the file requires. Under a driver-marked turn, a **blocking** question of `preflight.md` §6 is written as a `question` and the turn ends; everything else stays an assumption, as today. The skills and the headless prompts say so (the yield protocol, `spikes/SP-003`).
+- *The final review's open questions*: an AWAITING-OWNER round writes one `question` row per owner item, so row 3 can see when all are answered.
+- *The pre-implement review record*: `review.md` (the form oesgpoint already uses), added to the server's tracked artifacts with its round and verdict.
+- *The tail's record*: the existing `evidence/tail-<lane>.txt` and `final-check-<name>.txt` files carry the commit they ran on and the `RESULT:` line; the server compares that commit with the lanes, as it does for review and acceptance rounds.
+- *The close approval*: a `ruling` row whose Phase is `close-approval`, quoting the owner and listing what was approved; the close skill writes it in a manual session, `speckit reply` in a headless one.
+- *The `final_review` rule per value* and its gate check under regulated (§2.4, ADR 0003 amended — DD-017).
+- *The placeholder-approval rule* of §5.4 in the gate (a bare option letter is not an approval under regulated).
+
+#### What the driver commits
+Each commit follows `references/commits.md`, with `history_guard` and `lint_artifacts` run first, exactly as a manual session does:
+
+| Driver step | Commit |
+|---|---|
+| `speckit reply` (a ruling, an acceptance round's manual words, the close approval) | `spec(decisions): [feature] owner ruling D-NNN` · the acceptance round's own commit · `spec(decisions): [feature] close approval` |
+| `tail` | the sync merge commit as git makes it; the regen output, if any, as `chore(regen): [feature]`; the tail evidence rides the next phase commit |
+| `accept` | the round's commit, as the accept skill makes it |
+| `Implemented-by` after an implement or fix turn | rides that turn's own commit (the agent writes it); the driver only checks it is there |
+| `done` (publishing) | none — push and PR only |
 
 | ID | In V1 | Moved to V2 |
 |---|---|---|
@@ -73,7 +97,12 @@ The function reads the same derived state as the phase card and returns the **fi
 | SC-09 | The usage log: model, tokens and run time for **every phase** of the workflow (§3, Step 2) — no cost figures | |
 | SC-10 | Named resource locks: `speckit lock <name> -- <cmd>` | |
 | SC-11 | The extended `final_review` values, checked by the close gate (§2.4) | |
-| SC-12 | The hook installer: `speckit hooks install` — one guard script, the Claude Code and Hermes adapters, the git hook, per repository | |
+| SC-12 | The hook installer: `speckit hooks install` — one guard script, the Claude Code and Hermes adapters, the git hook, the ignore file for read-protected paths, per repository | |
+| SC-13 | The `speckit/` prerequisites: the typed next step and its rows, the `question` kind, the `review.md` record, the tail evidence's commit, the close-approval ruling, the `final_review` rule per value (ADR 0003 amended), the placeholder-approval rule in the gate, the yield protocol in the skills | |
+| SC-14 | The tail executor: merge-only sync, regen, the lanes and checks that are due, `diff_scan`, the tail evidence | |
+| SC-15 | Remote operations owned by the driver: push, the pull request, CI through the project's `ci_*` / `pr_checks` commands; the credential preflight; git that never waits for a password (§7 item 3) | |
+| SC-16 | Review-turn limits: allowed writes per stage, the guard's review-turn rules, the tree check with save-restore-retry (§7 item 1, DD-012) | |
+| SC-17 | Crash hygiene: the descendants recorded and swept, the session lock (§ Hazard 4, §3 Step 3) | |
 
 Without the global file, V1 keeps its few machine settings (runner paths, the notification command) as built-in defaults that environment variables override. Per-stage timeouts stay in V1 as a fixed default, so a hung turn ends as `WAITING_HUMAN`.
 
@@ -87,7 +116,7 @@ All `spec-kit` components — the headless driver, the MCP server, Claude Code s
 Settings resolve from most specific to most general:
 
 1. **CLI run override** *(highest priority)* — explicit flags on `speckit run`. *(V2 adds a per-task annotation in `tasks.md`; in V1 the smallest unit is the role.)*
-2. **Per-feature override** — optional routing or budget overrides declared in the feature's `spec.md` / `tasks.md` header.
+2. **Per-feature override** — `**Runners**:` in the feature's `spec.md` header (§2.5), so it also reaches the planner.
 3. **Per-project defaults** — declared in the repository's `specs/git-conventions.md` and `specs/merge-checklist.md` (project rigor, lanes, checks, resource locks, and **project-default model split**).
 4. **Global `spec-kit` config** *(V2 — lowest priority, machine-wide)* — stored once in a standard user config location (`~/.config/speckit/config.yaml`), governing machine resources, shared concurrency caps, registered CLI backends, notification channels, and fallback role defaults. In V1 the few machine settings (runner paths, the notification command) are built-in defaults that environment variables override.
 
@@ -96,14 +125,14 @@ Settings resolve from most specific to most general:
 | Scope | Owned Settings |
 |---|---|
 | **Global (machine-wide, shared by Claude & Hermes)** — *V2, except named resource locks, which are V1* | Global build/Docker concurrency limits (**Hazard 2**), global concurrent LLM session cap, named machine resource pools (e.g., `aspire-stack`, `docker-sql`), registered runner definitions (`claude`, `hermes` paths, hook policies, read-only tool profiles), notification backends (`notify-send`, `hermes send`), global fallback role-to-model routing, default timeouts and cost ceilings. |
-| **Project (repository-level)** | Rigor profile (`mvp \| standard \| regulated`), compliance setting (`baseline \| none`), git/CI/delivery topology, path-scoped lanes and project `checks:`, resource lock requirements per lane/step (e.g., `[SEAM]` probes or E2E require `aspire-stack`), **project-default role-to-model split** (**Hazard 3**), and project turn budgets *(cost budgets: V2)*. |
+| **Project (repository-level)** | Rigor profile (`mvp \| standard \| regulated`), compliance setting (`baseline \| none`), git/CI/delivery topology, path-scoped lanes and project `checks:`, resource lock requirements per lane/step (e.g., `[SEAM]` probes or E2E require `aspire-stack`), **project-default role-to-model split** (**Hazard 3**) *(turn and cost budgets: V2)*. |
 | **Feature** *(a single task: V2)* | Optional model/runner override for the whole feature or, in V2, for a **single task** (e.g., routine UI wiring on a fast model, complex concurrency or authorization task on a flagship reasoning model). |
 
 ### 2.3 Fail-Closed Governance Rule
 Under `rigor: regulated`, no project, feature, or task override may silently violate the project's `final_review` setting (§2.4) or disable repository safety hooks. Any attempted weakening fails closed before launching a worker.
 
 ### 2.4 Who May Review — One Key, `final_review`
-`final_review` in `specs/merge-checklist.md` already answers "who runs the final review" (`references/rigor.md` is its home). It stays the only key; it gains two values between `fresh` and `other-agent`:
+`final_review` in `specs/merge-checklist.md` already answers "who runs the final review" (`references/rigor.md` is its home). It stays the only key and gains two values. **Each value is a rule of its own, not a step on one scale** *(cycle 2, DD-017)* — today's lint orders the values from weak to strong, and a model can run under either runtime, so "another runner" and "another model" are different questions:
 
 | Value | The reviewer must differ from every implementer in | Example that passes |
 |---|---|---|
@@ -111,21 +140,24 @@ Under `rigor: regulated`, no project, feature, or task override may silently vio
 | `fresh` | context — the other agent or a fresh session, never the implementing context | Opus implements, a fresh Opus session reviews *(existing)* |
 | `other-model` | model id — the same family is allowed | Opus implements, Sonnet reviews *(new)* |
 | `other-family` | model family / provider | Claude implements, GPT reviews *(new)* |
-| `other-agent` | runner | Claude Code implements, Hermes reviews *(existing)* |
+| `other-agent` | runner | Claude Code implements, Hermes reviews *(existing)* — it says nothing about the model: Hermes may run the same model |
 
-- **Defaults do not change**: by process level P1 `self-check` · P2 `fresh` · P3 `other-agent`; `regulated` → `other-agent`. A project that sets `other-agent` today (oesgpoint) behaves as before. Under `regulated` the owner may write `other-model` or `other-family`; `self-check` and `fresh` stay a lint error there, as today.
+- **The family** of a model is read from its id by a fixed table in `speckit/` (`claude-*` → Anthropic, `gpt-*` / `o*` → OpenAI, `deepseek-*`, `qwen*`, `glm*`, …); an id the table does not know is *not shown to differ*.
+- **ADR 0003 is amended** (a new ADR at the close of the feature that builds this): the oracle of a review is `review:<agent> · model: <model>`, and a review satisfies the project's `final_review` value, not only `other-agent`. Without the amendment a review by another model of the same runner would stay a self-review.
+
+- **Defaults do not change**: by process level P1 `self-check` · P2 `fresh` · P3 `other-agent`; `regulated` → `other-agent`. A project that sets `other-agent` today (oesgpoint) behaves as before. Under `regulated` the owner may write `other-model`, `other-family` or `other-agent`; `self-check` and `fresh` stay a lint error there — the regulated lint becomes a list of allowed values instead of a minimum on a scale.
 - **Where the implementer is recorded**: in the feature's artifacts, not in commit trailers — features merge by squash, and a squash drops the trailers of the commits it folds. The existing `**Implemented-by**:` line in the `tasks.md` header (and the `history.md` implement entries) gains the model: `claude/opus-5.5, hermes/gpt-5`. The driver writes it after every implement or fix turn; a manual run writes it as today. The reviewer is already named in the round header (`review:<agent> · model: <model>`).
 - **Old entries still read**: a bare agent name (`claude`) has no model. It satisfies `other-agent` by the agent alone; for `other-model` and `other-family` an entry without a model counts as *not shown to differ*, and the gate asks for the model to be recorded.
-- **Where it is enforced**: in the close gate (`_gate_problems`), which compares the two records by the configured value. The driver checks the same rule before launching a reviewer, so a mismatch stops early — but the gate is the authority, and a manual run meets the same check.
+- **Where it is enforced**: under `regulated`, in the close gate (`_gate_problems`), which compares the implementer's and the reviewer's records by the configured value; under `mvp` and `standard` it stays the lint warning it is today, so those projects close as before. The driver checks the same rule before launching a reviewer, so a mismatch stops early.
 
 ### 2.5 The Settings — Names and Where They Live
 Every setting has one home, like the existing keys; an absent key keeps today's behaviour, and each is added the way `KEY_SPECS` entries are.
 
 | Key | File | Values · example | Absent |
 |---|---|---|---|
-| `runners` | `specs/merge-checklist.md` | a block, one line per role: `planner: claude/opus` · `implementer: claude/opus` · `reviewer: hermes/gpt-5` · `closer: claude/sonnet` — a runner, optionally `/model` | the built-in default per role |
-| `**Runners**:` | the feature's `tasks.md` header, beside `**Implemented-by**:` | `implementer=claude/sonnet` — a per-feature override of single roles | the project's `runners` |
-| `--planner` · `--implementer` · `--reviewer` · `--closer` | flags of `speckit run` | the same `runner/model` form, for one run | the feature's, then the project's |
+| `runners` | `specs/merge-checklist.md` | a block, one line per role: `planner: claude/opus` · `implementer: claude/opus` · `test_author: claude/sonnet` · `reviewer: hermes/gpt-5` · `devils_advocate: hermes/gpt-5` · `closer: claude/sonnet` — a runner, optionally `/model` | the built-in default per role |
+| `**Runners**:` | the feature's `spec.md` header | `implementer=claude/sonnet` — a per-feature override of single roles; in `spec.md` so it also reaches the planner | the project's `runners` |
+| `--planner` · `--implementer` · `--reviewer` · `--closer` (one flag per role) | flags of `speckit run` | the same `runner/model` form, for one run | the feature's, then the project's |
 | `→ lock=<name>` | a further arrow part on a `lanes` or `checks` line in `specs/merge-checklist.md`, like `→ paths=` | `e2e: tail → npm run e2e → block → lock=aspire-stack` | no lock |
 | `locks` | `specs/merge-checklist.md` | the steps outside lanes and checks that need a resource: `aspire-stack: probe, demo, e2e` | no lock |
 | `read_protected` · `write_protected` | `specs/git-conventions.md` | globs: `read_protected: data/ecoinvent/**` | nothing protected — no guard is installed |
@@ -135,7 +167,7 @@ Every setting has one home, like the existing keys; an absent key keeps today's 
 | `worktree_dir` | `specs/git-conventions.md` | where feature worktrees are created: `../{repo}.worktrees` | `../{repo}.worktrees` — beside the repository, not inside it |
 | `worktree_setup` | `specs/git-conventions.md` | a command run once in a new worktree: `npm ci && dotnet restore` | nothing is run |
 
-The role names are the `role` values of the typed next step. Under `rigor: regulated` an override that would break `final_review` is refused (§2.3), whichever of the three places it comes from.
+The role names are the `role` values of the typed next step. **Parser changes** (cycle 2): `lanes` lines gain the same arrow options as `checks` (`→ lock=`), and the `checks` parser accepts `lock=` — today it would mark such a check invalid and drop it from the gate; `runners`, `locks` and the protected-path lists are blocks, read the way `checks` and `lanes` are, not scalar `KEY_SPECS` entries. Under `rigor: regulated` an override that would break `final_review` is refused (§2.3), whichever of the three places it comes from.
 
 ---
 
@@ -267,7 +299,7 @@ Two worktrees of the same repository (e.g., `oesgpoint` `463` and `464`) cannot 
 - **Solution — Named OS-level exclusive locks** (`~/.local/state/speckit/locks/<resource>.lock`):
   - Editing code, running unit tests (Vitest/jsdom, `Bff.UnitTests`), static linting, diff scans, and `final_review` acquire **no lock** → all 4 runs execute 100% in parallel.
   - Any lane, probe, `[DEMO]`, or E2E step tagged with a shared resource in `merge-checklist.md` (e.g., `lock: aspire-stack`) acquires that lock only for the duration of that step; the OS releases the lock when the last process holding it exits. The lock wrapper hands the lock to the command it runs, on purpose: a stack that outlives a crashed worker keeps the lock for as long as it keeps the ports (`spikes/SP-007`).
-  - Contending runs cleanly show `QUEUED (aspire-stack)` in `speckit ps` and proceed one at a time with zero port collisions. The order among waiting runs is whatever the operating system grants — not guaranteed first-come-first-served in V1, which is acceptable with three or four runs.
+  - Contending runs cleanly show `QUEUED (aspire-stack)` in `speckit ps` and proceed one at a time with zero port collisions. The order among waiting runs is whatever the operating system grants — not guaranteed first-come-first-served in V1 — accepted risk, owner, 2026-12-10 (DD-018).
 
 ### Hazard 2: CPU, RAM & Container Saturation Across All Projects — V2
 *Not built in V1. With three or four runs, V1 relies on named locks (Hazard 1) for the heavy shared stack; the caps below come with the global config file.*
@@ -323,7 +355,7 @@ Hermes runs local models here and needs no login. Claude Code runs on the user's
 
 ### Hazard 5: Shared Numbers and Shared Files Across Worktrees — Accepted Risk (V1)
 Each worktree allocates ids from its own checkout (`next_id` scans the local ADR and epics directories), and every close patches the same project files (the ADR index, the epic's `features.md`, AGENTS.md, the module design docs). Two features closed in parallel can take the same ADR number and edit the same lines.
-- **Decision (owner, 2026-12-09)**: accepted for V1. The first feature merged to the base branch wins; the second resolves the merge conflicts when it syncs. No machine-wide allocation lock in V1. Spec numbers come from the tracker and do not collide.
+- **Decision (owner, 2026-12-08 — DD-001)**: accepted for V1. The first feature merged to the base branch wins; the second resolves the merge conflicts when it syncs. No machine-wide allocation lock in V1. Feature numbers: where a tracker gives them they do not collide; where it does not, `speckit new` takes the next number over the main checkout, **every worktree of the repository** and `origin/<base>`, so two runs on one machine cannot take the same one — two machines still can, under the same accepted risk.
 - **Guard**: two ADR files with one number but different names merge without a git conflict, so `lint_artifacts` reports "ADR files share a number" as an error on every open feature, and `project_status` hints at it. The check runs in the mechanical tail after the sync and at the close gate.
 - **Renumbering** the later ADR includes every place that cites it: the ADR index, `close.md`, `change-record.md`, `plan.md`.
 - **Sync is merge-only**: the driver never rebases — the freeze base, the RED evidence and the gate stamp name commit hashes. A conflict yields to a human.
@@ -334,7 +366,7 @@ Each worktree allocates ids from its own checkout (`next_id` scans the local ADR
 
 1. **Role-Based Least Privilege**:
    - **Reviewer & Devil's Advocate runners — a review turn has three limits**:
-     - *Allowed writes, per stage*: pre-implement review → `review.md` and the accepted fixes to `spec.md` / `plan.md` / `tasks.md` / `decisions.md`; final review → `review-final.md` and `evidence/final-*`. Nothing else in the feature folder, and no source file.
+     - *Allowed writes, per stage* — the Review row of the workflow skill's write table, nothing more: pre-implement review → `review.md`, `context.md`, the history entry, and the accepted fixes to `spec.md` / `plan.md` / `tasks.md` / `decisions.md`; final review → `review-final.md`, `evidence/final-*`, `context.md`, the history entry, new `bugs.md` entries, `BF-###` lines in `tasks.md` (`premerge_findings: tasks`), `question` rows in `decisions.md`, and the merge checklist on first use. No source file. A NOT READY verdict therefore leaves its bugs or BF tasks behind, and row 9 of the next step picks them up.
      - *The guard denies mutating commands during a review turn*: `git push`, `git commit` outside the allowed files, cloud and pipeline CLIs (`az`, `gh pr merge`, …), database writes, and any write outside the worktree. The driver marks the turn as a review (an environment variable the guard reads). A deny list cannot catch every command — it is a second layer, not a sandbox.
      - *The tree check is the backstop*: after the turn, the driver looks at what the reviewer changed. A change outside the allowed files means the reviewer **broke its limits** (for example it edited a source file to fix a finding itself) — the turn is **invalid**, whatever verdict it wrote. This is not a review that found problems: a verdict of NOT READY is a normal result and goes to the fix path (stage 2: the accepted fixes to spec / plan / tasks; stage 5: one fix batch by the implementer, or the bugfix chain).
        - An invalid turn does not count as a round. Nothing is thrown away: the driver saves the stray changes into the run's state directory (a patch of the tracked files, a copy of the new untracked ones) and puts back **only those paths** — never a whole-tree reset or clean. The saved patch is shown with the run, so a useful stray fix can be handed to the implementer.
@@ -345,12 +377,12 @@ Each worktree allocates ids from its own checkout (`next_id` scans the local ADR
 2. **Hook Parity Across Claude and Hermes — Installed Per Repository**:
    - The driver never invokes flags that bypass repository safety hooks.
    - **One guard script in the repository** (`specs/hooks/guard.py`) reads the rules from `specs/git-conventions.md`: **read-protected paths** (never opened, listed or searched — licensed data such as oesgpoint's ecoinvent tables), **write-protected paths**, and forbidden commands. Both runtimes call the same script, so the rules cannot drift apart; it resolves every path the way the shell would (relative, absolute, `..`, links, globs, simple variables, `cd`) before it matches.
-   - **Read protection has three layers, and only the last is complete** (`spikes/SP-006`): (1) the guard refuses a **direct** read in any spelling; (2) the installer lists read-protected paths in an ignore file, which the runtimes' built-in searches honour — without it a search over the repository root returns the protected content; (3) the data is kept **out of the worktree** (untracked data is not in a new worktree at all) — the only layer that holds against a command that walks the tree (`grep -r`, `find`, an archive) or a program that opens the file itself. The installer says which layers a repository has.
+   - **Read protection has three layers, and only the last is complete** (`spikes/SP-006`): (1) the guard refuses a **direct** read in any spelling; (2) the installer lists read-protected paths in an ignore file, which the runtimes' built-in searches honour — without it a search over the repository root returns the protected content; (3) the data is kept **out of the worktree** (untracked data is not in a new worktree at all) — the only layer that holds against a command that walks the tree (`grep -r`, `find`, an archive) or a program that opens the file itself. The installer says which layers a repository has. That layers 1 and 2 leave tree walks and scripts open is an accepted risk for V1 — owner, 2026-12-10 (DD-019).
    - **Two committed adapters**: a `PreToolUse` entry in `<repo>/.claude/settings.json`, and a plugin in `<repo>/.hermes/plugins/spec-kit-guard/` that registers a `pre_tool_call` hook. Nothing is written to `~/.claude`. Hermes needs **one global line**, written once by `speckit hooks install` with the owner's confirmation: `plugins.enabled: [spec-kit-guard]` in `~/.hermes/config.yaml` — Hermes loads no plugin that is not on that list, and the list is read only from the global config (`spikes/SP-002`). It names the plugin, not a repository, so it serves every repository that ships the guard.
    - **A git hook as the base layer** (`core.hooksPath` pointing into the repository): it refuses a commit of protected data whichever agent or person made it. It sees commits only: it protects **writes**, and cannot stop a **read**. One setting serves every worktree, and each worktree runs its own copy of the hook (`spikes/SP-008`) — so the guard **write-protects its own files** (`specs/hooks/`, the `.claude/settings.json` hook entry, `.hermes/plugins/spec-kit-guard/`), and a commit with `--no-verify` is a forbidden command.
    - **Installed by spec-kit**: the constitution skill offers it when the project declares protected paths; `speckit hooks install` does the same later.
    - **Preflight**: the driver refuses to launch a runtime whose adapter is missing from a repository that declares guards, and checks that the hook file exists **in the run's worktree** — a branch cut before the guard was installed has no hook folder and would commit unguarded, without a warning (`spikes/SP-008`).
-   - **Hermes caveat**: Hermes loads project plugins only with `HERMES_ENABLE_PROJECT_PLUGINS=1` (off by default — a project plugin is code from the repository), and only from `./.hermes/plugins` of the **launch directory**. The driver sets the variable for every headless run and launches in the worktree. An interactive Hermes session needs it set by the user (a shell alias or `direnv`); until then the git hook is the only guard there — which means **no read protection at all**. In a repository with read-protected paths, the installer says so and prints the line to add to the shell. *Verified headless on Hermes 0.20.5 (`spikes/SP-002`); the interactive session not yet run.*
+   - **Hermes caveat**: Hermes loads project plugins only with `HERMES_ENABLE_PROJECT_PLUGINS=1` (off by default — a project plugin is code from the repository), and only from `./.hermes/plugins` of the **launch directory**. The driver sets the variable for every headless run and launches in the worktree. An interactive Hermes session needs it set by the user (a shell alias or `direnv`); until then the git hook is the only guard there — which means **no read protection at all**. In a repository with read-protected paths, the installer says so and prints the line to add to the shell — accepted risk for V1, owner, 2026-12-10 (DD-020). *Verified headless on Hermes 0.20.5 (`spikes/SP-002`); the interactive session not yet run.*
 3. **The remote belongs to the driver** (push, pull requests, CI):
    - In a headless run the driver performs every remote operation itself, as ordinary subprocesses outside any agent hook: `git push`, opening the draft pull request and marking it ready, queueing and reading CI — with the project's own commands (`ci_queue`, `ci_status`, `pr_checks`, the `gh` / `az` lines in `specs/merge-checklist.md`). The timing is the one `references/commits.md` already sets: the draft PR at the end of implement when the review reads the PR, otherwise after the close; `ci_before_pr` and `always_push` as written.
    - In every turn the driver marks (`SPECKIT_TURN`), the guard refuses `git push`, `gh pr …`, `az repos pr …` and pipeline CLIs — implementers and fixers commit locally, the driver pushes. Interactive sessions carry no marker and keep today's behaviour.
@@ -358,7 +390,7 @@ Each worktree allocates ids from its own checkout (`next_id` scans the local ADR
    - Nothing may wait for a password: git runs with `GIT_TERMINAL_PROMPT=0` and SSH in batch mode, so a credential that needs a prompt fails at once and the run goes to `WAITING_HUMAN`.
 4. **What the model can still do — and how far V1 limits it**:
    - The driver owns the outward actions (item 3), the worktrees, the recorded human words and the gate. The model still runs shell commands of its own choosing in implement turns — builds, tests, local commits, the demo app, probes, package installs. The guard (item 2) is a second layer: it matches paths and commands by text, so a glob, a script or a token read from a file passes it.
-   - **Clean runner environment — V1, on by default**: the driver starts every runner with an allow-listed environment (`PATH`, `HOME`, `LANG`, `TERM`, `SSH_AUTH_SOCK` only when an implement turn needs it, the runtime's own variables, and what the project lists in `specs/git-conventions.md` as `runner_env:`). Cloud and service tokens (`AWS_*`, `AZURE_*`, `ARM_*`, `GITHUB_TOKEN`, `GH_TOKEN`, `ANTHROPIC_API_KEY`, …) are never passed. The owner turns it off per project with `runner_env: inherit`. It does **not** cover logins stored in files (`~/.azure`, `~/.config/gh`, `~/.aws`, `~/.kube`): a CLI the guard does not refuse can still use them.
+   - **Clean runner environment — V1, on by default**: the driver starts every runner with an allow-listed environment (`PATH`, `HOME`, `LANG`, `TERM`, `SSH_AUTH_SOCK` only when an implement turn needs it, the runtime's own variables, and what the project lists in `specs/git-conventions.md` as `runner_env:`). Cloud and service tokens (`AWS_*`, `AZURE_*`, `ARM_*`, `GITHUB_TOKEN`, `GH_TOKEN`, `ANTHROPIC_API_KEY`, …) are never passed. The owner turns it off per project with `runner_env: inherit`. It does **not** cover logins stored in files (`~/.azure`, `~/.config/gh`, `~/.aws`, `~/.kube`): a CLI the guard does not refuse can still use them — accepted risk for V1, owner, 2026-12-10 (DD-021).
    - **The runtimes' own sandboxes — V2**: Claude Code's shell sandbox (filesystem and network limits) and Hermes's Docker terminal backend confine agent shell commands to the worktree and the allowed hosts. To be spiked before V2.
    - **A separate OS user or container per run — V3**: the only option that holds against a misbehaving model (no access to the user's home, logins or other repositories); it costs set-up per repository (toolchains, the local stack, shared ports).
 5. **Permission Escalation = Yield, Never Hang**:
@@ -368,16 +400,20 @@ Each worktree allocates ids from its own checkout (`next_id` scans the local ADR
 
 ## 8. V1 Acceptance Criteria
 
-V1 is considered complete when all nine behaviors are demonstrated end-to-end:
+V1 is considered complete when all thirteen behaviours are demonstrated end-to-end:
 1. **DAC-01 — Parallel isolation**: Two features in the same repository plus one feature in a second repository run concurrently via `speckit run --bg` with zero branch/file collisions and accurate live status in `speckit ps --watch`.
-2. **DAC-02 — Named locking**: Two runs requesting a shared local stack (`aspire-stack`) serialize cleanly (`QUEUED (aspire-stack)` → `RUNNING`), whichever runtime each uses, and the lock is released when a worker dies. *(The global `max_heavy_builds` cap is V2.)*
+2. **DAC-02 — Named locking**: Two runs requesting a shared local stack (`aspire-stack`) serialize cleanly (`QUEUED (aspire-stack)` → `RUNNING`), whichever runtime each uses; after a worker is killed the lock is free once the sweep has ended the command that held it (`stop`, `--resume` or `clean`). *(The global `max_heavy_builds` cap is V2.)*
 3. **DAC-03 — Model routing per role**: a feature is implemented by one runner/model and its `final_review` runs in a fresh session of a reviewer that satisfies the project's `final_review` value, reflected accurately in the `tasks.md` `**Implemented-by**:` line and the `review-final.md` round header; a reviewer that does not satisfy it is refused by the close gate.
 4. **DAC-04 — HITL round-trip**: A headless pause triggers a notification; `speckit reply` writes exact quoted rulings into SSOT and auto-resumes to completion; `speckit attach` opens the live session in the worktree and hands back cleanly to `--resume`.
 5. **DAC-05 — Crash & no-progress recovery**: Terminating a worker mid-run surfaces as `CRASHED` in `speckit ps` and resumes without repeating completed stages; an agent exiting `0` with an inline unanswered question is caught as `WAITING_HUMAN`.
-6. **DAC-06 — Same gate, measured saving**: a headless close passes the same `close_feature` gate and `lint_artifacts` as a manual close of a comparable feature, and the usage log shows the model, the tokens and the run time of every phase, compared against that manual baseline.
+6. **DAC-06 — Same gate, every phase logged**: a feature run headless from `run` to `done` passes `close_feature` and `lint_artifacts` with no error, and its usage log has an entry — runner, model, tokens, run time — for every phase the driver ran. *(The comparison with a manual feature is a measurement for the owner, not a pass condition.)*
 7. **DAC-07 — Fail-closed separation**: under `regulated`, a run whose reviewer does not satisfy `final_review` is refused before the reviewer starts, and the close gate refuses the same feature when it is closed by hand.
-8. **DAC-08 — Guards on both runtimes**: in a repository that declares protected paths, a **direct read** of a read-protected path (by the file tool and by a shell command naming it) and a **write** to a write-protected path are each refused before the tool runs, and a built-in search over the repository root does not return read-protected content, under Claude Code and under headless Hermes; a mutating command in a review turn is refused; and a run is refused when an adapter is missing.
+8. **DAC-08 — Guards on both runtimes**: in a repository that declares protected paths, a **direct read** of a read-protected path (by the file tool and by a shell command naming it) and a **write** to a write-protected path are each refused before the tool runs, and Claude Code's built-in search over the repository root does not return read-protected content (Hermes's: SP-011), under Claude Code and under headless Hermes; a mutating command in a review turn is refused; and a run is refused when an adapter is missing.
 9. **DAC-09 — The workspace comes first**: two size-M features started with `speckit new` in one repository are specified, run and closed in their own worktrees, with the main checkout left on the base branch.
+10. **DAC-10 — Usage limits**: with a stub runner that reports a usage limit, the run goes to `QUEUED (claude limit, resets …)`, every other Claude run queues for the same reset, and at the reset the same session is resumed; an expired login stops every Claude run with the instruction to log in.
+11. **DAC-11 — Clean environment**: a runner started by the driver does not see a cloud or service token set in the user's shell (`AWS_*`, `AZURE_*`, `GITHUB_TOKEN`, `ANTHROPIC_API_KEY`), and does with `runner_env: inherit`.
+12. **DAC-12 — The lifecycle commands**: `stop` leaves a run resumable; `clean` removes the worktree and archives the record; `logs` shows the run's turns; `--plan interactive` opens the planner and continues headless; `new --bug` and `new --reopen` cut the branch names from `git-conventions.md`.
+13. **DAC-13 — Every pause is a record**: each kind of pause — an owner question, an AWAITING-OWNER final review, the review cap, an acceptance stop, a `[DEMO]`, a manual criterion, the close approval, `always_push: false`, a sync conflict — appears in the feature's files, and a driver restarted during the pause shows the same pause in `speckit ps`.
 
 ---
 

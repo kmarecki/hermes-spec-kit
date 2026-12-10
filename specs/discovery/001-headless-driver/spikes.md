@@ -44,3 +44,23 @@ The readiness pass asked: is the design enough to start an epic? Verdict then: e
 <!-- A later cycle appends `## Cycle N — [date]` with its own Gaps, Spikes (numbers continue) and Approved-by.
      Earlier spikes the refinement touches: set Status to `invalidated` and name the spike that re-runs it
      (→ SP-###) or `dropped` in the last cell; the others stay as they are. "No new spikes" is a valid plan. -->
+
+## Cycle 2 — 2026-12-10
+
+Opened by DD-016 after readiness round 5 (NOT-READY). The round found no spike whose consequence was wrong apart from two: DAC-02 contradicted SP-007 (fixed in the design), and the claim about Hermes's search was never run (SP-011).
+
+### Gaps
+| Gap | Kind | Handling |
+|---|---|---|
+| Rules of the next step read records that do not exist and stall in loops (F28–F32) | paper exercise | rewritten in design.md § V1 Scope — the rows, the prerequisites, the driver's commits |
+| `final_review` values against lint's scale and ADR 0003 (F33) | owner ruling | DD-017; design.md §2.4 |
+| Roles, scope rows, criteria, commits, leftovers (F34–F37, F39–F45) | paper exercise / contradiction | design.md §2.4, §2.5, §6, §7, §8, the scope table |
+| Does Hermes's own search tool honour an ignore file? (F38) | design-changing unknown for DAC-08 | SP-011 |
+| Earlier spikes: does cycle 2 invalidate any? | — | none: SP-001 … SP-010 stand as they are; SP-009 stays deferred |
+
+### Spikes — in order
+| ID | Question | Hypothesis · alternatives | Evidence that settles it | Method | Timebox | Status | Result → consequence |
+|----|----------|---------------------------|--------------------------|--------|---------|--------|----------------------|
+| SP-011 | Does Hermes's built-in search (`search_files`) skip a path listed in `.ignore` or `.gitignore`? | H: yes, like Claude Code's · A1: it honours `.gitignore` only · A2: it honours neither | definitive: the canary in the tool's result, with and without each ignore file | the SP-002 worktree and canary, guard off, one headless Hermes turn per case | 1 hour | planned | |
+
+**Approved-by**: Krzysztof Marecki — "Yes, open cycle 2 (Recommended)" — 2026-12-10 (the option said: "no new spikes except a Hermes search probe"; DD-016).
