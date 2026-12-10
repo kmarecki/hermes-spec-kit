@@ -14,6 +14,7 @@ _DA_BY_RIGOR = {"mvp": "fresh", "standard": "other-model", "regulated": "other-f
 _SPIKE_OPEN = ("planned", "running")
 _SPIKE_DONE = ("confirmed", "refuted", "partial")
 _SPIKE_STATUSES = _SPIKE_OPEN + _SPIKE_DONE + ("blocked", "deferred", "invalidated", "dropped")
+_COMMIT_REF_RE = re.compile(r"\b[0-9a-f]{7,40}\.\.\.?[0-9a-f]{7,40}\b|\bcommit `[0-9a-f]{7,40}`|`(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}`")
 _ALLOWED_FENCES = ("", "text", "txt", "plaintext", "json", "yaml", "yml", "mermaid", "markdown", "md")
 
 _STATUS_RE = re.compile(r"\*\*Status\*\*:\s*\[?([a-z-]+)", re.I)
@@ -196,6 +197,12 @@ def _lint(rd, brief, design, rounds, decisions, spikes, cycle, status):
         row = " | ".join(c)
         if "ruling" in row.lower() and not re.search(r"[\"“][^\"”]{2,}[\"”]", row):
             errors.append(f"decisions.md: ruling {c[0]} does not quote the owner's words")
+    # a discovery's record must read the same after a squash merge: it cites rounds, findings, rulings and
+    # sections, never a commit (spike write-ups may name the versions of the tools they measured)
+    for name in ("brief.md", "design.md", "review.md", "decisions.md", "spikes.md"):
+        hit = _COMMIT_REF_RE.search(_read(rd / name))
+        if hit:
+            warnings.append(f"{name}: cites a commit ({hit.group(0).strip()}) — a merge may squash it away; name the round, finding, ruling or section instead")
     writeups = {m.group(1) for p in (rd / "spikes").glob("SP-*.md") for m in [re.match(r"(SP-\d+)", p.name)] if m} if (rd / "spikes").is_dir() else set()
     for s in spikes:
         if s["status"] not in _SPIKE_STATUSES:
