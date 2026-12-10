@@ -24,7 +24,7 @@ have owners: [...]
 
 | # | Objection (concrete) | Answer | Outcome |
 |---|----------------------|--------|---------|
-| O1 | strongest case against doing this epic at all; the simplest alternative that delivers ~80 % | | accepted → change / rebutted (evidence) / deferred |
+| O1 | strongest case against doing this epic at all; the simplest alternative that delivers ~80 %; **which rows can go** and still meet the goal | | accepted → change / rebutted (evidence) / deferred |
 | O2 | pre-mortem: six months later the epic failed or was abandoned — why? | | |
 | O3 | abuse case at system level (new trust boundary, tenant path, data export) | | |
 | O4 | riskiest assumption in epic.md / ED-… — what if it is wrong? | | |

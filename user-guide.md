@@ -936,6 +936,7 @@ thrown away and never committed.
 - **The devil's advocate** is another model: `discovery_da` (`fresh` · `other-model` · `other-family` ·
   `other-agent`; by default mvp `fresh`, standard `other-model`, regulated `other-family`). You may paste
   findings from any other tool; every finding is checked against its source before it is accepted.
+- **It is bounded.** The brief sets a goal and an appetite (a cap on V1 scope rows). A true finding is deferred by default; every review round also says what can leave; anything you add later is asked as "V1 or later — and if V1, what leaves?". `spec-kit discovery status` shows the scope against the cap.
 - **It may loop.** Refine the design or add a constraint at any time — also after a READY verdict. The
   model adds a row to `brief.md` → `## Refinements`, and a new cycle reviews and spikes only what changed.
 - **Where am I?** `spec-kit discovery status [name]` (`mcp_spec_kit_discovery_status`): the cycle, the
