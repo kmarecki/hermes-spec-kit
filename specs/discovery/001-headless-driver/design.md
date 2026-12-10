@@ -7,7 +7,7 @@
 ## 1. Purpose, Goals & Non-Goals
 
 ### Goals (V1)
-1. **Eliminate the "human as message bus" bottleneck**: Automatically drive the deterministic back half of `spec-kit` (`pre-review → implement → sync/checks → a final review by a reviewer that satisfies `final_review` → fix batch → CI → close draft`) while keeping collaborative discovery (`specify`, `clarify`, `[DEMO]`) interactive.
+1. **Eliminate the "human as message bus" bottleneck**: Automatically drive the deterministic back half of `spec-kit` (pre-review → implement → sync and checks → a final review by a reviewer that satisfies `final_review` → fix batch → CI → close draft) while keeping collaborative discovery (`specify`, `clarify`, `[DEMO]`) interactive.
 2. **True multi-model orchestration**: Assign different runners (`claude`, `hermes`) and models per role, per project and per feature (per individual task in V2) — enforcing fresh-context and cross-model review separation by construction rather than by convention.
 3. **Safe single-machine parallelism (3–4 concurrent runs)**: Isolate concurrent features in the same repository via Git worktrees and prevent port collisions through named OS-level locks. *(V2: CPU/RAM and quota limits through shared global caps.)*
 4. **One configuration shared by Claude and Hermes**: both runtimes read the same project settings, so nothing is duplicated between `~/.claude` and `~/.hermes`. *(V2: a single user-level `spec-kit` config for machine-wide limits, concurrency caps and fallback defaults.)*
