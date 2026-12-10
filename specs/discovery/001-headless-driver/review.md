@@ -303,7 +303,9 @@ Is this enough to start an epic? Yes, once F122 is ruled. The cycle 6 spikes hol
 
 ## Round 17 — 2026-12-10 — cycle 7 — D5 readiness — devil's advocate: review:claude · model: claude-opus-5-5 (a fresh-context sub-agent, reviewing 2b3527a..ef1c42f under the fixed brief: A what is wrong, B what can leave)
 
-**Verdict**: READY-WITH-RISKS · **within appetite**: no — the brief states none; judged against its Question
+**Verdict**: READY-WITH-RISKS
+
+**Within appetite**: no — the brief states none; judged against its Question
 
 | ID | Severity | Where (§) | Finding | Verified against | Outcome | Applied in |
 |----|----------|-----------|---------|------------------|---------|------------|
