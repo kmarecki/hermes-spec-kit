@@ -156,6 +156,11 @@ Opened by the owner's rulings on the cut round (round 16, DD-046 … DD-052). Th
 | The guard leaves 1.0 (DD-063, after round 17) | owner ruling | SP-002, SP-006, SP-008 and SP-011 stand as findings for 2.0; SP-012 and SP-013 stay deferred, now for the 2.0 guard — no 1.0 feature probes them |
 
 ### Spikes — in order
-No new spike.
+No new spike at first (**Approved-by**: Krzysztof Marecki — "no spikes" — 2026-12-10). Round 18 then named two unknowns the design leans on since DD-063 and DD-054, and the owner asked for both (DD-064):
 
-**Approved-by**: Krzysztof Marecki — "no spikes" — 2026-12-10.
+| ID | Question | Hypothesis · alternatives | Evidence that settles it | Method | Timebox | Status | Result → consequence |
+|----|----------|---------------------------|--------------------------|--------|---------|--------|----------------------|
+| SP-019 | With the shell allowed freely, does headless Claude Code refuse a single denied command (`git push`), in which spellings? | H: the plain spelling is refused, wrapped spellings pass · A: every spelling refused; none refused | definitive: the ref in a scratch bare remote after each turn; the result's `permission_denials` | a scratch repository with a local bare remote; one `claude -p` turn per spelling | 1 hour | planned | |
+| SP-020 | Does a Hermes resume use the provider and model given on its command line, or the session's own? | H: the command line wins · A: the session's stored model wins; the flags are refused | definitive: the model in the session record and the server's answer for a model name that does not exist | one headless session on `spark3`, resumed with other flags | 1 hour | planned | |
+
+**Approved-by**: Krzysztof Marecki — "Spike both now (Recommended)" — 2026-12-10 (DD-064).
