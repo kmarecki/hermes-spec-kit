@@ -398,7 +398,7 @@ Each worktree allocates ids from its own checkout (`next_id` scans the local ADR
 | Interactive Hermes has no read protection until the user sets the variable | accepted — owner, 2026-12-10 (DD-020) |
 | Logins stored in files stay usable | accepted — owner, 2026-12-10 (DD-021) |
 | The usage-limit output is unverified | deferred to the adapter's probe — owner, 2026-12-10 (DD-015) |
-| A headless model may decide an owner question instead of yielding — SP-003 ran one turn per model; every pause depends on it | **not accepted — measured first**: cycle 4, `spikes/SP-014` (DD-028) |
+| A headless model may decide an owner question instead of yielding | **measured** (`spikes/SP-014`, DD-028): 25 of 25 headless plan turns on three models yielded on a decision the spec marks as open, under the generic protocol. **Residual — open, proposed for acceptance**: a decision the spec does not mark, and implement / fix turns that meet one mid-code |
 | The review turn's deny list is not a sandbox: a reviewer can still cause side effects outside the tree | accepted — owner, 2026-12-10 (DD-029); sandboxes are V2 (DD-014) |
 | Ripgrep becomes a machine dependency where Hermes runs (`spikes/SP-011`) | accepted — owner, 2026-12-10 (DD-030) |
 | An agent ignores the prompt to wrap a lock step, and two runs collide on the shared stack | accepted — owner, 2026-12-10 (DD-031) |
@@ -731,3 +731,4 @@ The write-ups are in `spikes/`; the plan and status of every spike are in `spike
 | [SP-008](spikes/SP-008-hook-path-across-worktrees.md) | Does a relative `core.hooksPath` resolve to each worktree's own copy of the hook? | confirmed | §7 item 2 |
 | [SP-010](spikes/SP-010-hermes-session-hand-over.md) | The Hermes half of SP-004: is a session continued, not forked, across headless and interactive resumes? | confirmed | §3 Step 3 |
 | [SP-011](spikes/SP-011-hermes-search-and-ignore-files.md) | Does Hermes's built-in search skip a path in `.ignore` or `.gitignore`? | refuted | §7 item 2, DAC-08 |
+| [SP-014](spikes/SP-014-yield-reliability.md) | Over many headless turns, does a model write a `question` for an open owner decision instead of deciding it? | confirmed (25 of 25) | § Risks the Epic Inherits |
