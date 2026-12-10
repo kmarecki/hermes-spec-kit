@@ -245,6 +245,25 @@ def test_close_gate():
         check("rigor regulated: change record required at size S", any("change-record.md" in p for p in probs), str(probs))
 
 
+def test_cold_evidence():
+    print("\n═══ cold evidence: what a close may cut, and what it only lists ═══")
+    import tempfile
+    from speckit import lint as L
+    with tempfile.TemporaryDirectory() as t:
+        fd = Path(t); (fd / "evidence").mkdir()
+        (fd / "acceptance.md").write_text("AC-002 manual — see evidence/cited.png\n")
+        for n in ("cited.png", "loose.png"):
+            (fd / "evidence" / n).write_bytes(b"x" * 100)
+        (fd / "evidence" / "one-line.txt").write_text("x" * 50_000)
+        r = L.cold_evidence(fd, None, False)
+        check("no key, not regulated: images are the project's business", r["remove"] == [], str(r))
+        check("a single huge line is cut too", (fd / "evidence" / "one-line.txt").stat().st_size < 2_000 and r["trimmed"][0]["from"] == 50_000, str(r))
+        r = L.cold_evidence(fd, "commit", True)
+        check("regulated, commit: only the image no document cites is listed", [x["file"] for x in r["remove"]] == ["evidence/loose.png"], str(r))
+        r = L.cold_evidence(fd, "external", True)
+        check("external: every committed image is listed", len(r["remove"]) == 2 and (fd / "evidence" / "cited.png").exists(), str(r))
+
+
 def test_scan_and_staleness():
     print("\n═══ diff scan and staleness ═══")
     check("requirements.txt is not documentation", not gitstate._DOC_PATH_RE.search("requirements.txt"))
@@ -893,7 +912,7 @@ def test_discovery_state():
 def main():
     print("═" * 55 + "\n  spec-kit — unit tests of the speckit package\n" + "═" * 55)
     for t in (test_package_shape, test_globs, test_settings_parser, test_freeze_digest, test_artifact_parsers, test_review_rounds, test_epic_files,
-              test_fail_closed_parsing, test_rigor_cannot_be_lowered_silently, test_close_gate, test_scan_and_staleness, test_regulated_lint, test_tool_guard, test_test_integrity, test_existing_projects, test_project_checks, test_change_record_draft, test_lean_evidence_and_ui_acceptance, test_final_review_round, test_recheck_round, test_five_gaps, test_duplicate_adr_numbers, test_discovery_state):
+              test_fail_closed_parsing, test_rigor_cannot_be_lowered_silently, test_close_gate, test_cold_evidence, test_scan_and_staleness, test_regulated_lint, test_tool_guard, test_test_integrity, test_existing_projects, test_project_checks, test_change_record_draft, test_lean_evidence_and_ui_acceptance, test_final_review_round, test_recheck_round, test_five_gaps, test_duplicate_adr_numbers, test_discovery_state):
         try:
             t()
         except Exception as e:                                   # a crash is a failure, with its trace

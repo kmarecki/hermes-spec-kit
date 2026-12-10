@@ -760,6 +760,30 @@ async def test_context_and_archive(s, root):
     d = await call(s, "archive_feature", {"feature": "k1"})
     check("archive_feature moves history, verified bug, round 1", d.get("moved") == {"history": 1, "bugs": 1, "review_rounds": 1}, json.dumps(d))
     check("  live files keep only the open bug and the latest round", "BUG-002" in Path(root, "specs/k1/bugs.md").read_text() and "BUG-001" not in Path(root, "specs/k1/bugs.md").read_text() and "Round 1" not in Path(root, "specs/k1/review-final.md").read_text() and "## 2026" not in Path(root, "specs/k1/history.md").read_text())
+    check("  an open feature's evidence is not touched", d.get("evidence_trimmed") == [] and d.get("evidence_remove") == [], json.dumps(d))
+    # cold evidence: only once the feature has its close document
+    big = "dotnet test\n2026-11-03T10:00:00+00:00\n" + "".join(f"  passed Test{i} [12 ms] with a fairly long line of runner output\n" for i in range(900)) + "Failed: 0, Passed: 900, Total: 900\n"
+    write(root, "k1", "evidence/phase-1-green.txt", big)
+    write(root, "k1", "evidence/T001-probe-rates.txt", big)
+    write(root, "k1", "evidence/small.txt", "pytest\n2026-11-03\n3 passed\n")
+    Path(root, "specs/k1/evidence/shot.png").write_bytes(b"\x89PNG" + b"0" * 2000)
+    Path(root, "specs/k1/evidence/suite.trx").write_text("<TestRun>" + "x" * 120_000 + "</TestRun>")
+    d = await call(s, "archive_feature", {"feature": "k1"})
+    check("  still open: evidence untouched", d.get("evidence_trimmed") == [] and Path(root, "specs/k1/evidence/phase-1-green.txt").read_text() == big, json.dumps(d))
+    write(root, "k1", "close.md", "# Close\n\n## Architecture Decisions\nnone\n")
+    d = await call(s, "archive_feature", {"feature": "k1"})
+    g = Path(root, "specs/k1/evidence/phase-1-green.txt").read_text()
+    import hashlib as _h
+    check("closed: a text log over the budget is cut to head and tail, with the full file's digest",
+          [t["file"] for t in d.get("evidence_trimmed", [])] == ["evidence/phase-1-green.txt"] and len(g) < 20_000 and g.startswith("dotnet test\n2026-11-03T10:00:00+00:00\n")
+          and g.rstrip().endswith("Total: 900") and _h.sha256(big.encode()).hexdigest() in g, json.dumps(d))
+    check("  a probe is data and is never cut; a small file is left alone", Path(root, "specs/k1/evidence/T001-probe-rates.txt").read_text() == big and "3 passed" in Path(root, "specs/k1/evidence/small.txt").read_text())
+    check("  an oversized result file is listed for removal, never deleted", any(r["file"] == "evidence/suite.trx" for r in d.get("evidence_remove", [])) and Path(root, "specs/k1/evidence/suite.trx").exists(), json.dumps(d))
+    check("  no evidence_images key, rigor not regulated: the image is not listed", not any("shot.png" in r["file"] for r in d.get("evidence_remove", [])), json.dumps(d))
+    d = await call(s, "archive_feature", {"feature": "k1"})
+    check("  a second run cuts nothing more", d.get("evidence_trimmed") == [] and Path(root, "specs/k1/evidence/phase-1-green.txt").read_text() == g, json.dumps(d))
+    for n in ("close.md", "evidence/phase-1-green.txt", "evidence/T001-probe-rates.txt", "evidence/small.txt", "evidence/shot.png", "evidence/suite.trx"):
+        Path(root, "specs/k1", n).unlink()
     d = await call(s, "lint_artifacts", {"feature": "k1"})
     check("  lint after archive: round numbering spans review-archive.md", not any("rounds not numbered" in f["msg"] for f in d["findings"]), json.dumps(d["findings"]))
     rf = Path(root, "specs/k1/review-final.md"); live = rf.read_text()

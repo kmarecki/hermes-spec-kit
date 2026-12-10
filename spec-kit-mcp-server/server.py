@@ -46,11 +46,11 @@ from speckit.core import (
     _now,
 )
 from speckit.freeze import _changed_since_red, _digest, _freeze, _frozen_changed, _frozen_drift, _never_failed, _red_outcomes
-from speckit.lint import run_lint
+from speckit.lint import cold_evidence, run_lint
 from speckit.project import project_report
 from speckit.review import _acceptance_problem, _change_record_md, _change_record_required, _close_doc_problems, _facts, _facts_md, _final_review_problem, _gate_problems
 from speckit.scan import run_scan
-from speckit.settings import _adr_dir, _conventions, _keys, _process
+from speckit.settings import _adr_dir, _conventions, _keys, _process, _rigor
 from speckit.state import _derive, _phase_card, _regulated_lint_problems, _validate_phase, _write_context
 
 
@@ -659,6 +659,10 @@ def archive_feature(feature: str) -> str:
     change record, and on reopen): every history.md entry → history-archive.md, verified /
     superseded bugs → bugs-archive.md, review-final.md rounds before the latest →
     review-archive.md. Moves, never deletes; ids stay unique (next_id reads the archives).
+    Once the feature has a close document, evidence/ goes cold too: a text log over the budget is
+    cut to its head and tail with the full file's size and SHA-256 (probes are never cut), and
+    `evidence_remove` lists what the close may propose to remove — oversized result files, images
+    the project does not commit or that nothing cites. Nothing is deleted by the tool.
 
     Args:
         feature: Feature ID
@@ -710,7 +714,11 @@ def archive_feature(feature: str) -> str:
             r.write_text(text[:rounds[0].start()] + text[rounds[-1].start():])
     state = _derive(feature)
     _write_context(fd, state)
-    return _json({"success": True, "feature": feature, "moved": moved, "context": "context.md refreshed",
+    cold = {"trimmed": [], "remove": []}
+    if any((fd / d).exists() for d in CLOSE_DOCS):      # an open feature's evidence is still judged by lint and the gate
+        keys = _keys()
+        cold = cold_evidence(fd, keys["evidence_images"] if "evidence_images" in keys["set"] else None, _rigor(fd)[0] == "regulated")
+    return _json({"success": True, "feature": feature, "moved": moved, "evidence_trimmed": cold["trimmed"], "evidence_remove": cold["remove"], "context": "context.md refreshed",
                   "note": "commit with the close / bugfix commit; the live files now hold only what is open"})
 
 

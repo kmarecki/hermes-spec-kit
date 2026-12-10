@@ -264,7 +264,7 @@ outside its owning skill context.
 | `acceptance_status` | AC → test → result matrix from spec.md, tasks.md and JUnit/TRX files; regressions; frozen changes | Accept mode (each loop round) |
 | `diff_scan` | Mechanical merge-readiness scan of the branch diff (conflicts, secrets, forbidden files, focused tests, TODOs, unplanned files; `behind-base` with `sync_before_review`; `missed-trigger` with `trigger_paths`; the tests themselves — `skipped-test`, `tests-removed`, `test-file-deleted`: warnings, errors under rigor regulated) | Implement tail; final review (phase 5.5) |
 | `lint_artifacts` | Schema lint of bugs.md / tasks.md / ACs / rounds; probes per [SEAM] and the fixture's probe citation; a recorded failing run per done [TEST] (a RED file or `red_results`), a RED file that shows no failing test, a test that passed in the failing run; `**Tests-by**:` in the tasks.md header with `test_author: fresh` / `other-agent`; rigor and regulated-key rules; the profile keys' rules (reviewer and model, cap decision, finding rows, `Confirm at`, `[DEMO]`, CI summary, images, epic defaults and follow-ups) | Before every commit |
-| `archive_feature` | Make the folder cold: history entries, verified / superseded bugs, earlier review rounds → `*-archive.md`; refresh context.md | At close, after the change record; on reopen |
+| `archive_feature` | Make the folder cold: history entries, verified / superseded bugs, earlier review rounds → `*-archive.md`; once a close document exists, text evidence over 20 KB cut to head and tail with the full file's SHA-256 (`evidence_trimmed`), oversized result files and images the project does not commit listed (`evidence_remove`, never deleted); refresh context.md | At close, after the change record; on reopen |
 | `timestamp` | Real UTC time | Every history entry and evidence file |
 | `history_guard` | Is there a fresh history entry for this phase since the last commit? | Pre-commit guard |
 | `append_history` | Append a fixed-field, time-stamped, word-capped history entry | End of every phase / bugfix / regression / close |
@@ -286,7 +286,7 @@ outside its owning skill context.
   artifact detection, `date -u` for timestamps and manual id counting.
 - **No persistence** — the server keeps no state. What it writes under `specs/` are
   artifacts: `init_feature` (the directory), `append_history`, `acceptance_freeze`
-  (`evidence/acceptance-freeze.json`), `archive_feature` (the `*-archive.md` moves) and
+  (`evidence/acceptance-freeze.json`), `archive_feature` (the `*-archive.md` moves, the cut evidence logs) and
   `context.md` (`get_next_actions`). If a tool "succeeds", it means
   the files already prove the state; if it errors, fix the files.
 

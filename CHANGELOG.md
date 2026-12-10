@@ -24,6 +24,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 - **A feature close leaves design documents saying what is built now** (`spec-kit-summarize`): present
   tense, no bug / task / round ids, no replaced text beside the new. Lint warns when `## Current Design`
   of a closed feature cites a bug, a fix task or a round.
+- **Evidence goes cold at the close, at every rigor** (`archive_feature`, `references/evidence.md` Cold
+  evidence). Measured on a regulated project with 79 features: 173 MB under `specs/`, of which 75 % committed
+  screenshots and 9 % text logs over the 20 KB budget. On a closed feature the tool now cuts each such log to
+  its first and last 40 lines with the full file's size and SHA-256, and returns `evidence_remove` — result
+  files over 100 KB and images the project keeps outside git or that no document cites — for one line of the
+  close's approval list. Probes, the freeze record, `final-ci.txt` and cited images are never touched; the
+  tool deletes nothing.
 - The driver discovery (`specs/discovery/001-headless-driver`) is distilled: 213 finding and ruling tags
   down to rulings and spikes only, the 2.0 guard and clean-environment designs reduced to roadmap lines.
 

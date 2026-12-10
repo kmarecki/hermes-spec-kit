@@ -155,6 +155,11 @@ After the change record (and on every reopen's close): `mcp_spec_kit_archive_fea
 moves every history.md entry, verified / superseded bugs and the earlier review rounds to
 `*-archive.md`; `context.md` marks the folder COLD. Forensics live in the archives, the outcome
 in the patched documents. The archives go into the close commit.
+**Evidence goes cold too** (`spec-kit/references/evidence.md`, Cold evidence): the tool cuts every text log over the
+budget to its head and tail (`evidence_trimmed`) and returns `evidence_remove` — oversized result files, images
+the project keeps outside git or that nothing cites. Propose those as ONE line of the approval list ("remove N
+evidence files, X MB"); approved → `git rm` them in the close commit. Never remove a probe, a file a document
+cites, `acceptance-freeze.json` or `final-ci.txt`.
 
 ## Reopen
 Close doc exists and the feature was closed (server status `closed` / `reopened`, not `close-blocked`) → APPEND `## Reopened — <date>` (previous health → new health, changed

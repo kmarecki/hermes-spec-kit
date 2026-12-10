@@ -64,7 +64,7 @@ committed follows the size alone (sizing.md).
 | Final review | ≤ 30 lines: checklist + diff scan, one line per section, the floor's oracle quoted | exceptions only, ≤ 80 lines; round N+1 records the delta | ≤ 150 lines; regulated L: named human `**Approved-by**:` |
 | Close (depth follows the process level, not the size) | short `close.md`: no gap table, only the ⚠️ / ❌ items named; change record optional, AGENTS.md patch, ADR only if obvious; health = the server's; ONE confirmation at most | `close.md` with the gap table's exceptions (the rows that are not ✅) + change record; health = the server's | `summarize`: the full gap table (every FR / story / SC / entity / contract) + change record; health = the gap table's |
 | `history.md` (when `history:` is not set) | off | off — timeline from git at close | on |
-| Cold at close (`archive_feature`) | history, verified bugs, earlier rounds → `*-archive.md` (forensics only) | same | same; lint warns at 40 KB live |
+| Cold at close (`archive_feature`) | history, verified bugs, earlier rounds → `*-archive.md` (forensics only); text evidence over 20 KB cut to head and tail with its digest, oversized result files and uncommitted-by-rule images listed for removal (`evidence.md`, Cold evidence) | same | same; lint warns at 40 KB live |
 | Engineering guidelines | mvp: one line · else MUSTs → merge-checklist P-items | MUSTs → P-items | + architecture tests |
 
 Lint warns past the line caps and at 40 KB per live file; `next_id` reads the archives.
