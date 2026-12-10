@@ -137,9 +137,9 @@ RUN                  PROJECT    STAGE          RUNNER          STATUS           
 ```
 
 - Whenever any run enters `WAITING_HUMAN`, `DONE`, or `FAILED`, the worker fires a desktop notification (`notify-send`), eliminating manual terminal polling. *(V2: a message through `hermes send`.)*
-- **The usage log — every phase, no cost**: the run record keeps one entry per phase of the workflow, from specify to close: the phase (and the round or implement phase number), the runner, the **model**, the **tokens** in and out, the start time and the **run time**. `speckit ps` shows the run's totals; `speckit logs <run> --usage` prints the table per phase.
-  - *Headless turns*: the adapter reads the model and the token counts from the runner's own end-of-turn output.
-  - *Interactive phases* (specify, clarify, an interactive plan, an `attach`): the driver starts the session, so it measures the time itself and reads the tokens from the session's usage record after the user leaves. A phase run in a session the driver did not start is not in the log.
+- **The usage log — every phase, no cost**: the run record keeps one entry per phase of the workflow, from specify to close: the phase (and the round or implement phase number), the runner, the **model**, the **tokens** in and out and the cache tokens read (a short reply can read tens of thousands of cached tokens, so input and output alone mislead), the start time and the **run time**. `speckit ps` shows the run's totals; `speckit logs <run> --usage` prints the table per phase.
+  - *Headless turns*: Claude Code states the turn's tokens in its result (`usage`; `modelUsage` there is the session's running total, not the turn). Hermes prints no figures: the adapter reads the session's totals from Hermes's session record before and after the turn and logs the difference — exact because one process works on a session at a time (`spikes/SP-005`).
+  - *Interactive phases* (specify, clarify, an interactive plan, an `attach`): the driver starts the session, so it measures the time itself and reads the tokens after the user leaves — on Claude Code from the session transcript (each message once, by its id), on Hermes as the same before-and-after difference of the session totals. A phase run in a session the driver did not start is not in the log.
   - *Driver steps* (the mechanical tail, CI wait, acceptance): run time only, zero tokens.
   - A runner that does not state its tokens gets `—`, never an estimate. No prices and no cost in V1 (V2).
 
@@ -588,4 +588,5 @@ The write-ups are in `spikes/`; the plan and status of every spike are in `spike
 | [SP-002](spikes/SP-002-hermes-guard.md) | does a per-repository Hermes plugin load, does its `pre_tool_call` hook fire in a headless run, and can it refuse a read, a shell command and a write? | confirmed | §3 Step 1 (TERMINAL_CWD), §7 item 2 (adapters, Hermes caveat) |
 | [SP-003](spikes/SP-003-headless-turn-needs-a-human.md) | when a headless turn meets an action that needs approval, or a decision only the owner may make, does it refuse, hang, ask in the chat, decide by itse… | confirmed | §3 Step 1 (how each runner is started), §5.2, §5.3 |
 | [SP-004](spikes/SP-004-session-hand-over.md) | Can one session be started headless, resumed headless, opened interactively and returned to headless, on both runtimes? | partial — Claude Code confirmed; the Hermes half is SP-010 | §3 Step 3 |
+| [SP-005](spikes/SP-005-usage-figures.md) | Does each runner state the model and the tokens, headless and for an interactive session? | confirmed | §3 Step 2 |
 | [SP-010](spikes/SP-010-hermes-session-hand-over.md) | The Hermes half of SP-004: is a session continued, not forked, across headless and interactive resumes? | confirmed | §3 Step 3 |
