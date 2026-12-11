@@ -67,7 +67,7 @@ def _facts(fd, tasks, bugs):
                 if "deferred" in m.group(0).lower() and item not in follow:
                     follow.append(item)
     pending = _assumptions(fd)
-    return {"ci": ci, "implemented_by": _implemented_by(fd), "rounds": _round_facts(fd),
+    return {"ci": ci, "pr": _pr_refs(fd) if _keys()["ci_before_pr"] == "pr-gate" else [], "implemented_by": _implemented_by(fd), "rounds": _round_facts(fd),
             "bugs_verified_by": {b["id"]: b["verified_by"] for b in archived + bugs if b["status"] == "verified" and b["verified_by"]},
             "claimed_unverified": [b["id"] for b in bugs if b["status"] == "claimed"],
             "follow_ups": follow,
@@ -82,7 +82,7 @@ def _facts_md(facts):
         "## Facts",
         "",
         f"- Implemented by: {', '.join(facts['implemented_by']) or 'not recorded'}",
-        f"- CI: {', '.join(facts['ci']) or 'none cited'}",
+        f"- CI: {', '.join(facts['ci'] + facts.get('pr', [])) or 'none cited'}",
         f"- Review rounds: {rounds or 'none'}",
         f"- Bugs verified by: {' · '.join(f'{k} {v}' for k, v in facts['bugs_verified_by'].items()) or 'no verified bug'}"
         + (f" · claimed, unverified: {', '.join(facts['claimed_unverified'])}" if facts["claimed_unverified"] else ""),
@@ -424,11 +424,32 @@ def _gate_problems(fd, fresh=True):
     if _keys()["acceptance_run"] == "after-review":
         rounds.reverse()   # the review comes first, the one acceptance round after it
     problems += [p for p in rounds if p]
-    if fresh and _keys()["ci_before_pr"] == "required" and not rounds[0] and not rounds[1]:
-        cited = [r for r in _CI_REF_RE.findall(_last_round_text(fd, FINAL_REVIEW) + "\n" + _last_round_text(fd, ACCEPTANCE)) if not _CI_PLACEHOLDER_RE.match(r)]
-        if not cited:
+    mode = _keys()["ci_before_pr"]
+    if fresh and mode in ("required", "pr-gate") and not rounds[0] and not rounds[1]:
+        latest = _last_round_text(fd, FINAL_REVIEW) + "\n" + _last_round_text(fd, ACCEPTANCE)
+        cited = [r for r in _CI_REF_RE.findall(latest) if not _CI_PLACEHOLDER_RE.match(r)]
+        if mode == "required" and not cited:
             problems.append("ci_before_pr: required — neither the latest final-review round nor the latest acceptance round cites a ci:<run> for the reviewed commit; the pipeline passes on the branch before the PR is opened")
+        if mode == "pr-gate" and not cited and not _PR_REF_RE.search(latest + "\n" + _close_docs_text(fd)):
+            problems.append("ci_before_pr: pr-gate — neither the latest final-review or acceptance round nor the close documents cite the PR (pr:<id>) whose required checks run the pipeline before the merge, nor a ci:<run>; open the PR (a draft is enough) before the close and cite it")
     return problems, unverified
+
+
+# `pr:<id>` — the PR whose required checks are the CI run under `ci_before_pr: pr-gate` (commits.md)
+_PR_REF_RE = re.compile(r"\bpr:#?\d+\b", re.I)
+
+
+def _close_docs_text(fd):
+    return "\n".join((fd / n).read_text(errors="replace") for n in (*CLOSE_DOCS, "change-record.md") if (fd / n).exists())
+
+
+def _pr_refs(fd):
+    """The PRs cited by the latest review and acceptance rounds and the close documents (facts, CI line)."""
+    out = []
+    for ref in _PR_REF_RE.findall(_last_round_text(fd, FINAL_REVIEW) + "\n" + _last_round_text(fd, ACCEPTANCE) + "\n" + _close_docs_text(fd)):
+        if ref.lower() not in out:
+            out.append(ref.lower())
+    return out
 
 
 def _change_record_required(fd):

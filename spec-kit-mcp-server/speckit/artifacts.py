@@ -81,6 +81,33 @@ def _implemented_by(fd):
     return sorted(agents)
 
 
+_IMPLEMENTED_MODELS_RE = re.compile(r"^\*\*Implemented-models\*\*:\s*(.+)$", re.M)
+
+
+def _model_id(text):
+    """A model name as an id: 'Claude Opus 5.5 <noreply@…>' → 'claude-opus-5-5'; '`claude-opus-5-5`' unchanged."""
+    name = re.sub(r"<[^>]*>", "", text).strip().strip("`").lower()
+    return re.sub(r"[\s._]+", "-", name).strip("-")
+
+
+def _implementing_models(fd):
+    """Every model that implemented the feature (references/evidence.md): the tasks.md
+    `**Implemented-models**:` list plus the Co-Authored-By trailers of the feature's feat:/fix:
+    commits, as ids. `final_review: other-model` asks for a reviewer on none of them. Sorted."""
+    models = set()
+    tf = fd / "tasks.md"
+    if tf.exists():
+        m = _IMPLEMENTED_MODELS_RE.search(tf.read_text(errors="replace"))
+        if m and not m.group(1).strip().startswith(("<", "[")):
+            models.update(_model_id(x) for x in re.split(r"[,;]", m.group(1)) if _model_id(x))
+    rc, out = _git("log", "--format=%s%x1f%(trailers:key=Co-Authored-By,valueonly,separator=%x1f)%x1e", "--", str(fd))
+    for rec in out.split("\x1e") if rc == 0 else []:
+        subject, *values = rec.strip().split("\x1f")
+        if re.match(r"(feat|fix)\b", subject):
+            models.update(_model_id(v) for v in values if _model_id(v))
+    return sorted(models)
+
+
 def _epic_of(fd):
     """The epic short-name from spec.md `**Epic**: name`; None when absent or a template placeholder."""
     f = fd / "spec.md"

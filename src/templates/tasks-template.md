@@ -3,6 +3,8 @@
 **Input**: plan.md, spec.md (+ data-model.md, contracts/ when present) · **TDD**: active
 *(or `> **TDD**: test-after (Principle 1 C)` — from the constitution, `spec-kit/references/rigor.md` · or `> **TDD**: Bypassed by user request`)*
 
+**Implemented-models**: [with `final_review: other-model` — the model id of every implementing agent, e.g. `claude-opus-5-5`; delete otherwise]
+
 **Tests-by**: [only with `test_author: fresh | other-agent` — the agent that wrote the [AC-###] and [SEC] tests from the spec: `<agent>`, or `<agent> (fresh context: yes)` for a sub-agent of the implementer; delete otherwise]
 
 **Format**: `- [ ] T### [P] [US#] [TEST] [AC-###] [SEAM] Description — exact/file/path.ext`

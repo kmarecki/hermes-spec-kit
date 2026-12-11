@@ -51,7 +51,10 @@ it knows at that moment; nothing generates it, and the server never returns a me
   or a required approval that is the PR's (`Approved-by: <name> — pr:<id>`) — a DRAFT PR is opened at
   the end of implement, after the tail, and marked ready after the close. Otherwise the PR opens after
   the close. `ci_before_pr: required` (git-conventions) → the pipeline has passed on the branch before
-  the PR is opened or marked ready; `close_feature` checks the `ci:<run>`.
+  the PR is opened or marked ready; `close_feature` checks the `ci:<run>`. `ci_before_pr: pr-gate` → nobody
+  queues the pipeline: it runs as the PR's required check, before the merge, which the platform enforces;
+  the PR is opened (a draft is enough) before the close, and a round or the close cites it (`pr:<id>`).
+  The PR is marked ready after the close and merged only when its required checks are green.
 - **Never `--no-verify`.** A hook that blocks a spec artifact is a hook to fix.
 - Never commit a red suite during implement; no commits inside a RED sub-phase.
 - No commit hashes in history entries (squash-merge kills them); the commit *message* is the link.

@@ -99,7 +99,8 @@ One list (`_gate_problems` in `speckit/review.py`) behind `advance_phase(5→6)`
   deferred and no manual criterion without the user's quoted confirmation in its row;
 - the final review: READY / READY-WITH-FOLLOWUPS, no code commit after its Reviewed-commit,
   `**Approved-by**:` where required, inside `review_max_rounds`;
-- `ci_before_pr: required`: the latest review or acceptance round cites a `ci:<run>`;
+- `ci_before_pr: required`: the latest review or acceptance round cites a `ci:<run>`; `pr-gate`: a `ci:<run>`, or
+  the PR (`pr:<id>`) in those rounds or the close documents — its required checks run the pipeline before the merge;
 - rigor regulated: `lint_artifacts` has no error.
 
 With `acceptance_run: after-review` the review is checked before the acceptance round. A close

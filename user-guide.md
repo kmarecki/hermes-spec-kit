@@ -749,7 +749,7 @@ check). Blocking findings are logged as bugs and go through the bugfix loop; wit
 `premerge_findings: tasks` they are `BF-###` tasks and a row in the round, fixed as one batch.
 Then a new round reviews the delta. The round records the reviewed commit; a later code commit
 makes it stale. The close refuses without a fresh READY / READY-WITH-FOLLOWUPS round. Who
-reviews is the `final_review` key (`self-check` · `fresh` · `other-agent`); when the reviewer
+reviews is the `final_review` key (`self-check` · `fresh` · `other-model` · `other-agent`); when the reviewer
 it asks for is not available the agent stops and asks — a self-review is never relabelled.
 
 ### Acceptance criteria and the acceptance loop
@@ -814,7 +814,7 @@ key is optional: an absent key keeps the value in the **Absent** column of the k
 |---|---|
 | `acceptance_run` | `after-review`: final review → one fix batch → ONE acceptance round on the final code commit |
 | `review_max_rounds` | review rounds before a person decides; the cap escalates, it never passes a review |
-| `final_review` | `self-check` · `fresh` · `other-agent`; the round header names the model |
+| `final_review` | `self-check` · `fresh` · `other-model` (a model that implemented nothing — the same family counts) · `other-agent`; the round header names the model |
 | `premerge_findings` | `tasks`: a final-review finding is a `BF-###` task and a row in the round, not a bug entry |
 | `test_freeze` | `hash` (whitespace ignored) · `diff` (the reviewer reads the change) · `off` |
 | `test_author` | optional at every rigor, asked once: `fresh` / `other-agent` — the acceptance and security tests are written by an agent that sees the spec and the contracts, not the implementation; tasks.md names it in `**Tests-by**:` (absent: `self`) |
@@ -825,7 +825,7 @@ key is optional: an absent key keeps the value in the **Absent** column of the k
 | `lanes` | name → paths → commands; a commit re-runs and stales only the lanes it touches; docs never stale a round |
 | `trigger_paths` | security / seam / ui / migration paths the diff scan checks against what the spec declared |
 | `sync_before_review`, `regen` | implement ends by taking in the base branch and regenerating derived files; drift is not a bug |
-| `ci_before_pr` | the pipeline passes on the branch before the PR is opened |
+| `ci_before_pr` | `required`: the pipeline passes on the branch before the PR is opened · `pr-gate`: it runs once, as the PR's required check before the merge; local runs are the evidence and the close cites the PR |
 | `evidence_images` | screenshots in git, or linked |
 
 **Delivery.** The constitution also asks, once, how the project is built, merged, deployed and
