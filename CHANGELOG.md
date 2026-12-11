@@ -8,6 +8,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fixed — a discovery's record survives a squash and a late review
+- A discovery's files no longer cite commits: `discovery_status` warns when the brief, the design, the
+  review, the rulings or the spike plan name a commit hash or range — a squash merge would leave the
+  reference pointing at nothing. The record names rounds, findings, rulings and sections.
+- A design round recorded after the cycle's readiness round makes that verdict stale: the stage goes
+  back to D5 until a readiness round covers the delta.
+
 ### Changed — discoveries, epics and specs may only grow by decision
 The first discovery grew from 12 to 20 scope rows over six review cycles: every true finding was
 accepted into 1.0, and no round asked what could leave.

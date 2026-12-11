@@ -216,7 +216,7 @@ An independent review written against round 7's state (commit 9983ba2): it rates
 **The author's own corrections this round**: the "800–1,000 lines" estimate survived nine rounds (F102).
 **Open after this round**: none — F103 ruled (DD-037).
 
-## Round 11 — 2026-12-10 — cycle 4 — D5 readiness — devil's advocate: review:claude · model: claude-opus-5-5 (a fresh-context sub-agent, reviewing b1d6a86..d3f998e and SP-014's harness and runs)
+## Round 11 — 2026-12-10 — cycle 4 — D5 readiness — devil's advocate: review:claude · model: claude-opus-5-5 (a fresh-context sub-agent, reviewing the changes since the previous readiness round and SP-014's harness and runs)
 
 **Verdict**: READY-WITH-RISKS
 
@@ -234,7 +234,7 @@ Is this enough to start an epic? Yes, with risks. SP-014 settles what DD-028 ask
 **The author's own corrections this round**: SP-014's first write-up overstated its evidence (F108, F109, F111) — the author's classification counted on-topic assumptions only and read none of the others.
 **Open after this round**: two owner rulings (F108's residual, F110's risk) — ruled: DD-038, DD-039.
 
-## Round 12 — 2026-12-10 — cycle 5 — D2 design — devil's advocate: review:claude · model: claude-opus-5-5 (a fresh-context sub-agent, reviewing 56070dc..9a048e0; the same pass gave round 13)
+## Round 12 — 2026-12-10 — cycle 5 — D2 design — devil's advocate: review:claude · model: claude-opus-5-5 (a fresh-context sub-agent, reviewing the changes since the previous readiness round; the same pass gave round 13)
 
 | ID | Severity | Where (§) | Finding | Verified against | Outcome | Applied in |
 |----|----------|-----------|---------|------------------|---------|------------|
@@ -252,9 +252,9 @@ Is this enough to start an epic? Yes, with risks. SP-014 settles what DD-028 ask
 
 **Verdict**: READY-WITH-RISKS
 
-Is this enough to start an epic? Yes. The design-changing unknowns are settled by measurement — yield reliability (SP-014) and the systemd scope (SP-015); no spike result is contradicted, and round 12's findings were text and semantics at feature level, applied in the commit that records this round. **Risks the epic inherits**, all ruled: DD-001, DD-003, DD-018 … DD-021, DD-029 … DD-035; DD-015 (the usage-limit output, the adapter's probe); Hazard 5; the yield residual (DD-038 — new tables taken as assumptions, implement and fix turns untested, best-case bounds); SP-015's untried cases (handled by a warning and the live criteria). None needs a new ruling. The hand-off waits for PR #5 (DD-023).
+Is this enough to start an epic? Yes. The design-changing unknowns are settled by measurement — yield reliability (SP-014) and the systemd scope (SP-015); no spike result is contradicted, and round 12's findings were text and semantics at feature level, applied with this round. **Risks the epic inherits**, all ruled: DD-001, DD-003, DD-018 … DD-021, DD-029 … DD-035; DD-015 (the usage-limit output, the adapter's probe); Hazard 5; the yield residual (DD-038 — new tables taken as assumptions, implement and fix turns untested, best-case bounds); SP-015's untried cases (handled by a warning and the live criteria). None needs a new ruling. The hand-off waits for PR #5 (DD-023).
 
-## Round 14 — 2026-12-10 — cycle 6 — D2 design — devil's advocate: review:claude · model: claude-opus-5-5 (a fresh-context sub-agent, reviewing 015ddc1..069ecc7; the same pass gave round 15)
+## Round 14 — 2026-12-10 — cycle 6 — D2 design — devil's advocate: review:claude · model: claude-opus-5-5 (a fresh-context sub-agent, reviewing the changes since the previous readiness round; the same pass gave round 15)
 
 | ID | Severity | Where (§) | Finding | Verified against | Outcome | Applied in |
 |----|----------|-----------|---------|------------------|---------|------------|
@@ -273,7 +273,7 @@ Is this enough to start an epic? Yes. The design-changing unknowns are settled b
 
 **Verdict**: READY-WITH-RISKS
 
-Is this enough to start an epic? Yes, once F122 is ruled. The cycle 6 spikes hold — the scope is runtime-independent (SP-016), a running turn can be watched read-only on both runtimes (SP-017, the Hermes gap closed by the re-measurement), and a session interrupted mid-turn stays consistent (SP-018); nothing earlier is contradicted. Round 14's other findings are text, applied in the commit that records this round. **Inherited risks**: DD-001, DD-003, DD-019 … DD-021, DD-029 … DD-035; DD-015; Hazard 5; the yield residual (DD-038); the logout without lingering (SP-016, an owner step; `run --bg` warns); DD-032 as narrowed by DD-041 and F124. DD-018 is replaced by DD-040. **Still needs the owner**: F122 (attaching during a review turn) — ruled DD-045, read-only during review. The reviewer notes DD-023's condition is met — PR #5 is merged into this branch.
+Is this enough to start an epic? Yes, once F122 is ruled. The cycle 6 spikes hold — the scope is runtime-independent (SP-016), a running turn can be watched read-only on both runtimes (SP-017, the Hermes gap closed by the re-measurement), and a session interrupted mid-turn stays consistent (SP-018); nothing earlier is contradicted. Round 14's other findings are text, applied with this round. **Inherited risks**: DD-001, DD-003, DD-019 … DD-021, DD-029 … DD-035; DD-015; Hazard 5; the yield residual (DD-038); the logout without lingering (SP-016, an owner step; `run --bg` warns); DD-032 as narrowed by DD-041 and F124. DD-018 is replaced by DD-040. **Still needs the owner**: F122 (attaching during a review turn) — ruled DD-045, read-only during review. The reviewer notes DD-023's condition is met — PR #5 is merged into this branch.
 
 ## Round 16 — 2026-12-10 — cycle 7 — D2 cut — devil's advocate: pasted by the owner from another model (the owner named Gemini, through Antigravity; not otherwise recorded) — a cut round: what can leave 1.0
 
@@ -301,7 +301,7 @@ Is this enough to start an epic? Yes, once F122 is ruled. The cycle 6 spikes hol
 **Open after this round**: F138, the `test_author` half — the owner's ruling. DD-048 and DD-049 record how the author read "cut"; the owner confirms or corrects them at the readiness round.
 **Ruled after the round** (2026-12-10): DD-053 — no version check at all, correcting how DD-048 read "cut" (F129: SC-19, §3 Step 1, DAC-17, § Risks); DD-054 — the `test_author` step stays (F138). DD-049's reading confirmed by DD-055. The versions are named 1.0 / 2.0 / 3.0 from here on (DD-056).
 
-## Round 17 — 2026-12-10 — cycle 7 — D5 readiness — devil's advocate: review:claude · model: claude-opus-5-5 (a fresh-context sub-agent, reviewing 2b3527a..ef1c42f under the fixed brief: A what is wrong, B what can leave)
+## Round 17 — 2026-12-10 — cycle 7 — D5 readiness — devil's advocate: review:claude · model: claude-opus-5-5 (a fresh-context sub-agent, reviewing the changes since the previous readiness round under the fixed brief: A what is wrong, B what can leave)
 
 **Verdict**: READY-WITH-RISKS
 
@@ -314,7 +314,7 @@ Is this enough to start an epic? Yes, once F122 is ruled. The cycle 6 spikes hol
 | F143 | major | §3 Step 1, SC-03, DAC-03 | "Provider and model on the command line, on both runtimes" holds only for Hermes: Claude Code has a model flag and no provider flag, and its cloud providers need the credentials the clean environment removes; a Hermes model id may contain `/`; the delta was said to only remove behaviour, and DD-054 adds some | `claude --help`, `hermes chat --help` — true | accept for the grammar and the family match; a provider on `claude` in 1.0 — owner ruling → DD-058: refused | §2.5, §3 Step 1 |
 | F144 | major | § Hazard 3 | A named runner that is not installed is replaced by the built-in default — a fallback runner, which DD-008 moved out, against "exactly that provider and model" | design.md, DD-008 — true | accept: refuse to start | § Hazard 3 |
 | F145 | major | §7 item 4, SC-08, DAC-11 | The runtimes' own environment files get around the clean environment, and a provider key kept only in the shell is removed by the patterns | `hermes_cli/env_loader.py` (the file is loaded) — true; what Hermes's shell tool scrubs: as the reviewer read it, not re-checked | accept the text and the criterion; the risk — owner ruling → DD-062: accepted | § Risks, DAC-11 |
-| F146 | minor | leftovers of the cuts | DD-041 cited for `DISABLE_AUTOUPDATER`; `SSH_AUTH_SOCK` in allow-list wording; an expired login "stops every Claude run" with no channel left to tell them; a sweep still named in the run record | design.md — three true; the run record was already corrected in `687cb53` | accept | §7 items 2 and 4, § Hazard 3, DAC-10 |
+| F146 | minor | leftovers of the cuts | DD-041 cited for `DISABLE_AUTOUPDATER`; `SSH_AUTH_SOCK` in allow-list wording; an expired login "stops every Claude run" with no channel left to tell them; a sweep still named in the run record | design.md — three true; the run record was already corrected with round 16 | accept | §7 items 2 and 4, § Hazard 3, DAC-10 |
 | F147 | minor | invariants 1 and 4, DAC-13 | The limit and login pauses are missing from the logistics lists; a turn resumed after a long limit wait could time out at once | design.md — true | accept: every pause resets the step's timeout | invariant 1, §3 Step 3, DAC-13 |
 | F148 | minor | decisions.md | DD-056 says quotes stay as typed while the quotes were renamed; the owner's second word has no row; two *Confirm at* cells are stale | decisions.md — true | accept → DD-057 | decisions.md |
 | F149 | minor | the walks, the step list | The reopen walk names a `close_draft` step the typed next step does not list | design.md — true | accept: left to SC-13's feature, which writes the exact table (DD-022) | — |
@@ -326,7 +326,7 @@ Is this enough to start an epic? Yes — nothing is blocking, and the cuts of ro
 **Not checked by the reviewer**: neither runtime was run; the oesgpoint repository; the ADR texts; rounds 1–10 beyond a search; the values in `~/.hermes/.env`.
 **Ruled after the round** (2026-12-10): DD-058 (F143), DD-059 (F150), DD-060 (F142). Then DD-061 (per feature is enough) and DD-062 (F145 accepted). Then DD-063: the reviewer's largest cut is taken — the hook installer (SC-12) and the guard move to 2.0, 1.0 has no file protection of its own (SC-12, SC-16, §2.5, §7, DAC-08, § Risks). Not ruled: the reviewer's other cuts — nothing leaves without the owner's word — and the first slice as the epic's feature order.
 
-## Round 18 — 2026-12-10 — cycle 7 — D2 design — devil's advocate: pasted by the owner from another model (not recorded), reviewing `eb8f20b`: the unknowns left for implementation, and the hazards DD-063 did not close
+## Round 18 — 2026-12-10 — cycle 7 — D2 design — devil's advocate: pasted by the owner from another model (not recorded), reviewing the design as it stood after DD-063: the unknowns left for implementation, and the hazards DD-063 did not close
 
 | ID | Severity | Where (§) | Finding | Verified against | Outcome | Applied in |
 |----|----------|-----------|---------|------------------|---------|------------|
@@ -334,7 +334,7 @@ Is this enough to start an epic? Yes — nothing is blocking, and the cuts of ro
 | F152 | major | § Rules of the next step, the overrule | "A `reversed` row newer than the last turn of the phase" needs the run record's turn times — not in the files; and no rule says what a plan re-opened mid-implement does to `tasks.md` | design.md — true; against invariant 1's own principle | accept: the row is due until a turn marks it applied; the cascade named, the exact rows to SC-13's feature | § Rules of the next step |
 | F153 | major | § Hazard 4 | Finding lock holders through `/proc/locks` is fragile; stopping the turn's scope does the same and more. Containers started through the Docker socket are outside the scope and keep their ports after the lock is free | SP-015 (a scope stop ends every member and releases the locks) — true; the containers: true by how Docker runs them, not measured | accept the scope stop; the containers — owner ruling → DD-065: a clean-up command per lock | § Hazard 4 |
 | F154 | major | §7 item 1, §3 Step 3 | An interrupted or crashed turn leaves a dirty tree or an index lock: the sync fails on it, and the review's tree check could take the leftovers for the reviewer's edits | design.md (no clean-tree rule) — true | accept: a clean tree before the tail, a review turn and a sync | §7 item 1 |
-| F155 | major | §7 items 1 and 3, § Risks | After DD-063 Claude's side rests on the tool allow-list — and no spike showed a deny rule for single commands holding beside a free shell; the author's text of `eb8f20b` said a Claude agent cannot push | SP-003 (measured: no allow-list at all) — true; **the author's text overclaimed** | accept: the text corrected; owner ruling → DD-064: SP-019 | §7 items 1 and 3, § Risks |
+| F155 | major | §7 items 1 and 3, § Risks | After DD-063 Claude's side rests on the tool allow-list — and no spike showed a deny rule for single commands holding beside a free shell; the author's text written for DD-063 said a Claude agent cannot push | SP-003 (measured: no allow-list at all) — true; **the author's text overclaimed** | accept: the text corrected; owner ruling → DD-064: SP-019 | §7 items 1 and 3, § Risks |
 | F156 | major | SC-15, stage 6 | The `ci_*` and `pr_checks` lines are templates an agent adapts: no fixed placeholders, exit codes or output form for a driver to run them at no tokens | `merge-checklist-template.md` (placeholders in examples, no output contract) — true | defer: the contract is SC-15's feature, as a `[SEAM]` against both `az` and `gh`; the design already says a project without machine-readable lines cannot use `review_run: ci` or `pr` headless | — |
 | F157 | major | DD-054, DD-059 | Unmeasured since cycle 7: whether a Hermes resume takes a provider and model given on the command line or keeps the session's own; whether reading the session database twice a second beside three or four writers stalls them | SP-005, SP-017 (one reader, one turn) — true | the resume: owner ruling → DD-064: SP-020; the reader load: defer to the adapter's feature | — |
 | F158 | minor | SC-20, SP-018 | The interrupt was measured once per runtime, outside a scope, on a simple command — not with a child that started its own session | SP-018 — true | defer: a probe in SC-20's feature; with F153 the driver stops the turn's scope after the interrupt, which SP-015 measured for such children | — |
@@ -345,7 +345,7 @@ Is this enough to start an epic? Yes — nothing is blocking, and the cuts of ro
 **The author's own corrections this round**: the text written for DD-063 said Claude Code's allow-list keeps a Claude agent from pushing; that was measured only for a run with no allow-list at all, not for a role with a free shell (F155).
 **Open after this round**: nothing — ruled by DD-064 … DD-067; SP-019 and SP-020 run next.
 
-## Round 19 — 2026-12-10 — cycle 7 — D5 readiness — devil's advocate: review:claude · model: claude-opus-5-5 (a fresh-context sub-agent, reviewing 2c5f602..9b380cf under the fixed brief)
+## Round 19 — 2026-12-10 — cycle 7 — D5 readiness — devil's advocate: review:claude · model: claude-opus-5-5 (a fresh-context sub-agent, reviewing the changes since the previous readiness round under the fixed brief)
 
 **Verdict**: READY-WITH-RISKS
 
@@ -370,7 +370,7 @@ Is this enough to start an epic? Yes — nothing is blocking; the majors of this
 **Not checked by the reviewer**: neither runtime was run; rounds 1–15 beyond a search; the ADR texts; oesgpoint's hook script.
 **Ruled after the round** (2026-12-10): DD-068 — the clean environment shrunk to removing `ANTHROPIC_API_KEY` and the push URL override, the rest deferred to 2.0 (SC-08, §2.5, §7 item 4, DAC-11, § Risks); DD-069 — `other-model` is the 1.0 rule, `other-family` deferred to 2.0 (SC-11, §2.4). F162 ruled by DD-071; the scope cap set to 20 rows, no appetite in time (DD-072). `--plan interactive` and the devil's-advocate record stay in 1.0 (DD-070).
 
-## Round 20 — 2026-12-10 — cycle 7 — D2 design — devil's advocate: pasted by the owner from another model (not recorded), reviewing `237898f`: the unknowns left to the features, and four traps for the implementation
+## Round 20 — 2026-12-10 — cycle 7 — D2 design — devil's advocate: pasted by the owner from another model (not recorded), reviewing the design as it stood after DD-072: the unknowns left to the features, and four traps for the implementation
 
 > The pasted part opens "None of these block hand-off to an epic" and "No major design bugs remain"; it carries no verdict word, and its first section was not pasted.
 
@@ -384,7 +384,7 @@ Is this enough to start an epic? Yes — nothing is blocking; the majors of this
 
 **Open after this round**: nothing. The readiness verdict of round 19 predates this round: a readiness round on this delta is due before the hand-off.
 
-## Round 21 — 2026-12-10 — cycle 7 — D5 readiness — devil's advocate: review:claude · model: claude-opus-5-5 (a fresh-context sub-agent, reviewing 1868818..2f1c070 under the fixed brief)
+## Round 21 — 2026-12-10 — cycle 7 — D5 readiness — devil's advocate: review:claude · model: claude-opus-5-5 (a fresh-context sub-agent, reviewing the changes since the previous readiness round under the fixed brief)
 
 **Verdict**: READY-WITH-RISKS
 

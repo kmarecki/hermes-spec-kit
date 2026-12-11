@@ -784,6 +784,11 @@ def test_discovery_state():
         check("an invalidated spike must be re-run or dropped", any("SP-001" in e and "invalidated" in e for e in st["errors"]))
     with project({**base, R + "design.md": design + "\n```python\ndef run(): pass\n```\n"}):
         check("code in design.md is a warning", any("python" in w for w in rs.discovery_report("001-driver")["warnings"]))
+    for cited in ("reviewing 2b3527a..ef1c42f", "applied in `687cb53`", "(commit `1d73b25`)"):
+        with project({**base, R + "review.md": review(ok_round) + "\n" + cited + "\n"}):
+            check(f"a commit cited in the record is a warning: {cited}", any("cites a commit" in w for w in rs.discovery_report("001-driver")["warnings"]))
+    with project({**base, R + "review.md": review(ok_round) + "\nsee round 3, F12, DD-004 and `decided` in §2.4\n"}):
+        check("rounds, findings, rulings and plain words are not commits", not any("cites a commit" in w for w in rs.discovery_report("001-driver")["warnings"]))
     with project({"specs/git-conventions.md": "rigor: regulated\ndiscovery_dir: specs/discovery\n", **{k: v for k, v in base.items() if k != "specs/git-conventions.md"}, **files, R + "spikes.md": done, R + "review.md": review(ok_round, ready)}):
         st = rs.discovery_report("001-driver")
         check("regulated: a READY verdict needs a named approver; devil's advocate other-family", any("Approved-by" in e for e in st["errors"]) and st["devils_advocate"] == "other-family", str(st))
