@@ -65,7 +65,7 @@ Claude Code: restart; tools appear as `mcp__spec-kit__*`.
 | `timestamp` | UTC now, ISO 8601 | — |
 | `history_guard` | A history.md entry mentioning `phase` exists and is newer than the last commit touching the feature; history off → ok | — |
 | `append_history` | Append one fixed-field entry (timestamp \| phase \| skill \| agent; Artifacts, Tests, Evidence, Commit, Note ≤ 25 words) with the real UTC time | history.md |
-| `archive_feature` | Make the folder cold: history entries → `history-archive.md`, verified / superseded bugs → `bugs-archive.md`, review rounds before the latest → `review-archive.md`; moves, never deletes. On a closed feature: text evidence over 20 KB cut to head and tail with its SHA-256; `evidence_remove` lists oversized result files and images not to be committed | the `*-archive.md` files, cut evidence logs, context.md |
+| `archive_feature` | Make the folder cold: history entries → `history-archive.md`, verified / superseded bugs → `bugs-archive.md`, review rounds before the latest → `review-archive.md`; moves, never deletes. On a closed feature `evidence_remove` lists oversized result files and images not to be committed (no evidence file is changed) | the `*-archive.md` files, context.md |
 
 > Hermes prefixes tools with `mcp_spec_kit_`; Claude Code with `mcp__spec-kit__`.
 

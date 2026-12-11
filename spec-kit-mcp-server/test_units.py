@@ -246,7 +246,7 @@ def test_close_gate():
 
 
 def test_cold_evidence():
-    print("\n═══ cold evidence: what a close may cut, and what it only lists ═══")
+    print("\n═══ cold evidence: what a close may list for removal — it changes nothing ═══")
     import tempfile
     from speckit import lint as L
     with tempfile.TemporaryDirectory() as t:
@@ -254,14 +254,12 @@ def test_cold_evidence():
         (fd / "acceptance.md").write_text("AC-002 manual — see evidence/cited.png\n")
         for n in ("cited.png", "loose.png"):
             (fd / "evidence" / n).write_bytes(b"x" * 100)
-        (fd / "evidence" / "one-line.txt").write_text("x" * 50_000)
-        r = L.cold_evidence(fd, None, False)
-        check("no key, not regulated: images are the project's business", r["remove"] == [], str(r))
-        check("a single huge line is cut too", (fd / "evidence" / "one-line.txt").stat().st_size < 2_000 and r["trimmed"][0]["from"] == 50_000, str(r))
-        r = L.cold_evidence(fd, "commit", True)
-        check("regulated, commit: only the image no document cites is listed", [x["file"] for x in r["remove"]] == ["evidence/loose.png"], str(r))
+        (fd / "evidence" / "big.txt").write_text("x" * 50_000)
+        check("no key, not regulated: images are the project's business", L.cold_evidence(fd, None, False) == [])
+        check("a text log over the budget is left as it is", (fd / "evidence" / "big.txt").stat().st_size == 50_000)
+        check("regulated, commit: only the image no document cites is listed", [x["file"] for x in L.cold_evidence(fd, "commit", True)] == ["evidence/loose.png"])
         r = L.cold_evidence(fd, "external", True)
-        check("external: every committed image is listed", len(r["remove"]) == 2 and (fd / "evidence" / "cited.png").exists(), str(r))
+        check("external: every committed image is listed, none deleted", len(r) == 2 and (fd / "evidence" / "cited.png").exists(), str(r))
 
 
 def test_scan_and_staleness():

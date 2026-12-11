@@ -60,25 +60,19 @@ on line 1, before those two.
 The history entry's `Evidence:` field (history on) or the commit body (history off) names these files. `lint_artifacts` warns about a done `[TEST]`
 task without a RED file (P3; P2 for `[AC-###]` tests) and a done `[SEAM]` without a probe (rigor standard / regulated).
 
-## Cold evidence — what a closed feature keeps (every rigor, regulated included)
+## Cold evidence — what a close may propose to remove (every rigor, regulated included)
 
-The gate judged the evidence and stamped the commit; after the close nothing reads a log again. What the record
-needs is in the documents (`change-record.md` `## Facts`, `acceptance.md`, the last review round) and in a few
-small files. `archive_feature`, run by the close, makes the rest cold:
+After the close nothing reads a result file or a screenshot again: the outcome is in the documents
+(`change-record.md` `## Facts`, `acceptance.md`, the last review round). `archive_feature`, run by the close,
+returns `evidence_remove` and **changes no evidence file** — text logs stay exactly as written, whatever their size
+(lint's 20 KB warning during the work is what keeps them summaries):
 
-| Evidence | After the close | Why it is safe |
+| Evidence | Listed for removal when | Why it is safe |
 |---|---|---|
-| `acceptance-freeze.json` and probes | kept whole | the gate, a reopen and the fixtures read them |
-| `final-ci.txt`, `*-check-*.txt`, `acceptance-r<N>*.txt` | kept; one over 20 KB is cut like any other log | the tools read their first lines (`RESULT:`, the command, the time), which stay |
-| a `.txt` / `.log` over 20 KB (RED, GREEN, tail, final, console output) | cut to its first and last 40 lines, with the full file's size and SHA-256 on the line between | the command, the time, the `RESULT:` line, the totals and the failing names are in those lines; the digest proves a copy kept in CI or elsewhere |
-| a result file (`.xml`, `.trx`) over 100 KB | listed for removal | its outcome per criterion is in `acceptance-freeze.json` / `acceptance.md` |
-| images and videos — `evidence_images: external`, or under rigor regulated not cited by any document of the feature | listed for removal | a manual criterion's proof is the owner's quoted words; a cited image stays |
-| `history.md` | moved to `history-archive.md` | its timeline is in `change-record.md`; the archive still names the implementers on a reopen |
+| a result file (`.xml`, `.trx`) | over 100 KB | its outcome per criterion is in `acceptance-freeze.json` / `acceptance.md` |
+| images and videos | `evidence_images: external`, or under rigor regulated not cited by any document of the feature | a manual criterion's proof is the owner's quoted words; a cited image stays |
 
-The tool deletes nothing: removals are one line of the close's approval list. **What is never trimmed**: the failing
-run's record per criterion, the passing run's result line and totals, the CI run id and its source commit, the
-owner's quoted words, the review rounds' verdicts. A pipeline's logs expire; the committed summary and the run id
-are what an audit finds later — which is why they stay and the log does not. Removing a file from the tree does
+Removals are one line of the close's approval list; the tool deletes nothing. Removing a file from the tree does
 not shrink the repository's history: it shrinks the checkout and what an agent reads.
 
 ## Acceptance criteria are always documented

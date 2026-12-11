@@ -95,48 +95,28 @@ RESULT_FILE_BUDGET = 100_000   # bytes; a feature's own filtered run is far belo
 EVIDENCE_LOG_BUDGET = 20_000   # bytes; a summary (command, exit code, totals, failing names) is far below it
 
 
-TRIM_KEEP_LINES = 40            # of the head and of the tail: the command, the time, a RESULT line; the totals and the failures
-TRIM_MARK = "[… trimmed at close:"
-
-
 def cold_evidence(fd, images_key=None, regulated=False):
-    """Make evidence/ cold at the close (references/evidence.md, "Cold evidence"): {trimmed, remove}.
-
-    A closed feature's evidence is not judged again — the gate passed on it and stamped the commit. What the
-    record needs from a run's text output is its head (the command, the time, a `RESULT:` line) and its tail
-    (the totals, the failing names): a `.txt` / `.log` over the budget is cut to those, with the full file's
-    size and SHA-256 on the line between them. Probes are data and are never cut. Nothing is deleted here:
-    result files over their budget and images the project does not commit (or, under rigor regulated, that
-    no document of the feature cites) are returned as `remove`, for the close's approval list."""
-    import hashlib
+    """What a close may propose to remove from evidence/ (references/evidence.md, "Cold evidence"): a list of
+    {file, bytes, why}. Nothing is changed or deleted here — result files over their budget and images the
+    project does not commit (or, under rigor regulated, that no document of the feature cites) are returned
+    for the close's approval list. Text logs are never touched."""
     ev = fd / "evidence"
     if not ev.is_dir():
-        return {"trimmed": [], "remove": []}
-    trimmed, remove = [], []
+        return []
+    remove = []
     docs = "".join(p.read_text(errors="replace") for p in fd.glob("*.md"))
     for p in sorted(ev.glob("*")):
         if not p.is_file():
             continue
         size, ext = p.stat().st_size, p.suffix.lower()
-        if ext in (".txt", ".log") and "-probe-" not in p.name and size > EVIDENCE_LOG_BUDGET:
-            raw = p.read_bytes()
-            lines = raw.decode(errors="replace").splitlines()
-            if any(l.startswith(TRIM_MARK) for l in lines):
-                continue
-            cut = lambda ls: [l if len(l) <= 500 else l[:500] + " …" for l in ls]
-            head, tail = cut(lines[:TRIM_KEEP_LINES]), cut(lines[-TRIM_KEEP_LINES:] if len(lines) > 2 * TRIM_KEEP_LINES else [])
-            mark = (f"{TRIM_MARK} {max(len(lines) - len(head) - len(tail), 0)} of {len(lines)} lines cut; the full file was {size} bytes, "
-                    f"sha256 {hashlib.sha256(raw).hexdigest()} — the full output is in CI, the runner's report or the branch's history]")
-            p.write_text("\n".join(head + [mark] + tail) + "\n")
-            trimmed.append({"file": f"evidence/{p.name}", "from": size, "to": p.stat().st_size})
-        elif ext in (".xml", ".trx") and size > RESULT_FILE_BUDGET:
+        if ext in (".xml", ".trx") and size > RESULT_FILE_BUDGET:
             remove.append({"file": f"evidence/{p.name}", "bytes": size, "why": "a result file over the budget — its outcome per criterion is recorded in acceptance-freeze.json / acceptance.md"})
         elif ext in _IMAGE_EXT:
             if images_key == "external":
                 remove.append({"file": f"evidence/{p.name}", "bytes": size, "why": "evidence_images: external — kept outside git, linked in the round"})
             elif regulated and p.name not in docs:
                 remove.append({"file": f"evidence/{p.name}", "bytes": size, "why": "no document of the feature cites it (rigor regulated commits only what a manual AC cites)"})
-    return {"trimmed": trimmed, "remove": remove}
+    return remove
 
 
 def _rule_evidence_size(c):
