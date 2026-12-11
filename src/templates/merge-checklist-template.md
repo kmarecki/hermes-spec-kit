@@ -43,7 +43,7 @@ acceptance_max_rounds:    5
 # or absent key keeps the behaviour named last on its line. Each key is read from this file only.
 # acceptance_run:     after-review       # before-review | after-review — absent: before-review (accept loop, then review)
 # review_max_rounds:  2                  # final-review rounds before a human decides — absent: unlimited
-# final_review:       fresh              # self-check | fresh | other-agent — absent: by process level
+# final_review:       fresh              # self-check | fresh | other-model | other-agent — absent: by process level
 # premerge_findings:  tasks              # bugs | tasks (BF-### + a findings row) — absent: bugs
 # test_freeze:        diff               # hash | diff | off — absent: hash
 # test_author:        fresh              # self | fresh | other-agent — who writes the [AC-###] and [SEC] tests (rigor.md) — absent: self

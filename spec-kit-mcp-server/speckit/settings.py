@@ -151,7 +151,7 @@ def _review_run():
 KEY_SPECS = {
     "acceptance_run":     ("merge-checklist", ("before-review", "after-review"), "before-review"),
     "review_max_rounds":  ("merge-checklist", int, None),
-    "final_review":       ("merge-checklist", ("self-check", "fresh", "other-agent"), None),
+    "final_review":       ("merge-checklist", ("self-check", "fresh", "other-model", "other-agent"), None),
     "premerge_findings":  ("merge-checklist", ("bugs", "tasks"), "bugs"),
     "test_freeze":        ("merge-checklist", ("hash", "diff", "off"), "hash"),
     "test_author":        ("merge-checklist", ("self", "fresh", "other-agent"), "self"),

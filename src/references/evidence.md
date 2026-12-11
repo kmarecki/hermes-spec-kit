@@ -97,6 +97,8 @@ the comma-separated `**Implemented-by**:` line in the tasks.md header (each impl
 its agent: a feature Claude starts and Hermes continues is `claude, hermes`), plus the agent
 trailers of the feature's `feat:`/`fix:` commits (commits.md). The review reads
 it: an agent in none of them → `review:<agent>`; an agent in any of them → **self-review**
+(with `final_review: other-model`, a fresh-context one on a model not in `**Implemented-models**:` —
+the tasks.md header's model ids, plus the Co-Authored-By trailers of the `feat:`/`fix:` commits)
 (a fresh-context sub-agent where one is available), which opens the merge gate but never verifies a bug. Lint warns
 when a round labelled `review:<agent>` names an implementing agent.
 

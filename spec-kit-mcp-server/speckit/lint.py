@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .artifacts import (
     _FIXTURE_RE, _PROBE_NAME_RE, _ac_test_tasks, _assumptions, _decisions, _epic_of,
-    _implemented_by, _modules_of, _parse_acs, _parse_bugs, _parse_results, _parse_tasks, _task_mark,
+    _implemented_by, _implementing_models, _model_id, _modules_of, _parse_acs, _parse_bugs, _parse_results, _parse_tasks, _task_mark,
 )
 from .core import (
     ACCEPTANCE, AC_LEVELS, AC_REASON_LEVELS, AC_TEST_LEVELS, ARCHIVE_WARN_BYTES, BUG_STATUSES,
@@ -447,6 +447,17 @@ def _rule_reviewer_and_ci(c):
         fresh = bool(re.search(r"fresh context:\s*yes", h, re.I))
         if want == "other-agent" and not other:
             findings.append({"file": FINAL_REVIEW, "severity": "error" if regulated else "warning", "msg": f"final_review: other-agent but the latest round is '{label.group(1) if label else 'unlabelled'}' — it must be another agent's review (review:<agent>, an agent that did not implement)"})
+        if want == "other-model" and not other:
+            # another agent passes as before; else a fresh-context sub-agent on a model that implemented
+            # nothing — another model of the same family counts (Sonnet reviewing Opus)
+            model, used = _ROUND_MODEL_RE.search(h), _implementing_models(fd)
+            sev = "error" if regulated else "warning"
+            if not fresh:
+                findings.append({"file": FINAL_REVIEW, "severity": sev, "msg": f"final_review: other-model but the latest round is '{label.group(1) if label else 'unlabelled'}' — it must be another agent's review (review:<agent>) or 'self-review by <agent> (fresh context: yes) · model: <a model that did not implement>'"})
+            elif model and not used:
+                findings.append({"file": FINAL_REVIEW, "severity": sev, "msg": "final_review: other-model but no implementing model is recorded — add '**Implemented-models**: <model id>, …' to the tasks.md header (Co-Authored-By trailers of feat:/fix: commits count too)"})
+            elif model and _model_id(model.group(1)) in used:
+                findings.append({"file": FINAL_REVIEW, "severity": sev, "msg": f"final_review: other-model but the reviewing model {model.group(1)} implemented this feature ({', '.join(used)}) — review on another model, of the same family or not"})
         if want == "fresh" and not (other or fresh):
             findings.append({"file": FINAL_REVIEW, "severity": "warning", "msg": "final_review: fresh but the latest round is neither review:<other-agent> nor 'self-review by <agent> (fresh context: yes)'"})
         if want != "self-check" and not _ROUND_MODEL_RE.search(h):
@@ -604,12 +615,14 @@ def _rule_security(c):
 
 
 # weakest → strongest; under rigor regulated a written value below the regulated one is refused
-_KEY_STRENGTH = {"final_review": ("self-check", "fresh", "other-agent"), "test_freeze": ("off", "diff", "hash"), "ci_before_pr": ("optional", "required")}
+_KEY_STRENGTH = {"final_review": ("self-check", "fresh", "other-model", "other-agent"), "test_freeze": ("off", "diff", "hash"), "ci_before_pr": ("optional", "required")}
 
 # the least a regulated project may write, where that is below the value the constitution writes:
 # `diff` leaves a changed acceptance test to the reviewer (another agent under regulated, with the
-# diff scan's skipped / removed / deleted-test findings) — a record either way; only `off` leaves none
-_REGULATED_FLOOR = {"test_freeze": "diff"}
+# diff scan's skipped / removed / deleted-test findings) — a record either way; only `off` leaves none.
+# `other-model`: a reviewer on a model that implemented nothing, another model of the same family
+# included — a second opinion all the same
+_REGULATED_FLOOR = {"test_freeze": "diff", "final_review": "other-model"}
 
 
 def _rule_regulated_keys(c):

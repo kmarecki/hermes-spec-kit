@@ -289,6 +289,11 @@ def test_regulated_lint():
     e = errors({**conv, "specs/merge-checklist.md": "final_review: self-check\ntest_freeze: off\n", "specs/f/spec.md": "# S\n**Size**: S\n**Security**: none\n"})
     check("final_review weaker than the regulated value → error", any("final_review: self-check" in m for m in e), str(e))
     check("test_freeze weaker than the regulated value → error", any("test_freeze: off" in m for m in e), str(e))
+    spec_s = {"specs/f/spec.md": "# S\n**Size**: S\n**Security**: none\n"}
+    e = errors({**spec_s, "specs/git-conventions.md": "rigor: regulated\n", "specs/merge-checklist.md": "final_review: other-model\n"})
+    check("regulated: final_review: other-model is allowed", not any("weaker" in m for m in e), str(e))
+    e = errors({**spec_s, "specs/git-conventions.md": "rigor: regulated\n", "specs/merge-checklist.md": "final_review: fresh\n"})
+    check("  final_review: fresh is still refused", any("final_review: fresh" in m for m in e), str(e))
     e = errors({**conv, "specs/f/spec.md": "# S\n**Size**: S\n**Security**: none\n", "specs/f/review-final.md": rnd})
     check("no final_review key: the latest round must still be another agent's", any("another agent" in m for m in e), str(e))
     e = errors({"specs/git-conventions.md": "rigor: standard\n", "specs/merge-checklist.md": "final_review: self-check\ntest_freeze: off\n", "specs/f/spec.md": "# S\n**Size**: S\n- **FR-001** x\n", "specs/f/review-final.md": rnd})

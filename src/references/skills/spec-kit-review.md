@@ -20,7 +20,9 @@ row and *Who reviews* of `spec-kit/references/rigor.md`; it is not restated here
 labelled: `Implemented-by` = every implementing agent (`spec-kit/references/evidence.md`); an agent
 not among them → `review:<agent>` · a **fresh-context sub-agent** (Claude Code: the Agent tool)
 given ONLY this procedure, the feature path, BASE and the project rule files — never the
-implementation transcript → `self-review by <agent> (fresh context: yes)` · the implementing
+implementation transcript → `self-review by <agent> (fresh context: yes)` — with `final_review:
+other-model` it runs on a model that implemented nothing (Claude Code: the Agent tool's `model`, e.g.
+Sonnet when Opus implemented; tasks.md `**Implemented-models**:` lists the implementers) · the implementing
 context (`self-check`) → `self-review by <agent>`. A self-review opens the merge gate; it never
 verifies a bug. With the key written every round header names the reviewing model:
 `## Round N — <date> — review:<agent> · model: <model id>` — two reviews by the same model are

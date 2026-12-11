@@ -6,7 +6,7 @@ fires: a `[SEAM]` task → a probe; with `compliance: baseline` the `**Security*
 `standard`. A spec may raise it (`**Rigor**: regulated`); lowering it needs a `ruling` row in
 `decisions.md` that names Rigor and quotes the owner — without one the server keeps the project's
 level and lint errors. Under `regulated` a key written weaker than the regulated value
-(`final_review`, `ci_before_pr` with a pipeline, `test_freeze: off` — `diff` and `hash` are both allowed) is a lint error, an absent
+(`final_review` below `other-model`, `ci_before_pr` with a pipeline, `test_freeze: off` — `diff` and `hash`, `other-model` and `other-agent` are each allowed) is a lint error, an absent
 `final_review` still means another agent, every size needs `change-record.md`, and a lint error blocks the close (`close_feature` refuses). `lean` and `strict` in older files read as `mvp` and `regulated`. `regulated`
 carries `compliance: baseline` unless the project writes `compliance: none` — the owner's choice to keep
 regulated change control (change record, another agent's review, clean lint) without the security
@@ -80,7 +80,7 @@ the behaviour in the **Absent** column, so an existing project changes only when
 |---|---|---|---|---|
 | `acceptance_run` — when the acceptance round runs | `before-review`: the accept loop, then the final review | `after-review`: final review → one fix batch → ONE round on the final code commit (read from CI when `review_run: ci`) | `after-review` | `after-review` |
 | `review_max_rounds` — final-review rounds before a human decides; round 2+ is the delta; non-blocking findings are offered as "defer" first | unlimited | 1 | 2 | 2 — at the cap with a CRITICAL / HIGH open, a named human decides |
-| `final_review` — who runs the final review (`self-check` · `fresh` · `other-agent`) | P1 `self-check` · P2 `fresh` · P3 `other-agent` | `fresh` | `fresh` | `other-agent`; the round header names the model |
+| `final_review` — who runs the final review (`self-check` · `fresh` · `other-model` · `other-agent`) | P1 `self-check` · P2 `fresh` · P3 `other-agent` | `fresh` | `fresh` | `other-agent` (`other-model` allowed); the round header names the model |
 | `premerge_findings` — where a final-review finding is tracked before the first merge | `bugs`: a BUG entry and the bugfix chain | `tasks`: a `BF-###` task + a row in the round's findings table (fix commit, verified by) | `tasks` | `tasks` |
 | `test_freeze` — the guard on `[AC-###]` tests after RED | `hash` | `off` | `diff`: the reviewer reads their diff since RED | `hash` |
 | `test_author` (`self` · `fresh` · `other-agent`) — who writes the `[AC-###]` and `[SEC]` tests: `fresh` / `other-agent` = a sub-agent or second agent that sees the spec and the contracts, never the implementation; tasks.md names it in `**Tests-by**:` (lint). Optional at every rigor — the constitution asks once | `self` | not written | asked | asked |
@@ -101,8 +101,11 @@ after the first merge, whatever `premerge_findings` says.
 
 **Who reviews** is the `final_review` row, here only: `self-check` — the implementing agent's
 checklist round · `fresh` — the other agent or a fresh-context sub-agent, never the implementing
-context · `other-agent` — an agent that did not implement. When the row asks for `fresh` or
-`other-agent` (written, or by level when the key is absent) and no sub-agent or second agent is
+context · `other-model` — another agent, or a fresh-context sub-agent on a model that implemented
+nothing; another model of the same family counts (Sonnet reviewing Opus), the same model does not —
+the implementing models are tasks.md's `**Implemented-models**:` and the commits' Co-Authored-By
+trailers · `other-agent` — an agent that did not implement. When the row asks for `fresh`,
+`other-model` or `other-agent` (written, or by level when the key is absent) and no such reviewer is
 available: STOP and ASK the owner — a self-review is never relabelled.
 
 ## Floor — never below, at any rigor
