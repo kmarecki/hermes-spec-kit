@@ -165,7 +165,7 @@ KEY_SPECS = {
     "run_local":          ("merge-checklist", str, None),
     "deploy":             ("git-conventions", ("none", "on-merge", "on-tag", "manual", "store", "registry"), None),
     "sync_before_review": ("git-conventions", ("none", "merge", "rebase"), "none"),
-    "ci_before_pr":       ("git-conventions", ("optional", "pr-gate", "required"), "optional"),
+    "ci_before_pr":       ("git-conventions", ("optional", "required"), "optional"),
 }
 
 TRIGGER_KINDS = ("security", "seam", "ui", "migration")

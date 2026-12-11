@@ -8,16 +8,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
-### Added — a reviewer on another model; CI as the PR's required check
+### Added — a reviewer on another model of the same family
 - **`final_review: other-model`** — between `fresh` and `other-agent`: another agent, or a fresh-context sub-agent on a
   model that implemented nothing; another model of the same family counts (Sonnet reviewing Opus), the same model does
   not. The implementing models are tasks.md's new `**Implemented-models**:` line plus the Co-Authored-By trailers of the
   feature's `feat:`/`fix:` commits, compared as ids (`Claude Opus 5.5` = `claude-opus-5-5`). Lint: not a fresh context,
   no implementing model recorded, or the reviewer's model among them → error under regulated. Regulated allows it.
-- **`ci_before_pr: pr-gate`** — between `optional` and `required`: nobody queues the pipeline before the PR; it runs once,
-  as the PR's required check before the merge, which the platform enforces. Local runs are the review and acceptance
-  evidence; the close gate wants the PR cited (`pr:<id>`, in the latest rounds or the close documents) or a `ci:<run>`,
-  and the Facts CI line names the PR. Regulated allows it.
 
 ### Changed — a hand-off distils the design; a close leaves design documents clean
 - **`spec-kit-discovery` D6 distils `design.md`.** Through its cycles a discovery design collects finding

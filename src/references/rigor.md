@@ -6,7 +6,7 @@ fires: a `[SEAM]` task → a probe; with `compliance: baseline` the `**Security*
 `standard`. A spec may raise it (`**Rigor**: regulated`); lowering it needs a `ruling` row in
 `decisions.md` that names Rigor and quotes the owner — without one the server keeps the project's
 level and lint errors. Under `regulated` a key written weaker than the regulated value
-(`final_review` below `other-model`, `ci_before_pr: optional` with a pipeline, `test_freeze: off` — `diff` and `hash`, `other-model` and `other-agent`, `pr-gate` and `required` are each allowed) is a lint error, an absent
+(`final_review` below `other-model`, `ci_before_pr` with a pipeline, `test_freeze: off` — `diff` and `hash`, `other-model` and `other-agent` are each allowed) is a lint error, an absent
 `final_review` still means another agent, every size needs `change-record.md`, and a lint error blocks the close (`close_feature` refuses). `lean` and `strict` in older files read as `mvp` and `regulated`. `regulated`
 carries `compliance: baseline` unless the project writes `compliance: none` — the owner's choice to keep
 regulated change control (change record, another agent's review, clean lint) without the security
@@ -92,7 +92,7 @@ the behaviour in the **Absent** column, so an existing project changes only when
 | `trigger_paths` — security / seam / ui / migration globs the diff scan checks against what the spec declared | no check | unset | unset | set; a mismatch blocks |
 | `sync_before_review` *(gc)* — implement ends by taking in the base branch; drift is not a bug | `none` | `merge` | `merge` | `merge` |
 | `regen` — the command that regenerates derived files, run in the implement tail after the sync | none | when the project generates code | same | same |
-| `ci_before_pr` *(gc)* — the pipeline passes before the merge: `required` — on the branch before the PR is opened, cited as `ci:<run>` · `pr-gate` — as the PR's required check, which the platform enforces; local runs are the review and acceptance evidence and the close cites the PR (`pr:<id>`) | `optional` | `optional` | `required` when CI exists | `required` (`pr-gate` allowed) |
+| `ci_before_pr` *(gc)* — the pipeline passes on the branch before the PR is opened | `optional` | `optional` | `required` when CI exists | `required` |
 | `evidence_images` — screenshots in git | `commit` | `external` | `external` | `commit`, only what a manual AC cites |
 
 Specs and docs never stale a run; a green `ci:<id>` on unchanged code is cited, not repeated

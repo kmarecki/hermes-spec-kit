@@ -338,7 +338,7 @@ New lint findings on a feature in flight:
 - a done `[TEST]` task without a `*-green*` file — warning; `regulated`: error;
 - `regulated`: no `**Security**:` line, requirements without any `**AC-###**`, a review round
   that is not another agent's or names no model, `final_review` below `other-model`,
-  `ci_before_pr: optional`, `test_freeze: off` — errors. A feature closed before the
+  `ci_before_pr` written weaker than the regulated value, `test_freeze: off` — errors. A feature closed before the
   upgrade and reopened later gets these as warnings;
 - a spec that lowers the project's rigor (`**Rigor**: mvp` under `regulated`) is ignored until
   `decisions.md` has a `ruling` row naming Rigor — the feature runs at the project's level.

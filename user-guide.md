@@ -825,7 +825,7 @@ key is optional: an absent key keeps the value in the **Absent** column of the k
 | `lanes` | name → paths → commands; a commit re-runs and stales only the lanes it touches; docs never stale a round |
 | `trigger_paths` | security / seam / ui / migration paths the diff scan checks against what the spec declared |
 | `sync_before_review`, `regen` | implement ends by taking in the base branch and regenerating derived files; drift is not a bug |
-| `ci_before_pr` | `required`: the pipeline passes on the branch before the PR is opened · `pr-gate`: it runs once, as the PR's required check before the merge; local runs are the evidence and the close cites the PR |
+| `ci_before_pr` | the pipeline passes on the branch before the PR is opened |
 | `evidence_images` | screenshots in git, or linked |
 
 **Delivery.** The constitution also asks, once, how the project is built, merged, deployed and

@@ -615,15 +615,14 @@ def _rule_security(c):
 
 
 # weakest → strongest; under rigor regulated a written value below the regulated one is refused
-_KEY_STRENGTH = {"final_review": ("self-check", "fresh", "other-model", "other-agent"), "test_freeze": ("off", "diff", "hash"), "ci_before_pr": ("optional", "pr-gate", "required")}
+_KEY_STRENGTH = {"final_review": ("self-check", "fresh", "other-model", "other-agent"), "test_freeze": ("off", "diff", "hash"), "ci_before_pr": ("optional", "required")}
 
 # the least a regulated project may write, where that is below the value the constitution writes:
 # `diff` leaves a changed acceptance test to the reviewer (another agent under regulated, with the
 # diff scan's skipped / removed / deleted-test findings) — a record either way; only `off` leaves none.
 # `other-model`: a reviewer on a model that implemented nothing, another model of the same family
-# included — a second opinion all the same. `pr-gate`: the pipeline still passes before the merge,
-# enforced by the platform as the PR's required check rather than queued by hand before the PR
-_REGULATED_FLOOR = {"test_freeze": "diff", "final_review": "other-model", "ci_before_pr": "pr-gate"}
+# included — a second opinion all the same
+_REGULATED_FLOOR = {"test_freeze": "diff", "final_review": "other-model"}
 
 
 def _rule_regulated_keys(c):

@@ -81,7 +81,7 @@ push_remote: origin
 # deploy: on-merge              # none | on-merge | on-tag | manual | store | registry — how a merged change reaches users (spec-kit/references/acceptance.md §2)
 # environments: dev, staging, prod   # the shared environments, in promotion order; omit when there are none
 # sync_before_review: merge     # none | merge | rebase — implement ends by taking in branch_source; drift is not a bug — absent: none
-# ci_before_pr: required        # optional | pr-gate | required — the pipeline passes on the branch before the PR is opened (required) or as the PR's required check before the merge (pr-gate) — absent: optional
+# ci_before_pr: required        # optional | required — the pipeline passes on the branch before the PR is opened — absent: optional
 ```
 
 ---
