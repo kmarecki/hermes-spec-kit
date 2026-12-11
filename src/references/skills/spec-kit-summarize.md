@@ -36,6 +36,10 @@ Reuse review-final §1 rows and the acceptance matrix — do not re-derive them.
 Deviations → draft each spec.md / plan.md / data-model.md patch ("(Updated at close)") for the
 approval list; rejected → ⚠️ needs review in Artifact State. Regenerate `plan.md` →
 `## Current Design` (≤ 1 page, what is BUILT; rounds untouched).
+**A design document says what is built now — the close leaves every one it touches clean**: `## Current Design`, the
+module design docs and the system view are written in the present tense, with no bug, task or finding id, no round
+number, no "was … now …" and none of the text a change replaced. Why it changed is the ADR's; when, the change
+log's one line; how it got there, the rounds'. Lint warns when `## Current Design` of a closed feature cites one.
 
 ## Not Done
 A ❌ Not Done gap means the feature is not finished, and an open bug blocks `close_feature`
@@ -88,6 +92,23 @@ WRONG or INCOMPLETE — commands, layout, boundaries, versions, dependencies, co
 debt, ADR list, the spec-kit block. No narrative, no changelog. Targeted patch per section →
 the approval list → apply approved ones only. Record "updated — <sections>" or "no change needed — <why>".
 
+## Seam findings
+A probe measures what nobody could guess — a flag that changes behaviour, a default that differs from the
+documentation, an order two systems disagree on — and its file goes cold with the close (`preflight.md`: cold
+files are opened only for a question that needs them). So the finding is promoted, not the file:
+```
+FOR each evidence/*-probe-<seam>.txt of this feature (and each BF-###-probe-*):
+  ASK: what would the next agent get wrong at this seam without having read the probe?
+  nothing (the seam behaved as documented) → no line
+  else → 1–3 lines: the trap, what to do instead, `probe: specs/<feature>/evidence/<file>`
+    WHERE: the module design doc's "Seams and contracts" → the seam's Traps cell (design_dir kept)
+           else AGENTS.md → the section on that system or on known traps
+    an ADR is for a decision; a trap is a fact — do not write an ADR for it
+  a line already there that the probe contradicts → replace it (a design document says what holds now)
+→ each line into the approval list; close.md records "Seam findings: promoted — <where> / none — <why>"
+```
+Never paste the probe's output; never promote personal, production or licensed data.
+
 ## Runbooks and changelog (optional — only what the project keeps)
 ```
 RUNBOOKS = git-conventions runbooks_dir (absent → skip): grep the runbooks for commands, settings,
@@ -106,6 +127,8 @@ FOR each module in plan.md **Modules**:  DOC = DESIGN_DIR/<module>.md
          contracts, invariants & security, testing, known debt, Decisions (new ADRs)
          → targeted patch per section → the approval list; append "- <date> <feature> — <what>"
          to the change log; bump Last patched
+         a patch REPLACES what the diff made wrong: the old text does not stay beside the new, and
+         the section does not tell the story of the change (that is the change-log line and the ADR)
 EPIC = spec.md **Epic**:  FILE = EPICS_DIR/<epic>/features.md
   missing → NOTE "spec names epic <epic> but <FILE> does not exist — run 'spec-kit epic <epic>'"
   else → set this feature's row: Status closed; add the row if absent (PR, health and ADRs stay
@@ -149,6 +172,10 @@ After the change record (and on every reopen's close): `mcp_spec_kit_archive_fea
 moves every history.md entry, verified / superseded bugs and the earlier review rounds to
 `*-archive.md`; `context.md` marks the folder COLD. Forensics live in the archives, the outcome
 in the patched documents. The archives go into the close commit.
+**Evidence** (`spec-kit/references/evidence.md`, Cold evidence): the tool changes no evidence file; it returns
+`evidence_remove` — oversized result files, images the project keeps outside git or that nothing cites. Propose those as ONE line of the approval list ("remove N
+evidence files, X MB"); approved → `git rm` them in the close commit. Never remove a probe, a file a document
+cites, `acceptance-freeze.json` or `final-ci.txt`.
 
 ## Reopen
 Close doc exists and the feature was closed (server status `closed` / `reopened`, not `close-blocked`) → APPEND `## Reopened — <date>` (previous health → new health, changed

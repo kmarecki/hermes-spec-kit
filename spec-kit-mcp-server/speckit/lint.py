@@ -95,6 +95,30 @@ RESULT_FILE_BUDGET = 100_000   # bytes; a feature's own filtered run is far belo
 EVIDENCE_LOG_BUDGET = 20_000   # bytes; a summary (command, exit code, totals, failing names) is far below it
 
 
+def cold_evidence(fd, images_key=None, regulated=False):
+    """What a close may propose to remove from evidence/ (references/evidence.md, "Cold evidence"): a list of
+    {file, bytes, why}. Nothing is changed or deleted here — result files over their budget and images the
+    project does not commit (or, under rigor regulated, that no document of the feature cites) are returned
+    for the close's approval list. Text logs are never touched."""
+    ev = fd / "evidence"
+    if not ev.is_dir():
+        return []
+    remove = []
+    docs = "".join(p.read_text(errors="replace") for p in fd.glob("*.md"))
+    for p in sorted(ev.glob("*")):
+        if not p.is_file():
+            continue
+        size, ext = p.stat().st_size, p.suffix.lower()
+        if ext in (".xml", ".trx") and size > RESULT_FILE_BUDGET:
+            remove.append({"file": f"evidence/{p.name}", "bytes": size, "why": "a result file over the budget — its outcome per criterion is recorded in acceptance-freeze.json / acceptance.md"})
+        elif ext in _IMAGE_EXT:
+            if images_key == "external":
+                remove.append({"file": f"evidence/{p.name}", "bytes": size, "why": "evidence_images: external — kept outside git, linked in the round"})
+            elif regulated and p.name not in docs:
+                remove.append({"file": f"evidence/{p.name}", "bytes": size, "why": "no document of the feature cites it (rigor regulated commits only what a manual AC cites)"})
+    return remove
+
+
 def _rule_evidence_size(c):
     """Evidence holds the summary of a run, not its log (references/evidence.md)."""
     fd = c.fd
@@ -104,7 +128,7 @@ def _rule_evidence_size(c):
            and "-probe-" not in p.name and p.stat().st_size > EVIDENCE_LOG_BUDGET]
     results = [(p.name, p.stat().st_size) for p in sorted((fd / "evidence").glob("*")) if p.is_file() and p.suffix.lower() in (".xml", ".trx") and p.stat().st_size > RESULT_FILE_BUDGET]
     return [{"file": f"evidence/{name}", "severity": "warning", "msg": f"evidence/{name} is a {size // 1024} KB result file — a run's result file is read, not committed: pass its path to acceptance_freeze(red_results=…) / acceptance_status(results=…), which record the outcome per criterion, and keep a summary (or only this feature's filtered run) in evidence/ (references/evidence.md)"}
-            for name, size in results] + [{"file": f"evidence/{name}", "severity": "warning", "msg": f"evidence/{name} is {size // 1024} KB — keep the summary, not the log: the command, its exit code, the totals and the names of failing tests; the full output stays in CI or the runner's report (references/evidence.md)"}
+            for name, size in results] + [{"file": f"evidence/{name}", "severity": "error" if c.regulated else "warning", "msg": f"evidence/{name} is {size // 1024} KB — keep the summary, not the log: the command, its exit code, the totals and the names of failing tests; the full output stays in CI or the runner's report (references/evidence.md)"}
             for name, size in big]
 
 
@@ -235,8 +259,16 @@ def _rule_current_design(c):
     findings = []
     fd = c.fd
     if (fd / "plan.md").exists() and any((fd / c).exists() for c in CLOSE_DOCS):
-        if "## Current Design" not in (fd / "plan.md").read_text(errors="replace"):
+        plan = (fd / "plan.md").read_text(errors="replace")
+        if "## Current Design" not in plan:
             findings.append({"file": "plan.md", "severity": "warning", "msg": "closed feature without a '## Current Design' section — regenerate it at close"})
+        else:
+            # what is built, not how it got there: an id of a bug, a fix task or a review round is history
+            section = plan.split("## Current Design", 1)[1].split("\n## ", 1)[0]
+            cited = sorted(set(re.findall(r"\bBUG-\d+|\bBF-[A-Z]*-?\d+|\b[Rr]ound \d+", section)))
+            if cited:
+                findings.append({"file": "plan.md", "severity": "warning",
+                                 "msg": f"'## Current Design' cites {', '.join(cited[:5])} — it says what is built now; the bug, the fix and the round belong to the rounds below and the ADRs"})
     return findings
 
 

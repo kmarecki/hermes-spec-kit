@@ -1,7 +1,8 @@
 """Discovery folders (spec-kit-discovery): the cycle and the stage derived from the files, and their lint.
 
 A discovery lives in <discovery_dir>/<NNN-name>/: brief.md, design.md, review.md, decisions.md,
-spikes.md and spikes/SP-###-name.md. It may loop: every row of the brief's `## Refinements` table
+spikes.md and spikes/SP-###-name.md — and, from the hand-off on, design-history.md: the annotated
+design as it stood, kept cold, while design.md is distilled to what is to be built. It may loop: every row of the brief's `## Refinements` table
 opens a new cycle, and review rounds and spike plans name the cycle they belong to."""
 
 import re
@@ -22,6 +23,10 @@ _ROUND_RE = re.compile(r"^## Round (\d+)\s*—[^\n]*?(?:—\s*cycle (\d+)\s*)?�
 _VERDICT_RE = re.compile(r"^\*\*Verdict\*\*:\s*(READY-FOR-EPIC|READY-WITH-RISKS|NOT-READY)\s*$", re.M)
 _APPROVED_RE = re.compile(r"^\*\*Approved-by\*\*:[ \t]*(\S[^\n]*)$", re.M)
 _CYCLE_RE = re.compile(r"^## Cycle (\d+)\b[^\n]*$", re.M)
+_DISTILLED_RE = re.compile(r"\*\*Distilled\*\*:[^\n]*checked by[ \t]*(\S[^\n]*)")
+_FINDING_REF_RE = re.compile(r"\bF\d{1,3}\b")
+_SUPERSEDED_PASSIVE = re.compile(r"\b(?:reversed|superseded)\b", re.I)
+_SUPERSEDED_ACTIVE = re.compile(r"\b(?:revers(?:ing|es)|supersed(?:ing|es))\b", re.I)
 
 
 def _discovery_dir():
@@ -150,6 +155,49 @@ def epic_of(discovery):
     return next((p.parent for p in sorted(Path(epics_dir).glob("*/epic.md")) if rx.search(_read(p))), None)
 
 
+def superseded(decisions):
+    """Rulings a later ruling reversed or replaced: (declared, named). `declared` are the first cells of the
+    table under `## Superseded` in decisions.md; `named` are {ruling: by} read from the rulings' own words —
+    "DD-040 reversed", "DD-048 is superseded by …" (the ids before the word), "reversing DD-040" (after it)."""
+    section = decisions.split("## Superseded", 1)[1].split("\n## ", 1)[0] if "## Superseded" in decisions else ""
+    declared = {c[0] for c in _rows(section, r"DD-\d+")}
+    named = {}
+    for c in _rows(decisions.split("## Superseded", 1)[0], r"DD-\d+"):
+        for clause in re.split(r"[,;.]", c[5] if len(c) > 5 else ""):
+            for rx, before in ((_SUPERSEDED_PASSIVE, True), (_SUPERSEDED_ACTIVE, False)):
+                m = rx.search(clause)
+                if m:
+                    for i in re.findall(r"DD-\d+", clause[:m.start()] if before else clause[m.end():]):
+                        if i != c[0]:
+                            named.setdefault(i, c[0])
+    return declared, named
+
+
+def _distilled(design, history, decisions):
+    """The hand-off's distillation, once design-history.md exists: (errors, warnings). design.md is then what is
+    to be built — every scope row and criterion of the annotated design still in it, no finding ids, a named
+    checker — and decisions.md lists the rulings a later one reversed."""
+    errors, warnings = [], []
+    ids = lambda text: set(re.findall(r"\b(?:SC|DAC)-\d+", text))
+    lost = sorted(ids(history) - ids(design))
+    if lost:
+        errors.append(f"design.md lost {', '.join(lost)} in the distillation — design-history.md holds them; a row or criterion leaves by a ruling, not by a rewrite")
+    cited = sorted(set(_FINDING_REF_RE.findall(design.split("## After hand-off", 1)[0])), key=lambda f: int(f[1:]))
+    if cited:
+        warnings.append(f"design.md is distilled but still cites finding(s) {', '.join(cited[:6])}{' …' if len(cited) > 6 else ''} — it says what is to be built; "
+                        "the findings stay in design-history.md and review.md")
+    m = _DISTILLED_RE.search(design)
+    if not m or not _filled(m.group(1)):
+        warnings.append("design.md is distilled but names no checker — `**Distilled**: [date] from design-history.md — checked by [agent · model]`: "
+                        "a reader other than the author compares the two files (nothing of 1.0 lost, changed or added)")
+    declared, named = superseded(decisions)
+    for old, by in sorted(named.items()):
+        if old not in declared:
+            warnings.append(f"decisions.md: {by} reverses or supersedes {old}, which `## Superseded` does not list — add the row (ruling, by, what still stands) "
+                            "so a reader of one ruling is not misled")
+    return errors, warnings
+
+
 def _handoff(discovery, design, decisions, spikes, late, must_rows, brief_text=""):
     """What the design promised against the epic that names it: (report | None, errors, warnings).
     Acceptance criteria (DAC-##) must appear in epic.md; 1.0 scope rows (SC-##) and deferred spikes in
@@ -178,14 +226,21 @@ def _handoff(discovery, design, decisions, spikes, late, must_rows, brief_text="
                 what = "deferred spike" if i.startswith("SP-") else "1.0 scope row"
                 errors.append(f"hand-off: {what} {i} reaches no row of {ed.name}/features.md — name it in the feature that delivers it, or drop it by name in epic.md")
     if plan:
-        for c in _rows(decisions, r"DD-\d+"):
-            if "ruling" in " ".join(c).lower() and not has(c[0], plan) and not has(c[0], epic):
+        gone = superseded(decisions)[0]        # a ruling a later one reversed is not the epic's to carry
+        for c in _rows(decisions.split("## Superseded", 1)[0], r"DD-\d+"):
+            if "ruling" in " ".join(c).lower() and c[0] not in gone and not has(c[0], plan) and not has(c[0], epic):
                 warnings.append(f"hand-off: ruling {c[0]} is not cited in {ed.name}/plan.md — the epic should carry it as an ED-### and not decide it again")
     return {"epic": ed.name, "acceptance_criteria": len(dacs), "scope_rows": len(scope), "uncovered": uncovered}, errors, warnings
 
 
 def _lint(rd, brief, design, rounds, decisions, spikes, cycle, status):
     errors, warnings = [], []
+    history = _read(rd / "design-history.md")
+    if history:
+        errors, warnings = _distilled(design, history, decisions)
+    elif status == "accepted":
+        warnings.append("handed off without a distilled design — design.md still carries its history (findings, rounds, what was cut); "
+                        "distil it: design-history.md keeps the annotated text, design.md says what is to be built")
     for r in rounds:
         for f in r["findings"]:
             if not _filled(f["outcome"]):
@@ -193,13 +248,13 @@ def _lint(rd, brief, design, rounds, decisions, spikes, cycle, status):
             for rd_id in re.findall(r"DD-\d+", f["outcome"]):
                 if not re.search(rf"\|\s*{rd_id}\s*\|", decisions):
                     errors.append(f"review.md round {r['n']}: finding {f['id']} cites {rd_id}, which decisions.md does not hold")
-    for c in _rows(decisions, r"DD-\d+"):
+    for c in _rows(decisions.split("## Superseded", 1)[0], r"DD-\d+"):
         row = " | ".join(c)
         if "ruling" in row.lower() and not re.search(r"[\"“][^\"”]{2,}[\"”]", row):
             errors.append(f"decisions.md: ruling {c[0]} does not quote the owner's words")
     # a discovery's record must read the same after a squash merge: it cites rounds, findings, rulings and
     # sections, never a commit (spike write-ups may name the versions of the tools they measured)
-    for name in ("brief.md", "design.md", "review.md", "decisions.md", "spikes.md"):
+    for name in ("brief.md", "design.md", "design-history.md", "review.md", "decisions.md", "spikes.md"):
         hit = _COMMIT_REF_RE.search(_read(rd / name))
         if hit:
             warnings.append(f"{name}: cites a commit ({hit.group(0).strip()}) — a merge may squash it away; name the round, finding, ruling or section instead")
@@ -287,7 +342,8 @@ def discovery_report(discovery):
     elif status == "accepted":
         stage, nxt = "accepted", "handed off — a later refinement opens a new cycle (brief.md `## Refinements`)"
     else:
-        stage, nxt = "D6 hand-off", "set brief.md Status to accepted and start the epic with **Discovery**: " + discovery
+        distil = "" if (rd / "design-history.md").exists() else "distil design.md (design-history.md keeps the annotated text) and list the superseded rulings; then "
+        stage, nxt = "D6 hand-off", distil + "set brief.md Status to accepted and start the epic with **Discovery**: " + discovery
     handoff, h_err, h_warn = _handoff(discovery, design, decisions, spikes, stage in ("D5 reconcile", "D6 hand-off", "accepted"), must_rows, brief)
     errors, warnings = errors + h_err, warnings + h_warn
     counts = {k: sum(1 for s in spikes if s["status"] == k) for k in _SPIKE_STATUSES}

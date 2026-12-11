@@ -245,6 +245,23 @@ def test_close_gate():
         check("rigor regulated: change record required at size S", any("change-record.md" in p for p in probs), str(probs))
 
 
+def test_cold_evidence():
+    print("\n═══ cold evidence: what a close may list for removal — it changes nothing ═══")
+    import tempfile
+    from speckit import lint as L
+    with tempfile.TemporaryDirectory() as t:
+        fd = Path(t); (fd / "evidence").mkdir()
+        (fd / "acceptance.md").write_text("AC-002 manual — see evidence/cited.png\n")
+        for n in ("cited.png", "loose.png"):
+            (fd / "evidence" / n).write_bytes(b"x" * 100)
+        (fd / "evidence" / "big.txt").write_text("x" * 50_000)
+        check("no key, not regulated: images are the project's business", L.cold_evidence(fd, None, False) == [])
+        check("a text log over the budget is left as it is", (fd / "evidence" / "big.txt").stat().st_size == 50_000)
+        check("regulated, commit: only the image no document cites is listed", [x["file"] for x in L.cold_evidence(fd, "commit", True)] == ["evidence/loose.png"])
+        r = L.cold_evidence(fd, "external", True)
+        check("external: every committed image is listed, none deleted", len(r) == 2 and (fd / "evidence" / "cited.png").exists(), str(r))
+
+
 def test_scan_and_staleness():
     print("\n═══ diff scan and staleness ═══")
     check("requirements.txt is not documentation", not gitstate._DOC_PATH_RE.search("requirements.txt"))
@@ -526,6 +543,11 @@ def test_lean_evidence_and_ui_acceptance():
     check("a RED result file in which nothing fails is reported", any("no failing test" in m for s, m in f), str(f))
     f = findings({**base, "specs/f/evidence/feature-red.txt": "1 failed\n", "specs/f/evidence/feature-green.txt": "x\n" * 30000})
     check("an evidence log over the size budget is reported: keep the summary, not the log", any(s == "warning" and "feature-green.txt" in m and "summary" in m for s, m in f), str(f))
+    reg = {**base, "specs/git-conventions.md": "rigor: regulated\n"}
+    f = findings({**reg, "specs/f/evidence/feature-red.txt": "1 failed\n", "specs/f/evidence/feature-green.txt": "x\n" * 30000})
+    check("…under rigor regulated it is an error: the log is summarised before it is committed", any(s == "error" and "feature-green.txt" in m and "summary" in m for s, m in f), str(f))
+    f = findings({**reg, "specs/f/evidence/feature-red.txt": "1 failed\n", "specs/f/evidence/feature-green.txt": "$ pytest\n1 passed\n", "specs/f/evidence/T001-probe-db.txt": "x\n" * 30000})
+    check("…regulated too: a small summary passes and a probe is exempt", not any("summary" in m for _, m in f), str(f))
     f = findings({**base, "specs/f/evidence/feature-red.txt": "1 failed\n", "specs/f/evidence/feature-green.txt": "$ pytest\n1 passed\n", "specs/f/evidence/T001-probe-db.txt": "x\n" * 30000})
     check("…a small summary is not, and a probe (data, not a log) is exempt", not any("summary" in m for _, m in f), str(f))
 
@@ -789,6 +811,35 @@ def test_discovery_state():
             check(f"a commit cited in the record is a warning: {cited}", any("cites a commit" in w for w in rs.discovery_report("001-driver")["warnings"]))
     with project({**base, R + "review.md": review(ok_round) + "\nsee round 3, F12, DD-004 and `decided` in §2.4\n"}):
         check("rounds, findings, rulings and plain words are not commits", not any("cites a commit" in w for w in rs.discovery_report("001-driver")["warnings"]))
+    # the hand-off distils design.md; design-history.md keeps the annotated text
+    handed = {**base, **files, R + "spikes.md": done, R + "review.md": review(ok_round, ready)}
+    with project(handed):
+        st = rs.discovery_report("001-driver")
+        check("D6 without a distilled design: the next step says to distil", "distil" in st["next"] and not any("distil" in w for w in st["warnings"]), str(st))
+    with project({**handed, R + "brief.md": accepted}):
+        check("accepted without a distilled design is a warning", any("without a distilled design" in w for w in rs.discovery_report("001-driver")["warnings"]))
+    annotated = design + "\n| ID | In 1.0 |\n|---|---|\n| SC-01 | the loop (F12) |\n| SC-02 | the adapters |\n\n- **DAC-01** it runs\n"
+    clean = "# Design\n> **Distilled**: 2026-12-11 from design-history.md — checked by claude · claude-opus-5-5\n\n| ID | In 1.0 |\n|---|---|\n| SC-01 | the loop |\n| SC-02 | the adapters |\n\n- **DAC-01** it runs\n"
+    dist = {**handed, R + "design-history.md": annotated, R + "design.md": clean}
+    with project(dist):
+        st = rs.discovery_report("001-driver")
+        check("a distilled design with every row, no finding id and a checker is clean", st["stage"] == "D6 hand-off" and "distil" not in st["next"] and not st["errors"] and all("appetite" in w for w in st["warnings"]), str(st))
+    with project({**dist, R + "design.md": clean.replace("| SC-02 | the adapters |\n", "")}):
+        check("a scope row lost in the distillation is an error", any("SC-02" in e and "distillation" in e for e in rs.discovery_report("001-driver")["errors"]))
+    with project({**dist, R + "design.md": clean.replace("the loop", "the loop (F12)")}):
+        check("a finding id left in the distilled design is a warning", any("F12" in w for w in rs.discovery_report("001-driver")["warnings"]))
+    with project({**dist, R + "design.md": clean.replace("checked by claude · claude-opus-5-5", "checked by [agent · model]")}):
+        check("a distilled design without a named checker is a warning", any("names no checker" in w for w in rs.discovery_report("001-driver")["warnings"]))
+    row2 = '| DD-002 | 2026-12-10 | ruling | D2 | keep it? | Cut: DD-001 reversed, the risk of DD-009 accepted again | keep | user: "cut it" | — |\n'
+    with project({**dist, R + "decisions.md": decisions + row2}):
+        ws = rs.discovery_report("001-driver")["warnings"]
+        check("a reversed ruling not listed under Superseded is a warning — only the reversed one", any("DD-001" in w and "Superseded" in w for w in ws) and not any("DD-009" in w for w in ws), str(ws))
+    sup = "\n## Superseded\n\n| Ruling | By | What still stands |\n|---|---|---|\n| DD-001 | DD-002 | nothing |\n"
+    with project({**dist, R + "decisions.md": decisions + row2 + sup}):
+        st = rs.discovery_report("001-driver")
+        check("listed under Superseded: no warning, and the table's rows are not rulings to quote", all("appetite" in w for w in st["warnings"]) and not st["errors"], str(st))
+    d_, n_ = rs.superseded("| DD-005 | d | ruling | D2 | q | No. DD-003 is superseded by DD-004, reversing DD-002 | a | s | — |\n")
+    check("superseded(): ids before a passive word, after an active one", n_ == {"DD-003": "DD-005", "DD-002": "DD-005"}, str(n_))
     with project({"specs/git-conventions.md": "rigor: regulated\ndiscovery_dir: specs/discovery\n", **{k: v for k, v in base.items() if k != "specs/git-conventions.md"}, **files, R + "spikes.md": done, R + "review.md": review(ok_round, ready)}):
         st = rs.discovery_report("001-driver")
         check("regulated: a READY verdict needs a named approver; devil's advocate other-family", any("Approved-by" in e for e in st["errors"]) and st["devils_advocate"] == "other-family", str(st))
@@ -821,7 +872,7 @@ def test_discovery_state():
         check("a ruling the epic plan does not cite is a warning", any("DD-002" in w for w in st["warnings"]) and not any("DD-001" in w for w in st["warnings"]), str(st["warnings"]))
     with project({**full, E + "features.md": "| # | Feature |\n|---|---|\n| 1 | run loop (SC-01) |\n| 2 | adapters — probe SP-002 |\n", E + "epic.md": full[E + "epic.md"] + "\nOut of scope: SC-02 dropped — owner: \"later\"\n", E + "plan.md": "DD-001 DD-002\n"}):
         st = rs.discovery_report("001-driver")
-        check("covered, or dropped in the epic by name: clean (only the missing appetite is warned about)", not st["errors"] and all("appetite" in w for w in st["warnings"]) and st["handoff"]["uncovered"] == [], str(st))
+        check("covered, or dropped in the epic by name: clean (only the missing appetite and the undistilled design are warned about)", not st["errors"] and all("appetite" in w or "distilled" in w for w in st["warnings"]) and st["handoff"]["uncovered"] == [], str(st))
     with project({**handed, R + "design.md": design, R + "brief.md": brief}):
         st = rs.discovery_report("001-driver")
         check("a design without DAC / SC ids at hand-off: a warning that coverage cannot be checked", any("DAC" in w for w in st["warnings"]), str(st["warnings"]))
@@ -864,7 +915,7 @@ def test_discovery_state():
 def main():
     print("═" * 55 + "\n  spec-kit — unit tests of the speckit package\n" + "═" * 55)
     for t in (test_package_shape, test_globs, test_settings_parser, test_freeze_digest, test_artifact_parsers, test_review_rounds, test_epic_files,
-              test_fail_closed_parsing, test_rigor_cannot_be_lowered_silently, test_close_gate, test_scan_and_staleness, test_regulated_lint, test_tool_guard, test_test_integrity, test_existing_projects, test_project_checks, test_change_record_draft, test_lean_evidence_and_ui_acceptance, test_final_review_round, test_recheck_round, test_five_gaps, test_duplicate_adr_numbers, test_discovery_state):
+              test_fail_closed_parsing, test_rigor_cannot_be_lowered_silently, test_close_gate, test_cold_evidence, test_scan_and_staleness, test_regulated_lint, test_tool_guard, test_test_integrity, test_existing_projects, test_project_checks, test_change_record_draft, test_lean_evidence_and_ui_acceptance, test_final_review_round, test_recheck_round, test_five_gaps, test_duplicate_adr_numbers, test_discovery_state):
         try:
             t()
         except Exception as e:                                   # a crash is a failure, with its trace

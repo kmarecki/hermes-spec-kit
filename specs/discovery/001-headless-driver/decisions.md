@@ -82,3 +82,29 @@
 | DD-073 | 2026-12-10 | ruling | D5 | F185: a crashed worker sends no notification (it is the notifier); `CRASHED` shows only in `speckit ps` — accept for 1.0? | Accepted | A watcher outside the worker | user: "yes" | — |
 | DD-074 | 2026-12-10 | ruling | D5 | Round 21, part B: replace the queue for a mid-turn overrule by a `reply` that waits for the turn to end? | The queue stays — a reply returns at once and survives a closed terminal. It is not kept inside the run record: each waiting reply is a file of its own in the run's inbox, written once and never rewritten (the author's answer to the owner's concern, to be corrected if another form was meant) | `reply` waits for the turn and writes the row itself; the queue inside the run record | user: "keep it, but keping quea in text file seems to brittle" | — |
 
+
+## Superseded
+
+Rulings a later ruling reversed, replaced or narrowed — written at the hand-off (2026-12-11). The rows above are
+unchanged; read a ruling listed here together with the one that followed it.
+
+| Ruling | By | What still stands |
+|---|---|---|
+| DD-005 | DD-063 | Nothing in 1.0 — it describes where the 2.0 guard is installed |
+| DD-008 | DD-063 | Everything except "the hook installer stays in 1.0": the installer is 2.0 |
+| DD-011 | DD-050 | No cost; the model and the run time for every phase; tokens for headless turns only, not for interactive phases |
+| DD-013 | DD-049, DD-055 | 1.0 handles a Claude limit — by a pause that names the reset time and that the owner resumes, not by waiting for the reset |
+| DD-014 | DD-068 | The runtimes' sandboxes are planned for 2.0; the clean runner environment is no longer a 1.0 option |
+| DD-017 | DD-069 | Each `final_review` value is a rule of its own and ADR 0003 is amended; of the two new values only `other-model` is 1.0 |
+| DD-024 | DD-069 | Canonical ids are required and checked for `other-model`; the `other-family` half is 2.0 |
+| DD-040 | DD-046 | Nothing — the ticket queue is cut; lock order is the operating system's (DD-018 stands) |
+| DD-041 | DD-048, DD-053 | Automatic updates stay off; no version is vetted or refused |
+| DD-048 | DD-053 | `speckit vet` is cut; the hand-kept list and the refusal of unlisted versions are not kept either |
+| DD-051 | DD-068 | Nothing in 1.0 — the pattern deny-list moves to 2.0 with the clean environment |
+| DD-056 | DD-057 | The versions are called 1.0 / 2.0 / 3.0; the names were replaced inside quoted words too |
+| DD-065 | DD-071 | Nothing — there is no clean-up command per lock in 1.0; the locked command owns the stack's life |
+| DD-019 | DD-063 | Dormant: an accepted risk of the guard, which is 2.0 |
+| DD-020 | DD-063 | Dormant: an accepted risk of the guard, which is 2.0 |
+| DD-030 | DD-063 | Dormant: an accepted risk of the guard, which is 2.0 |
+| DD-033 | DD-063 | Dormant: an accepted risk of the guard, which is 2.0 |
+| DD-034 | DD-063 | Dormant: an accepted risk of the guard, which is 2.0 |

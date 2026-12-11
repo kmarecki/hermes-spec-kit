@@ -8,6 +8,36 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed — a hand-off distils the design; a close leaves design documents clean
+- **`spec-kit-discovery` D6 distils `design.md`.** Through its cycles a discovery design collects finding
+  ids, rounds, the story of what was cut and mechanisms that moved to a later version; a reader who meets
+  the old text beside the new builds the wrong thing. At the hand-off the annotated text moves to
+  `design-history.md` (cold), `design.md` is written again as what is to be built — every `SC-##` and
+  `DAC-##` kept, later versions a line each — `decisions.md` gains `## Superseded` (ruling, by, what still
+  stands), and a reader other than the author checks the copy (`**Distilled**: … checked by …`).
+  The epic reads the brief, the distilled design, the rulings in force and the spikes — not `review.md`
+  or `design-history.md`.
+- `discovery_status` checks it once `design-history.md` exists: a scope row or criterion lost from
+  `design.md` is an error; a finding id left in it, no named checker, a reversed ruling missing from
+  `## Superseded`, and a hand-off without a distilled design are warnings. A superseded ruling is no
+  longer asked of the epic plan.
+- **A feature close leaves design documents saying what is built now** (`spec-kit-summarize`): present
+  tense, no bug / task / round ids, no replaced text beside the new. Lint warns when `## Current Design`
+  of a closed feature cites a bug, a fix task or a round.
+- **The close lists evidence that may leave the tree** (`archive_feature`, `references/evidence.md` Cold
+  evidence). Measured on a regulated project with 79 features: 173 MB under `specs/`, 75 % of it committed
+  screenshots. On a closed feature the tool returns `evidence_remove` — result files over 100 KB and images
+  the project keeps outside git or that no document cites — for one line of the close's approval list. It
+  changes and deletes no evidence file; text logs stay as written.
+- **The close promotes what the seam probes found** (`spec-kit-summarize` [Seam findings]): for each probe
+  of the feature, what the next agent would get wrong without it goes — in one to three lines, through the
+  approval list — into the module design doc's seam row (a new *Traps* column) or AGENTS.md; `close.md`
+  records `**Seam findings**:`. The probe file itself stays cold.
+- **Under rigor regulated a text evidence log over 20 KB is a lint error** (a warning elsewhere): the log
+  is summarised before it is committed. Probes stay exempt, and a closed feature is not judged again.
+- The driver discovery (`specs/discovery/001-headless-driver`) is distilled: 213 finding and ruling tags
+  down to rulings and spikes only, the 2.0 guard and clean-environment designs reduced to roadmap lines.
+
 ### Fixed — a discovery's record survives a squash and a late review
 - A discovery's files no longer cite commits: `discovery_status` warns when the brief, the design, the
   review, the rulings or the spike plan name a commit hash or range — a squash merge would leave the

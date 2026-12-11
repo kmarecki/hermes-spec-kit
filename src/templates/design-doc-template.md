@@ -24,8 +24,8 @@ that starts it and where it ends.]
 
 ## Seams and contracts
 
-| Seam | Kind (DB function / HTTP contract / message / file / service) | Contract | Owner |
-|------|------|----------|-------|
+| Seam | Kind (DB function / HTTP contract / message / file / service) | Contract | Owner | Traps (what a probe found that the contract does not say — 1–3 lines, `probe:` file) |
+|------|------|----------|-------|-------|
 
 ## Invariants and security
 
@@ -46,6 +46,6 @@ that starts it and where it ends.]
 | ADR | Title | Status |
 |-----|-------|--------|
 
-## Change log *(one line per feature close that patched this page)*
+## Change log *(one line per feature close that patched this page — the only place this page tells its history; the sections above say what is built now)*
 
 - [DATE] [feature] — [what changed in the design]
