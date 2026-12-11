@@ -24,8 +24,8 @@ that starts it and where it ends.]
 
 ## Seams and contracts
 
-| Seam | Kind (DB function / HTTP contract / message / file / service) | Contract | Owner |
-|------|------|----------|-------|
+| Seam | Kind (DB function / HTTP contract / message / file / service) | Contract | Owner | Traps (what a probe found that the contract does not say — 1–3 lines, `probe:` file) |
+|------|------|----------|-------|-------|
 
 ## Invariants and security
 

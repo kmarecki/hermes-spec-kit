@@ -128,7 +128,7 @@ def _rule_evidence_size(c):
            and "-probe-" not in p.name and p.stat().st_size > EVIDENCE_LOG_BUDGET]
     results = [(p.name, p.stat().st_size) for p in sorted((fd / "evidence").glob("*")) if p.is_file() and p.suffix.lower() in (".xml", ".trx") and p.stat().st_size > RESULT_FILE_BUDGET]
     return [{"file": f"evidence/{name}", "severity": "warning", "msg": f"evidence/{name} is a {size // 1024} KB result file — a run's result file is read, not committed: pass its path to acceptance_freeze(red_results=…) / acceptance_status(results=…), which record the outcome per criterion, and keep a summary (or only this feature's filtered run) in evidence/ (references/evidence.md)"}
-            for name, size in results] + [{"file": f"evidence/{name}", "severity": "warning", "msg": f"evidence/{name} is {size // 1024} KB — keep the summary, not the log: the command, its exit code, the totals and the names of failing tests; the full output stays in CI or the runner's report (references/evidence.md)"}
+            for name, size in results] + [{"file": f"evidence/{name}", "severity": "error" if c.regulated else "warning", "msg": f"evidence/{name} is {size // 1024} KB — keep the summary, not the log: the command, its exit code, the totals and the names of failing tests; the full output stays in CI or the runner's report (references/evidence.md)"}
             for name, size in big]
 
 

@@ -37,7 +37,9 @@ on line 1, before those two.
    `feature-green.*`), not one pair per phase; size L keeps the pair per phase.
 3. **A text evidence file is a summary**: the command, its exit code, the totals, the names of
    failing tests — a screenful. The full output stays in CI or the runner's report; lint warns
-   above 20 KB (probes are data and exempt). The same for traces, videos and screenshots of an
+   above 20 KB — under rigor regulated that is an error, so the log is summarised before it is
+   committed and never rewritten afterwards (probes are data and exempt; a closed feature's
+   evidence is not judged again). The same for traces, videos and screenshots of an
    e2e run (`evidence_images`).
 
 | File | When |
@@ -65,7 +67,7 @@ task without a RED file (P3; P2 for `[AC-###]` tests) and a done `[SEAM]` withou
 After the close nothing reads a result file or a screenshot again: the outcome is in the documents
 (`change-record.md` `## Facts`, `acceptance.md`, the last review round). `archive_feature`, run by the close,
 returns `evidence_remove` and **changes no evidence file** — text logs stay exactly as written, whatever their size
-(lint's 20 KB warning during the work is what keeps them summaries):
+(lint's 20 KB rule during the work — a warning, an error under rigor regulated — is what keeps them summaries):
 
 | Evidence | Listed for removal when | Why it is safe |
 |---|---|---|

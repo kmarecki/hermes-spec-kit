@@ -40,6 +40,7 @@ Unverified claims: [bug ids / none]. Open questions: [what is still undecided �
 | | decisions.md D-n / plan Round n / review Q-n | cross-feature / hard to reverse / re-litigable / contradicts ADR NNNN — or feature-local | new / supersedes NNNN / evidence appended / feature-local | docs/adr/NNNN-….md |
 
 **ADR index**: updated / n/a · **AGENTS.md**: [updated — sections / no change needed — why]
+**Seam findings**: [promoted — design doc §Seams / AGENTS.md section: the trap in a few words · none — the seams behaved as documented · n/a — no probe]
 
 ## Reopened — [YYYY-MM-DD] *(appended on reopen, original close above untouched)*
 

@@ -92,6 +92,23 @@ WRONG or INCOMPLETE — commands, layout, boundaries, versions, dependencies, co
 debt, ADR list, the spec-kit block. No narrative, no changelog. Targeted patch per section →
 the approval list → apply approved ones only. Record "updated — <sections>" or "no change needed — <why>".
 
+## Seam findings
+A probe measures what nobody could guess — a flag that changes behaviour, a default that differs from the
+documentation, an order two systems disagree on — and its file goes cold with the close (`preflight.md`: cold
+files are opened only for a question that needs them). So the finding is promoted, not the file:
+```
+FOR each evidence/*-probe-<seam>.txt of this feature (and each BF-###-probe-*):
+  ASK: what would the next agent get wrong at this seam without having read the probe?
+  nothing (the seam behaved as documented) → no line
+  else → 1–3 lines: the trap, what to do instead, `probe: specs/<feature>/evidence/<file>`
+    WHERE: the module design doc's "Seams and contracts" → the seam's Traps cell (design_dir kept)
+           else AGENTS.md → the section on that system or on known traps
+    an ADR is for a decision; a trap is a fact — do not write an ADR for it
+  a line already there that the probe contradicts → replace it (a design document says what holds now)
+→ each line into the approval list; close.md records "Seam findings: promoted — <where> / none — <why>"
+```
+Never paste the probe's output; never promote personal, production or licensed data.
+
 ## Runbooks and changelog (optional — only what the project keeps)
 ```
 RUNBOOKS = git-conventions runbooks_dir (absent → skip): grep the runbooks for commands, settings,

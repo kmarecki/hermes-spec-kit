@@ -27,7 +27,7 @@ metadata:
 1. Tasks and bugs: count; mark done tasks `[X]` only; **never change a bug status**; `claimed` bugs → *Unverified claims*.
 2. Evidence table [Evidence table]. No oracle → ❌ unverified.
 3. Gaps and health, as deep as the level asks [Gap analysis]. A ❌ Not Done gap → **BLOCK**: do not write `close.md`; log the bug, route `bugfix [feature]` [Not Done].
-4. Draft, do not ask yet: the spec / plan patch per deviation; ADRs that pass the bar [ADRs]; targeted patches to AGENTS.md and the files restating it [AGENTS.md]; runbooks and changelog [Runbooks and changelog]; design docs, the epic row and its follow-ups [Design doc and epic row] — only what the project keeps.
+4. Draft, do not ask yet: the spec / plan patch per deviation; ADRs that pass the bar [ADRs]; targeted patches to AGENTS.md and the files restating it [AGENTS.md]; what each seam probe found that the next agent would get wrong, in 1–3 lines where it will be read [Seam findings]; runbooks and changelog [Runbooks and changelog]; design docs, the epic row and its follow-ups [Design doc and epic row] — only what the project keeps.
 5. **ONE approval** [Approval list]: every draft of step 4 in one numbered list; the user strikes what they reject; **WAIT** once; apply the rest. P1: this is the only confirmation.
 6. Regenerate `plan.md` → `## Current Design`; update the ADR index.
 7. Write `close.md` (`spec-kit/templates/close-template.md`); `## Facts` = `facts_md` from `mcp_spec_kit_close_feature`, pasted once [Facts block].

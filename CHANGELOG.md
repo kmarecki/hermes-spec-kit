@@ -29,6 +29,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
   screenshots. On a closed feature the tool returns `evidence_remove` — result files over 100 KB and images
   the project keeps outside git or that no document cites — for one line of the close's approval list. It
   changes and deletes no evidence file; text logs stay as written.
+- **The close promotes what the seam probes found** (`spec-kit-summarize` [Seam findings]): for each probe
+  of the feature, what the next agent would get wrong without it goes — in one to three lines, through the
+  approval list — into the module design doc's seam row (a new *Traps* column) or AGENTS.md; `close.md`
+  records `**Seam findings**:`. The probe file itself stays cold.
+- **Under rigor regulated a text evidence log over 20 KB is a lint error** (a warning elsewhere): the log
+  is summarised before it is committed. Probes stay exempt, and a closed feature is not judged again.
 - The driver discovery (`specs/discovery/001-headless-driver`) is distilled: 213 finding and ruling tags
   down to rulings and spikes only, the 2.0 guard and clean-environment designs reduced to roadmap lines.
 

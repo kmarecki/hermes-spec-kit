@@ -543,6 +543,11 @@ def test_lean_evidence_and_ui_acceptance():
     check("a RED result file in which nothing fails is reported", any("no failing test" in m for s, m in f), str(f))
     f = findings({**base, "specs/f/evidence/feature-red.txt": "1 failed\n", "specs/f/evidence/feature-green.txt": "x\n" * 30000})
     check("an evidence log over the size budget is reported: keep the summary, not the log", any(s == "warning" and "feature-green.txt" in m and "summary" in m for s, m in f), str(f))
+    reg = {**base, "specs/git-conventions.md": "rigor: regulated\n"}
+    f = findings({**reg, "specs/f/evidence/feature-red.txt": "1 failed\n", "specs/f/evidence/feature-green.txt": "x\n" * 30000})
+    check("…under rigor regulated it is an error: the log is summarised before it is committed", any(s == "error" and "feature-green.txt" in m and "summary" in m for s, m in f), str(f))
+    f = findings({**reg, "specs/f/evidence/feature-red.txt": "1 failed\n", "specs/f/evidence/feature-green.txt": "$ pytest\n1 passed\n", "specs/f/evidence/T001-probe-db.txt": "x\n" * 30000})
+    check("…regulated too: a small summary passes and a probe is exempt", not any("summary" in m for _, m in f), str(f))
     f = findings({**base, "specs/f/evidence/feature-red.txt": "1 failed\n", "specs/f/evidence/feature-green.txt": "$ pytest\n1 passed\n", "specs/f/evidence/T001-probe-db.txt": "x\n" * 30000})
     check("…a small summary is not, and a probe (data, not a log) is exempt", not any("summary" in m for _, m in f), str(f))
 
