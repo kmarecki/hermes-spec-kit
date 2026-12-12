@@ -1,0 +1,5 @@
+RESULT: PASS
+ci:48904519868 — workflow "spec-kit tests" (mcp-tests.yml), event pull_request (PR #12), source commit 12694743d3af10f3daaac22c31864f105898b942
+test: success (44s) — job 150403837893
+read 2026-12-12T00:17:32Z with: gh run list --branch feat/001-phase-holds-with-bugs --limit 1 --json databaseId,headSha,conclusion,status
+Note: the workflow's push trigger is branches: ["*"], which matches no branch name with a slash; the run exists because the draft PR was opened.

@@ -1,0 +1,11 @@
+{
+ "success": true,
+ "base": "origin/initial-design",
+ "merge_base": "b0993b8dea58",
+ "behind_base": 0,
+ "files_changed": 8,
+ "errors": 0,
+ "warnings": 0,
+ "findings": [],
+ "scanned_at": "2026-12-12T00:12:09+00:00"
+}
