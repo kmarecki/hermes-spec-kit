@@ -76,3 +76,58 @@ Not written by the reviewer (one file only): `evidence/final-test.txt`, `evidenc
 - Follow-ups (MEDIUM — the owner chooses: defer / fix now / drop): Q3 and Q5 recommended with the batch (same functions); Q4 a wording change or a ruling; Q6 a follow-up. From §4: O4's silent spellings, O7's "Never auto-close" wording and the open `ask` at the close gate.
 - Awaiting the owner: the assumptions marked `Confirm at: final-review` — D-002, D-004, D-005, D-007 (Q1 bears on it), D-008. D-003 is settled by the ruling D-006, but its cell does not say so.
 - PR description: add the two findings and their fixes; the strongest objection (O1 / O2) and its answer: 35 640 states, no exception, no "go on" the actions do not offer.
+
+## Round 2 — 2026-12-12 — self-review by claude (fresh context: yes) · model: claude-fable-5-2
+
+**Verdict**: NOT READY
+**Reviewed-commit**: 618fbed
+**Base**: origin/initial-design @ 97c2dac (feature 001 is merged there; the merge 2372bb0 brings nothing outside `specs/` — `git diff bc35732..2372bb0 -- . ':(exclude)specs'` is empty)
+**Counts**: CRITICAL 0 · HIGH 1 (Q7; Q1 and Q2 as found are fixed) · MEDIUM 1 (Q8) · checklist failures 0 · awaiting owner 5
+
+Delta `bc35732..618fbed` outside specs: 19 files — `server.py`, `artifacts.py`, `state.py`, `lint.py`, the two test files, the implement procedure, CHANGELOG, server README, line references in 10 docs. Nothing already ✅ is re-derived. Acceptance: pending — one round after the review. This is the second code round of `review_max_rounds: 2`: with Q7 open the next step is the owner's (another fix round · defer Q7 by a ruling · accept the risk), quoted as `**Cap-decision**:` in the next round.
+
+### 1. Spec conformance — the delta
+
+| ID | Requirement (short) | Verdict | Code / evidence | Why |
+|----|---------------------|---------|-----------------|-----|
+| FR-005 | the answer never contradicts the listed actions | ⚠️ partial | `server.py:221-223` | Q7 — one family of states left, in the default order |
+
+Frozen test file changed since RED (`test_units.py`, lint warns, `test_freeze: diff`) — read `git diff bc35732..618fbed`: 9 checks added (the held bug ×4, the word `answered` ×4, the regulated cap); two fixtures gain the `ruling` row the stricter rule asks for, one no-op `.replace` removed. No assertion is loosened and no check removed: nothing weakens a criterion. `test_skills.py` unchanged.
+The fixes against "behaviour beyond the finding": the held bug (an open `ask` row that names `BUG-NNN`) and `e2e_env: preview` are the fixes Q1 and Q6 proposed, stated in plan.md "Final review, round 1"; no new key, tool or setting. One new output key, `held_bugs` (Q8).
+
+### 2. Rules — the delta
+
+P1 ✅ (`_held_bugs` in `artifacts.py`, `_owner_holds_review` in `state.py`; package-shape check passes) · P2 ✅ (`server.py` calls `_owner_holds_review`, holds no rule of its own beyond listing) · P3 ✅ (only the procedure changed; the screen needed no change) · P4 ✅ parity check passes · skill set 349 995 B ≤ 350 000 · P5 ✅ except the README sentence under Q7.
+
+### 3. Findings
+
+| ID | Severity | Category | `path:line` | Finding | Fix | Task | Fix commit | Verified by |
+|----|----------|----------|-------------|---------|-----|------|------------|-------------|
+| Q1 | HIGH | logic | `spec-kit-mcp-server/speckit/state.py:162-168` | fixed — a bug an open `ask` names is held: stop, task and bug listed, no `bugfix` offered | — | BF-001 | 618fbed | self-review by claude (fresh context): `targeted.py` re-run (the Round 1 case now `stop: true`, actions = the blocked advance only); `r2a.py`: held + another open bug → bugfix for 1; held alone, every task done → stop; the ask answered by a ruling → bugfix; `BUG-3` = `BUG-003`; mutants N1, N2, N3, N13 killed by AC-003 checks, N4 by the stdio check; ci:48910529897 |
+| Q2 | HIGH | logic (FR-005 MUST) | `spec-kit-mcp-server/server.py:209-216` | fixed as found — no review and no round listed while a task is open; `owner_decision` listed where the owner holds the review (cap, AWAITING-OWNER, approval, cap decision). What is left in the other order is Q7 | — | BF-002 | 618fbed | same reviewer: `t2.py`, `t3.py` re-run (BF blocked on env / an `ask`: stop, actions = blocked advance + verify; regulated past the cap: `owner_decision`); fuzz 47 520 states: 0 with `final_review` or `close_feature` beside a stop, 0 with a review or round listed while a task is open, 0 "go on" naming a step not offered; mutants N7, N12 killed over stdio; ci:48910529897 |
+| Q3 | MEDIUM | data | `spec-kit-mcp-server/speckit/artifacts.py:103` | fixed — only `answered D-<n>` with D-<n> a `ruling` row of the table closes a question; else it stays open and lint says why | — | BF-003 | 618fbed | same reviewer: `t3.py` and 21 spellings in `r2a.py` — `answered`, `answered D-099`, `answered D-002` (itself), a row of kind assumption or `ruling (owner)`, a ruling in another table, `answered D-0030` → still open; `Answered: D-003`, `**answered** D-3`, `answered (D-003)` → closed; mutants N5, N6, N10 killed; ci:48910529897 |
+| Q4 | MEDIUM | skills | `src/references/skills/spec-kit-implement.md:150-151` | fixed — "noted for the review; a DRAFT PR only by the PR rule of commits.md"; CHANGELOG agrees | — | BF-004 | 618fbed | same reviewer: read against `commits.md:50-53` and FR-008 |
+| Q5 | MEDIUM | tests | `spec-kit-mcp-server/test_units.py:406` | fixed — the regulated stop past the cap has its check; phase 5 is checked over stdio | — | BF-005 | 618fbed | same reviewer: the Round 1 survivor (N11) is now killed; 12 of 13 new mutants killed — N9 survives (nothing checks that `owner_decision` is listed when a task or bug is open in phase 5) |
+| Q6 | MEDIUM | skills | `src/references/skills/spec-kit-implement.md:93` | fixed — "or e2e_env: preview (the pipeline's) → go on" | — | BF-006 | 618fbed | same reviewer: read against `acceptance.md:107-110`; byte count unchanged |
+| Q7 | HIGH | logic (FR-005 MUST) | `spec-kit-mcp-server/server.py:221-223` | `stop: true` with an unblocked `accept` still listed, in the order `acceptance_run: before-review` — the value when the key is absent. (a) On the normal path, new with BF-001: every task done, the only open bug held by an open `ask`, no passing round yet → `stop.why` "everything open waits: BUG-003 on the open question that names it", actions = advance_to_close (blocked), **accept** (`r2a.py`, third case; also status reopened). (b) Off the normal path: the review held by the owner (cap, AWAITING-OWNER, approval) while the round is due → stop, `accept` listed, **no** `owner_decision` (156 fuzz states, also close-blocked). The server README now says the two "do not disagree" (`README.md:166-167`). Nothing wrong is written in these states: the agent stops while a round is on offer | in the `else` branch offer `accept` only when `stop` would not halt (no owner hold, not only held bugs), list `owner_decision` there; one check per case | BF-007 — for the implementer | | |
+| Q8 | MEDIUM | docs | `src/skills/spec-kit-workflow.md:32` | `owner_decision` is now also listed for AWAITING-OWNER and a missing approval (a change for projects that never use the tag); the route still reads "the review cap is reached". `held_bugs` (`get_feature_state`) is in no document | reword within the byte budget (5 bytes left); name the key in the README table | deferred — the owner chooses | | |
+
+### 4. What was run for this round
+
+| # | Objection | Result | Outcome |
+|---|-----------|--------|---------|
+| O8 | the three suites and the pipeline at the new head | units 338 ✓, workflow 402 ✓, skills 362 ✓, each exit 0; ci:48910529897 (headSha 618fbed, job `test` success); `diff_scan` against origin/initial-design: 34 files, 0 errors, 0 warnings, behind base 0 | rebutted |
+| O9 | a state still raises, or stop and the actions disagree: 47 520 states (the Round 1 grid + an `ask` naming the bug open / answered / "answered" without a ruling + a second open bug; no close, close, stamped close) | 0 exceptions, null as row 1 says; the only stop with a doable action listed is `accept`: 540 states = the user's words on manual criteria (the action is that wait — not a finding) and Q7 | accepted → BF-007 |
+| O10 | removing the review / round offer changed projects that never use the tag: base (feature 001) and head on 7 920 untagged states | phase, status, card, lint and context.md identical. Actions differ in 4 192: no `accept` / `final_review` while a task is open (1 080 — right: the review's own prerequisite is every task `[X]`, the round belongs to the final code; an open `BF-###` in phase 5 used to get the offer and `advance_to_close` already said "tasks not done"), `owner_decision` added or in place of `final_review` / `accept` where the owner holds the review (3 004 — Q8), order only (108) | rebutted (Q8 for the wording) |
+| O11 | the remapped line references | 278 resolved against bc35732: 67 moved, all hold the same source line | rebutted |
+| O12 | spellings around the held bug | `bug-003` in lower case in the `ask` row is not held (the bugfix is offered); a claimed bug or one not in bugs.md is not held; two asks naming the bug, one answered → still held | deferred (follow-up: lower case) |
+
+### 5. Merge checklist — the delta
+
+G1 · G5 · G6 · G8 ✅ `diff_scan` re-run at 618fbed · G3 ✅ suites run by the reviewer + ci:48910529897 · G10 ✅ CHANGELOG and README carry the held bug and the ruling rule (Q8: the key name) · G14 ✅ · P1 – P5 ✅ (§2). Not saved by the reviewer (one file only): `evidence/final-test.txt`, `evidence/final-ci.txt`; `evidence/feature-green.txt` still records the run of 00:36 (329 / 399 / 362) — the fix batch has no saved GREEN, the pipeline run is its record.
+
+### 6. Outcome
+
+- `BF-###` tasks (HIGH): BF-007 (Q7) — not added by the reviewer; lint warns until it is in tasks.md. The cap is reached: **the owner decides** before any further fix or review.
+- Follow-ups (MEDIUM — the owner chooses): Q8; N9's missing check; lower-case bug ids in an `ask` row; from Round 1: O4's silent spellings, "Never auto-close", an open `ask` at the close gate.
+- Awaiting the owner: D-002, D-004, D-005, D-007, D-008 (`Confirm at: final-review`); D-003 is now marked confirmed.
