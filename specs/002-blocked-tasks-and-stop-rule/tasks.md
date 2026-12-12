@@ -30,12 +30,12 @@
 
 ## Final-review findings (round 1)
 
-- [ ] BF-001 fix Q1 — spec-kit-mcp-server/speckit/state.py, spec-kit-mcp-server/speckit/artifacts.py, spec-kit-mcp-server/test_units.py
-- [ ] BF-002 fix Q2 — spec-kit-mcp-server/server.py, spec-kit-mcp-server/speckit/state.py, spec-kit-mcp-server/test_workflow.py
-- [ ] BF-003 fix Q3 — spec-kit-mcp-server/speckit/artifacts.py, spec-kit-mcp-server/speckit/lint.py, spec-kit-mcp-server/test_units.py
-- [ ] BF-004 fix Q4 — src/references/skills/spec-kit-implement.md, CHANGELOG.md
-- [ ] BF-005 fix Q5 — spec-kit-mcp-server/test_units.py, spec-kit-mcp-server/test_workflow.py
-- [ ] BF-006 fix Q6 — src/references/skills/spec-kit-implement.md
+- [X] BF-001 fix Q1 — spec-kit-mcp-server/speckit/state.py, spec-kit-mcp-server/speckit/artifacts.py, spec-kit-mcp-server/test_units.py
+- [X] BF-002 fix Q2 — spec-kit-mcp-server/server.py, spec-kit-mcp-server/speckit/state.py, spec-kit-mcp-server/test_workflow.py
+- [X] BF-003 fix Q3 — spec-kit-mcp-server/speckit/artifacts.py, spec-kit-mcp-server/speckit/lint.py, spec-kit-mcp-server/test_units.py
+- [X] BF-004 fix Q4 — src/references/skills/spec-kit-implement.md, CHANGELOG.md
+- [X] BF-005 fix Q5 — spec-kit-mcp-server/test_units.py, spec-kit-mcp-server/test_workflow.py
+- [X] BF-006 fix Q6 — src/references/skills/spec-kit-implement.md
 
 ## Dependencies & Execution Order
 

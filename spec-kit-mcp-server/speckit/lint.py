@@ -300,6 +300,8 @@ def _rule_blocked(c):
                 warn("tasks.md", f"{tid}: [BLOCKED: env] without evidence/{tid}-env.txt — save the output of the readiness and start commands (acceptance_e2e_ready, run_local)")
     held = {_ref_key(t["blocked"]) for t in tasks if t.get("blocked")}
     for a in _asks(fd):
+        if a["unruled"]:
+            warn("decisions.md", f"{a['id']}: says 'answered' but names no `ruling` row of this table — a question is closed by 'answered D-<n>' where D-<n> quotes the user; until then it is open")
         if not a["cells_ok"]:
             warn("decisions.md", f"{a['id']}: the `ask` row has a different number of cells than the header (a `|` inside a cell?) — its last cell is read as the answer")
         if a["open"] and not a["nothing"] and ("D", a["num"]) not in held:

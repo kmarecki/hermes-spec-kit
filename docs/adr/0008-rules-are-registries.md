@@ -25,7 +25,7 @@ The logic lives in the `speckit` package, whose modules import downwards only. A
 
 ## Evidence
 
-`speckit/lint.py:681`, `speckit/scan.py:256`, `speckit/settings.py:151`, `test_units.py:43`.
+`speckit/lint.py:683`, `speckit/scan.py:256`, `speckit/settings.py:151`, `test_units.py:43`.
 
 ## Related
 

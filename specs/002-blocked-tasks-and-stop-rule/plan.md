@@ -42,9 +42,9 @@ Principle 3 (modules import downwards, rules in registries): the lint rule is a 
 
 **What a reference means** (D-007). `BUG-<n>`: the task waits for that bug's fix; the bugfix chain does it, so it is never a reason to stop. `D-<n>`: an open question (below). `env`: the environment did not come up; `evidence/<task>-env.txt` holds the output of the readiness and start commands. A reference is **settled** when the bug is no longer open or in-progress (or is only in the archive), or the decisions row is not an open `ask`; a task on a settled reference counts as unblocked — the answer is "remove the tag and take it up".
 
-**The open question.** A decisions.md row whose Kind is `ask` (any case). It is open until the last cell of its row starts with `answered` (backticks and case ignored) — the convention of an assumption's `confirmed …`; the answer itself is a later `ruling` row. `_open_asks(fd)` reads the last cell, not the column name, so a table without `Confirm at` still closes a question. A row that says `blocks: nothing` in any cell is not expected to have tagged tasks.
+**The open question.** A decisions.md row whose Kind is `ask` (any case). It is open until the last cell of its row starts with `answered` (backticks and case ignored) — the convention of an assumption's `confirmed …`; the answer itself is a later `ruling` row. `_asks(fd)` reads the last cell, not the column name, so a table without `Confirm at` still closes a question. A row that says `blocks: nothing` in any cell is not expected to have tagged tasks.
 
-**The waiting list.** `state["waiting"]`: one entry per blocked task — `task`, `on`, `settled` — and one per open question — `ask`, `tasks`. `state["tasks"]["blocked"]` counts the tasks blocked on an unsettled reference; the phase card's task line gains `· N blocked` after the BF count when it is not zero (ten lines, same order — `_context_md` picks them by index). context.md gains one `waiting:` line, since it is what an agent reads first after a compaction.
+**The waiting list.** `state["waiting"]`: one entry per blocked task — `task`, `on`, `settled` — and one per open question — `ask`, `tasks`. `state["open_tasks"]` lists the open tasks as `ready` or `blocked` (on an unsettled reference); the phase card's task line gains `· N blocked` after the BF count when it is not zero (ten lines, same order — `_context_md` picks them by index). context.md gains one `waiting:` line, since it is what an agent reads first after a compaction.
 
 **Lint** — `_rule_blocked` in `RULES`: errors — an unresolved reference, a malformed tag, a tag on a line that is not a task; warnings — the tag on a done task, a settled reference, `env` without its evidence file, an `ask` row whose cell count differs from the header's, an open `ask` no task is blocked on and that does not say `blocks: nothing` (an error under rigor regulated).
 
@@ -55,8 +55,8 @@ Principle 3 (modules import downwards, rules in registries): the lint rule is a 
 | 1 | before phase 4 · closed · phase 4 with no task done | none — the owner's confirmations and the pre-implement review are not on disk |
 | 2 | the final review at its cap, AWAITING-OWNER, or missing a required approval (phase 4 or 5, a bug open or not) | stop — the review's own message |
 | 3 | an open task that is not blocked, or blocked on a settled reference | go on — `spec-kit-implement`, those task ids; `tasks` leaves the blocked ones out |
-| 4 | a bug open or in-progress | go on — the bugfix chain (`spec-kit-workflow`, bugfix) |
-| 5 | every open task waits on an open `ask` or `env` | stop — each task with what it waits on |
+| 4 | a bug open or in-progress that no open question names | go on — the bugfix chain (`spec-kit-workflow`, bugfix) |
+| 5 | every open task waits on an open `ask` or `env`, or the only open bugs are named by an open `ask` | stop — each task and bug with what it waits on |
 | 6 | phase 5 — the final review due (none, stale, NOT READY) where it comes first | go on — `spec-kit-review` (final); a NOT READY round's findings are filed first |
 | 7 | phase 5 — the acceptance round due; `after-review` and its latest round leaves only manual criteria without the user's words | stop — the criteria |
 | 8 | phase 5 — the acceptance round due otherwise | go on — `spec-kit-test` (accept) |
@@ -95,6 +95,15 @@ No CRITICAL. Fourteen findings and five objections, each answered:
 | O3 D-003 hurts most if wrong | settled by D-006 |
 | O4 a bug only in the archive is settled by definition | accepted — F1 |
 | O5 an `ask` can launder a blocking question | accepted — FR-004: tasks that read what the answer may change are tagged; the thing asked about is not done |
+
+## Final review, round 1 — what the fix batch changed (2026-12-12)
+
+- Q1: a defect the feature may not fix is a bug and an open question that names it; such a bug is **held** — rows 4 and 5 above, `state["held_bugs"]`, and the `bugfix` action leaves it out.
+- Q2: `available_actions` offers no review and no round while a task is open, and puts `owner_decision` first whenever only the owner can move the review (cap, AWAITING-OWNER, approval, cap decision) — the same function decides both (`_owner_holds_review`).
+- Q3: a question is closed by `answered D-<n>` where D-<n> is a `ruling` row; the word alone closes nothing and lint says so.
+- Q4: no pipeline run for the head commit is noted for the review; a draft PR only by the PR rule of `commits.md`.
+- Q5: checks for the regulated stop past the cap and, over stdio, for the cases of Q1 and Q2.
+- Q6: `e2e_env: preview` needs no local stack — the environment step goes on.
 
 ## Rounds (ADR log)
 

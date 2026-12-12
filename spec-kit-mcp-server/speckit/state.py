@@ -2,7 +2,7 @@
 
 import re
 
-from .artifacts import _assumptions, _implemented_by, _parse_acs, _parse_bugs, _parse_tasks, _task_label, _waiting
+from .artifacts import _assumptions, _implemented_by, _parse_acs, _held_bugs, _parse_bugs, _parse_tasks, _task_label, _waiting
 from .core import (
     ACCEPTANCE, CLOSE_DOCS, FINAL_REVIEW, PHASES, PREREQUISITES, TRACKED_ARTIFACTS,
     _HISTORY_RE, _ROUND_RE, _feature_dir, _now,
@@ -106,6 +106,7 @@ def _derive(feature):
         "open_tasks": {"ready": [t["id"] for t in tasks if not t["done"] and t["id"] not in held],
                        "blocked": [t["id"] for t in tasks if not t["done"] and t["id"] in held]},
         "waiting": waiting,
+        "held_bugs": _held_bugs(fd, bugs),   # open bugs an open question names — not for the bugfix chain
         "bugs": {"total": len(bugs), "open": len(open_bugs), "claimed": len(claimed),
                  "verified": sum(b["status"] == "verified" for b in bugs),
                  "superseded": sum(b["status"] == "superseded" for b in bugs)},
@@ -125,6 +126,17 @@ def _waiting_line(state):
     return "waiting: " + " · ".join(parts[:8]) + (" …" if len(parts) > 8 else "") if parts else None
 
 
+def _owner_holds_review(fr):
+    """The final review's message when only the owner can move it — at its cap, AWAITING-OWNER,
+    a required approval or cap decision missing; None otherwise (also when there is no review)."""
+    if not (fr or {}).get("present"):
+        return None
+    problem = _final_review_problem(fr)
+    if fr.get("at_cap") or fr.get("verdict") == "AWAITING-OWNER" or problem and ("Approved-by" in problem or "Cap-decision" in problem):
+        return problem
+    return None
+
+
 def _stop_answer(state):
     """May the agent stop? One answer from the derived state (preflight.md 7): None before
     phase 4, for a closed feature and until a first task is done (the owner's confirmations and
@@ -138,21 +150,22 @@ def _stop_answer(state):
     go = lambda nxt, skill, tasks=(): {"stop": False, "next": nxt, "skill": skill, "tasks": list(tasks)}
     halt = lambda why: {"stop": True, "why": why, "waiting": state["waiting"]}
     fr = state.get("final_review") or {"present": False}
-    review_problem = _final_review_problem(fr) if fr.get("present") else None
-    if fr.get("present") and (fr.get("at_cap") or fr.get("verdict") == "AWAITING-OWNER"
-                              or review_problem and ("Approved-by" in review_problem or "Cap-decision" in review_problem)):
-        return halt(review_problem)                                  # the owner decides, a bug open or not
+    if _owner_holds_review(fr):
+        return halt(_owner_holds_review(fr))                         # the owner decides, a bug open or not
     ready, blocked = state["open_tasks"]["ready"], state["open_tasks"]["blocked"]
     if ready:
         settled = [w["task"] for w in state["waiting"] if w.get("settled")]
         note = f" — remove the settled tag from {', '.join(settled)} first" if settled else ""
         left = f"; {len(blocked)} blocked task(s) wait" if blocked else ""
         return go(f"implement the open task(s){note}{left}", "spec-kit-implement", ready)
-    if state["bugs"]["open"]:
-        return go(f"bugfix chain for the {state['bugs']['open']} open bug(s): plan → tasks → implement", "spec-kit-workflow")
-    if blocked:
+    held = state.get("held_bugs", [])
+    fixable = state["bugs"]["open"] - len(held)
+    if fixable > 0:
+        return go(f"bugfix chain for the {fixable} open bug(s) no open question holds: plan → tasks → implement", "spec-kit-workflow")
+    if blocked or held:
         on = {w["task"]: w["on"] for w in state["waiting"] if "task" in w}
-        return halt("every open task waits: " + "; ".join(f"{t} on {on[t]}" for t in blocked)
+        waits = [f"{t} on {on[t]}" for t in blocked] + [f"{b} on the open question that names it" for b in held]
+        return halt("everything open waits: " + "; ".join(waits)
                     + " — answer the question / bring the environment up, or drop the task by a ruling ([X] 'dropped — D-###')")
     if phase == 4:
         return go("the implement tail, then advance_phase(from_phase=4)", "spec-kit-implement")

@@ -155,14 +155,16 @@ server derives the rest:
 | before phase 4 · closed · phase 4 with no task done | `null` |
 | the final review at its cap, AWAITING-OWNER, or missing a required approval | stop |
 | an open task that is not blocked, or blocked on a settled reference | go on — `spec-kit-implement`, those tasks |
-| a bug open or in-progress | go on — the bugfix chain |
-| every open task waits on an open `ask` or `env` | stop — each task with what it waits on |
+| a bug open or in-progress that no open question names | go on — the bugfix chain |
+| every open task waits on an open `ask` or `env`; the only open bugs are named by an open `ask` | stop — each task and bug with what it waits on |
 | phase 5: the final review, the acceptance round or the close is due | go on — `spec-kit-review` / `spec-kit-test` / `spec-kit-summarize`, in the order `acceptance_run` sets |
 | phase 5, `acceptance_run: after-review`: the round waits only for the user's words on manual criteria | stop |
 | phase 5: the gate shut only by `ci_before_pr` and `always_push` is not `true` | stop — the push is the owner's |
 | phase 5: the gate shut for another reason | go on — clear the gate |
 
-Phase 4 holds while a planned task is open, blocked or not: the tail, the review and the
+A question is closed only by `answered D-<n>` in its last cell where D-<n> is a `ruling` row. A
+review or a round is never listed in `available_actions` while a task is open, so `stop` and the
+actions do not disagree. Phase 4 holds while a planned task is open, blocked or not: the tail, the review and the
 acceptance round do not run for half a feature. A blocked task that will never be done is marked
 `[X]` with `dropped — D-###`, naming the owner's ruling. The answer overrides no BLOCK, STOP or ASK
 of a skill.

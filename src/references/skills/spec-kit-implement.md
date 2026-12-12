@@ -90,18 +90,19 @@ THE FAILING RUN, EITHER WAY  what is proven is that the test can fail, not the o
 
 ## Environment — before the first end-to-end test
 ```
-READY  acceptance_e2e_ready (merge-checklist) exits 0 → go on
-START  else run_local (the key is the project's permission to run it), wait, check again
-DOWN   still down, or no run_local → the commands and their output in evidence/<TASK>-env.txt,
-       each e2e task tagged [BLOCKED: env]; the other tasks go on
+READY  acceptance_e2e_ready exits 0, or e2e_env: preview (the pipeline's) → go on
+START  else run_local (the key is the permission to run it), check again
+DOWN   still down, or no run_local → the output in evidence/<TASK>-env.txt,
+       each e2e task tagged [BLOCKED: env]; the rest go on
 ```
+
 ## Blocked tasks — a task that cannot complete
 One tag on the task's own line, after the id, and go on:
 ```
 [BLOCKED: BUG-NNN]  needs a bug's fix — log the bug first, never fix inline; the bugfix chain
                     runs when the other planned tasks are done. Never a reason to stop.
 [BLOCKED: D-###]    needs the owner's answer — the open `ask` of decisions.md (preflight 6). A
-                    defect this feature may not fix is a bug AND an ask ("here, or elsewhere?").
+                    defect this feature may not fix: a bug AND an ask that names it (BUG-NNN).
 [BLOCKED: env]      the environment stayed down.
 ```
 - The task stays `- [ ]`; phase 4 holds — no tail, review or round for half a feature.
@@ -146,8 +147,8 @@ LANES  lanes: set → the commands of the lanes whose paths the branch changed, 
 PUSH   always_push: true → git push; else the push is the owner's — say so, go on to the review
 READ   ci_status of the head commit until done → evidence/tail-ci.txt ("RESULT: PASS | FAIL",
        ci:<run>, source commit); red → fix, push, read again
-       no run for that commit (it starts with a pull request) → the DRAFT PR now, else
-       noted for the review
+       no run for that commit (it starts with a pull request) → noted for the review; a
+       DRAFT PR only by the PR rule of commits.md
 ```
 
 A commit stales a review or acceptance round only when it touches a lane's paths (no `lanes`: any

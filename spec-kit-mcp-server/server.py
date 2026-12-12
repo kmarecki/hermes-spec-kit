@@ -51,7 +51,7 @@ from speckit.project import project_report
 from speckit.review import _acceptance_problem, _change_record_md, _change_record_required, _close_doc_problems, _facts, _facts_md, _final_review_problem, _gate_problems
 from speckit.scan import run_scan
 from speckit.settings import _adr_dir, _conventions, _keys, _process, _rigor
-from speckit.state import _derive, _phase_card, _regulated_lint_problems, _stop_answer, _validate_phase, _write_context
+from speckit.state import _derive, _owner_holds_review, _phase_card, _regulated_lint_problems, _stop_answer, _validate_phase, _write_context
 
 
 mcp = FastMCP("spec-kit-workflow")
@@ -195,19 +195,24 @@ def get_next_actions(feature: str) -> str:
         if not ok:
             a.update({"blocked": True, "reason": reason})
         actions.append(a)
-    if state["bugs"]["open"]:
-        actions.append({"action": "bugfix", "description": f"'bugfix {feature}' — {state['bugs']['open']} open bug(s)"})
+    fixable = state["bugs"]["open"] - len(state["held_bugs"])   # a bug an open question names waits for the answer
+    if fixable > 0:
+        actions.append({"action": "bugfix", "description": f"'bugfix {feature}' — {fixable} open bug(s)"})
     if state["bugs"]["claimed"]:
         actions.append({"action": "verify", "description": f"{state['bugs']['claimed']} claimed bug(s) need an oracle (user / ci / review:<other-agent>)"})
     acc_problem = _acceptance_problem(_feature_dir(feature)) if phase == 5 else None
     review_problem = _final_review_problem(state["final_review"]) if phase == 5 else None
     after = state["keys"]["acceptance_run"] == "after-review"
-    review_action = ({"action": "owner_decision", "description": review_problem} if (state["final_review"] or {}).get("at_cap")
+    owner = _owner_holds_review(state["final_review"])
+    review_action = ({"action": "owner_decision", "description": owner} if owner
                      else {"action": "final_review", "description": f"Run the final (merge-readiness) review — {review_problem}"})
-    if phase == 4 and (state["final_review"] or {}).get("at_cap"):
-        # fix tasks are open (premerge_findings: tasks) but the cap is reached: the owner decides first
-        actions.insert(0, {"action": "owner_decision", "description": _final_review_problem(state["final_review"])})
-    if after:
+    tasks_open = state["open_tasks"]["ready"] or state["open_tasks"]["blocked"]
+    if owner and (phase == 4 or tasks_open or state["bugs"]["open"]):
+        # fix tasks or bugs are open but only the owner can move the review (its cap, an approval): the owner decides first
+        actions.insert(0, {"action": "owner_decision", "description": owner})
+    if tasks_open:
+        pass   # a review or a round is never offered for a feature with a task open — blocked or not
+    elif after:
         # references/rigor.md: final review → one fix batch → ONE acceptance round on the final code commit
         if review_problem and not state["bugs"]["open"]:
             actions.append(review_action)

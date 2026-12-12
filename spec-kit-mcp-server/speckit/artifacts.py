@@ -72,14 +72,16 @@ def _ref_key(ref):
 
 def _asks(fd):
     """The `ask` rows of decisions.md — blocking questions put to the owner (preflight.md 6):
-    {id, num, open, nothing, cells_ok}. A question is open until the LAST cell of its row
-    starts with `answered` (the answer itself is a later ruling row); the last cell, not the
-    column name, so a table without `Confirm at` still closes one. `nothing`: the row says
-    `blocks: nothing`. `cells_ok`: as many cells as the header."""
+    {id, num, open, unruled, bugs, nothing, cells_ok}. A question is open until the LAST cell of
+    its row reads `answered D-<n>` and D-<n> is a `ruling` row of the same table — the word
+    alone closes nothing (`unruled`: it says answered and names no ruling). The last cell, not
+    the column name, so a table without `Confirm at` still closes one. `bugs`: the BUG numbers
+    the row names — a bug named by an open question is not for the bugfix chain. `nothing`: the
+    row says `blocks: nothing`. `cells_ok`: as many cells as the header."""
     f = fd / "decisions.md"
     if not f.exists():
         return []
-    header, out = None, []
+    header, rows = None, []
     for line in f.read_text(errors="replace").splitlines():
         if not line.lstrip().startswith("|"):
             continue
@@ -89,13 +91,28 @@ def _asks(fd):
             continue
         m = re.match(r"D-(\d+)$", cells[0]) if header else None
         kind_at = header.index("kind") if header and "kind" in header else 2
-        if not m or len(cells) <= kind_at or cells[kind_at].strip("`* ").lower() != "ask":
+        if m and len(cells) > kind_at:
+            rows.append((int(m.group(1)), cells[kind_at].strip("`* ").lower(), cells, line))
+    rulings = {num for num, kind, _, _ in rows if kind == "ruling"}
+    out = []
+    for num, kind, cells, line in rows:
+        if kind != "ask":
             continue
-        last = cells[-1].strip("`* ").lower().lstrip("`*")
-        out.append({"id": cells[0], "num": int(m.group(1)), "open": not last.startswith("answered"),
+        last = cells[-1].replace("`", "").replace("*", "").strip().lower()
+        says = last.startswith("answered")
+        ruled = says and any(int(n) in rulings for n in re.findall(r"\bd-(\d+)", last))
+        out.append({"id": cells[0], "num": num, "open": not ruled, "unruled": says and not ruled,
+                    "bugs": sorted({int(n) for n in re.findall(r"\bBUG-(\d+)", line)}),
                     "nothing": re.search(r"blocks:?\s+nothing", line, re.I) is not None,
                     "cells_ok": len(cells) == len(header)})
     return out
+
+
+def _held_bugs(fd, bugs):
+    """Ids of the open bugs an open question names: whether the feature fixes them is the
+    owner's answer, so the bugfix chain leaves them (spec-kit-implement.md, Blocked tasks)."""
+    named = {n for a in _asks(fd) if a["open"] for n in a["bugs"]}
+    return [b["id"] for b in bugs if b["status"] in ("open", "in-progress") and b["num"] in named]
 
 
 def _decision_nums(fd):
