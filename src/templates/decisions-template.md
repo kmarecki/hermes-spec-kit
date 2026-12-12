@@ -11,4 +11,4 @@
 
 **Confirm at**: where an assumption gets its human answer — `demo` (the `[DEMO]` task: anything visible in the running slice) or `final-review` (the owner round). Blocking questions (`spec-kit/references/preflight.md` 6) are asked at once and never wait here.
 
-**Kinds**: `assumption` (no human answered — to be confirmed or reversed), `ruling` (a human decided; quote them), `reversed` (a later entry overturns an earlier one — name it).
+**Kinds**: `assumption` (no human answered — to be confirmed or reversed), `ruling` (a human decided; quote them), `reversed` (a later entry overturns an earlier one — name it), `ask` (a blocking question still open — preflight 6: its tasks carry `[BLOCKED: D-###]`; answered by a later `ruling`, its last cell then `answered D-###`).

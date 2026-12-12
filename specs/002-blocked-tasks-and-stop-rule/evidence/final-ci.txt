@@ -1,0 +1,5 @@
+RESULT: PASS
+ci:48915092775 — workflow "spec-kit tests" (mcp-tests.yml), event pull_request (PR #13), source commit 6470fd41556ee59784db275a134380e24c39423b
+test: success
+earlier: ci:48910529897 on 618fbed (round 2), ci:48907126268 on bc35732 (round 1)
+Note: CI runs test_workflow.py and test_skills.py; test_units.py is run locally (evidence/feature-green.txt).

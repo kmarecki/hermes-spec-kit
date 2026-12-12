@@ -121,6 +121,67 @@ async def test_derivation(s, root):
     check("no state file was written", not (Path(root) / "specs/.spec-kit").exists())
 
 
+async def test_blocked_and_stop(s, root):
+    print("\n═══ blocked tasks and the stop answer over stdio ═══")
+    write(root, "w1", "spec.md"); write(root, "w1", "plan.md")
+    write(root, "w1", "tasks.md", "# Tasks\n- [x] T001 first — src/a.py\n- [ ] T002 [BLOCKED: D-001] second — src/b.py\n- [ ] T003 third — src/c.py\n")
+    write(root, "w1", "decisions.md", "# D\n\n| ID | Date (UTC) | Kind | Phase | Question | Taken | Alternative not taken | Source | Confirm at |\n|---|---|---|---|---|---|---|---|---|\n| D-001 | t | ask | Phase 4 | drop the row? | waiting | — | agent:claude | — |\n")
+    d = await call(s, "get_next_actions", {"feature": "w1"})
+    check("next actions carry the waiting list", {"task": "T002", "on": "D-001", "settled": False} in d.get("waiting", []) and {"ask": "D-001", "tasks": ["T002"]} in d.get("waiting", []), json.dumps(d.get("waiting")))
+    check("  and the stop answer: go on with the unblocked task", (d.get("stop") or {}).get("stop") is False and d["stop"]["tasks"] == ["T003"], json.dumps(d.get("stop")))
+    check("  the card says one task is blocked", "· 1 blocked ·" in d["phase_card"])
+    write(root, "w1", "tasks.md", "# Tasks\n- [x] T001 first — src/a.py\n- [ ] T002 [BLOCKED: D-001] second — src/b.py\n- [x] T003 third — src/c.py\n")
+    d = await call(s, "get_next_actions", {"feature": "w1"})
+    check("every open task waits on the question: stop, phase 4 holds", d["stop"]["stop"] is True and "D-001" in d["stop"]["why"] and d["current_phase"] == 4, json.dumps(d.get("stop")))
+    check("  the answer does not contradict the actions: no review, round or close is offered", not [a for a in d["available_actions"] if a["action"] in ("final_review", "accept", "close_feature") or (a["action"] == "advance_to_test" and not a.get("blocked"))], json.dumps(d["available_actions"]))
+    blocked = [a for a in d["available_actions"] if a["action"] == "advance_to_test"]
+    check("  the blocked advance names what the task waits on", blocked and "T002 (blocked on D-001)" in blocked[0].get("reason", ""), json.dumps(blocked))
+    dec_bug = "# D\n\n| ID | Date (UTC) | Kind | Phase | Question | Taken | Alternative not taken | Source | Confirm at |\n|---|---|---|---|---|---|---|---|---|\n| D-001 | t | ask | Phase 4 | BUG-001 is in shared code: fix it here? | waiting | — | agent:claude | — |\n"
+    write(root, "w2", "spec.md"); write(root, "w2", "plan.md"); write(root, "w2", "decisions.md", dec_bug)
+    write(root, "w2", "tasks.md", "# Tasks\n- [x] T001 first — src/a.py\n- [ ] T002 [BLOCKED: D-001] second — src/b.py\n")
+    write(root, "w2", "bugs.md", "# Bugs\n\n### BUG-001: shared\n- **Status**: open\n")
+    d = await call(s, "get_next_actions", {"feature": "w2"})
+    check("a bug an open question names: stop, and no bugfix is offered", d["stop"]["stop"] is True and "BUG-001" in d["stop"]["why"] and "bugfix" not in [a["action"] for a in d["available_actions"]], json.dumps([d["stop"], d["available_actions"]]))
+    write(root, "w3", "spec.md", "# S\n\n- **AC-001** (FR-001) Given a, When b, Then c — Verify: command\n\n- **FR-001**: x\n"); write(root, "w3", "plan.md")
+    write(root, "w3", "tasks.md", "# Tasks\n- [x] T001 first — src/a.py\n- [ ] BF-001 [BLOCKED: env] fix — src/b.py\n")
+    write(root, "w3", "bugs.md", "# Bugs\n\n### BUG-001: x\n- **Status**: claimed\n- **Evidence**: output:evidence/x.txt\n")
+    d = await call(s, "get_next_actions", {"feature": "w3"})
+    names = [a["action"] for a in d["available_actions"]]
+    check("phase 5, the only open task blocked on the environment: stop, and neither a review nor a round is offered", d["current_phase"] == 5 and d["stop"]["stop"] is True and not {"final_review", "accept", "close_feature"} & set(names), json.dumps([d["stop"], names]))
+    write(root, "w3", "tasks.md", "# Tasks\n- [x] T001 first — src/a.py\n- [ ] BF-001 fix — src/b.py\n")
+    d = await call(s, "get_next_actions", {"feature": "w3"})
+    names = [a["action"] for a in d["available_actions"]]
+    check("phase 5, a bugfix task open: go on with implement, no review or round offered before it is done", d["stop"]["skill"] == "spec-kit-implement" and not {"final_review", "accept"} & set(names), json.dumps([d["stop"], names]))
+    # before-review (the default order): a stop never comes with a round or a review on offer
+    write(root, "w4", "spec.md", "# S\n\n- **AC-001** (FR-001) Given a, When b, Then c — Verify: command\n\n- **FR-001**: x\n"); write(root, "w4", "plan.md"); write(root, "w4", "decisions.md", dec_bug)
+    write(root, "w4", "tasks.md", "# Tasks\n- [x] T001 first — src/a.py\n"); write(root, "w4", "bugs.md", "# Bugs\n\n### BUG-001: shared\n- **Status**: open\n")
+    d = await call(s, "get_next_actions", {"feature": "w4"})
+    names = [a["action"] for a in d["available_actions"]]
+    check("every task done, the only open bug held by an open question: stop, no round and no bugfix offered", d["current_phase"] == 5 and d["stop"]["stop"] is True and not {"accept", "final_review", "bugfix", "close_feature"} & set(names), json.dumps([d["stop"], names]))
+    write(root, "w4", "bugs.md", "# Bugs\n\n### BUG-001: shared\n- **Status**: open\n\n### BUG-002: ours\n- **Status**: open\n")
+    d = await call(s, "get_next_actions", {"feature": "w4"})
+    names = [a["action"] for a in d["available_actions"]]
+    check("  with a second open bug nobody holds: go on with the bugfix chain, which is offered", d["stop"]["stop"] is False and d["stop"]["skill"] == "spec-kit-workflow" and "bugfix" in names, json.dumps([d["stop"], names]))
+    write(root, "w5", "spec.md", "# S\n\n- **AC-001** (FR-001) Given a, When b, Then c — Verify: command\n\n- **FR-001**: x\n"); write(root, "w5", "plan.md")
+    write(root, "w5", "tasks.md", "# Tasks\n- [x] T001 first — src/a.py\n")
+    write(root, "w5", "review-final.md", "# R\n\n## Round 1 — d — review:codex · model: m\n\n**Verdict**: AWAITING-OWNER\n**Reviewed-commit**: abc1234\n")
+    d = await call(s, "get_next_actions", {"feature": "w5"})
+    names = [a["action"] for a in d["available_actions"]]
+    check("the review awaits the owner while the round is due: stop, owner_decision first, no round offered", d["stop"]["stop"] is True and names[0] == "owner_decision" and not {"accept", "final_review"} & set(names), json.dumps([d["stop"], names]))
+    write(root, "w5", "tasks.md", "# Tasks\n- [x] T001 first — src/a.py\n- [ ] BF-001 fix — src/b.py\n"); write(root, "w5", "bugs.md", "# Bugs\n\n### BUG-001: x\n- **Status**: open\n")
+    d = await call(s, "get_next_actions", {"feature": "w5"})
+    names = [a["action"] for a in d["available_actions"]]
+    check("  the same with a task and a bug open in phase 5: owner_decision is still listed first", d["stop"]["stop"] is True and names[0] == "owner_decision", json.dumps([d["stop"], names]))
+    d = await call(s, "get_feature_state", {"feature": "w1"})
+    check("the feature state lists the open tasks by kind", d["state"]["open_tasks"] == {"ready": [], "blocked": ["T002"]}, json.dumps(d["state"].get("open_tasks")))
+    d = await call(s, "lint_artifacts", {"feature": "w1"})
+    check("lint is clean for a well-formed block", not [f for f in d["findings"] if "BLOCKED" in f["msg"] or "D-001" in f["msg"]], json.dumps(d["findings"]))
+    write(root, "w1", "tasks.md", "# Tasks\n- [x] T001 first — src/a.py\n- [x] T002 second — src/b.py\n- [x] T003 third — src/c.py\n")
+    d = await call(s, "get_next_actions", {"feature": "w1"})
+    names = [a["action"] for a in d["available_actions"]]
+    check("all tasks done: the answer names a step the actions also offer", d["stop"]["stop"] is False and ((d["stop"]["skill"] == "spec-kit-review" and "final_review" in names) or (d["stop"]["skill"] == "spec-kit-test" and "accept" in names) or (d["stop"]["skill"] == "spec-kit-summarize")), json.dumps([d["stop"], names]))
+
+
 async def test_advance_validation(s, root):
     print("\n═══ advance_phase validates, never writes ═══")
     write(root, "f2", "spec.md")
@@ -1662,7 +1723,7 @@ async def main():
     print("═" * 55)
     print("  spec-kit MCP Server — Workflow Integration Tests (v3 derive-only)")
     print("═" * 55)
-    for t in [test_derivation, test_advance_validation, test_close_and_reopen, test_update_artifact,
+    for t in [test_derivation, test_blocked_and_stop, test_advance_validation, test_close_and_reopen, test_update_artifact,
               test_project_tools, test_next_id_and_lint, test_timestamp_and_history_guard,
               test_size_final_review_adr_and_diff_scan, test_epics_and_design, test_acceptance, test_rigor, test_rigor_gates, test_cross_agent, test_process_levels, test_context_and_archive, test_compliance,
               test_profile_names, test_keys_parsed,

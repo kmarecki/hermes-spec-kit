@@ -57,7 +57,7 @@ evidence_images:    external
 
 | # | Item | Blocking |
 |---|------|----------|
-| P1 | `speckit/` modules import downwards only: no top-level import cycle, no `mcp` import outside `server.py`. The one deferred import (`state` → `lint`, `state.py:248`) is listed as debt; no new one is added | yes |
+| P1 | `speckit/` modules import downwards only: no top-level import cycle, no `mcp` import outside `server.py`. The one deferred import (`state` → `lint`, `state.py:338`) is listed as debt; no new one is added | yes |
 | P2 | A lint rule, diff check or setting lives in its registry (`lint.py` `RULES`, `scan.py` `CHECKS`, `KEY_SPECS`), not in `server.py` | yes |
 | P3 | Each `src/skills/<skill>.md` is ≤ 60 lines and changed together with `src/references/skills/<skill>.md` | yes |
 | P4 | The Claude Code edition is generated (`scripts/install-claude.sh`) and in parity; never hand-edited | yes |

@@ -19,9 +19,9 @@ answers into the gate.
 
 | Component | Path | Responsibility |
 |-----------|------|----------------|
-| Lint context | `lint.py:29` | the feature, its derived state and the project settings, computed once per run |
-| Lint rules | `lint.py:39`–`lint.py:613` | 27 functions, one per rule, each returning `{file, severity, msg}` findings |
-| Rule registry | `lint.py:627`, `lint.py:658` | `RULES`; `run_lint` runs them in order |
+| Lint context | `lint.py:30` | the feature, its derived state and the project settings, computed once per run |
+| Lint rules | `lint.py:40`–`lint.py:669` | 27 functions, one per rule, each returning `{file, severity, msg}` findings |
+| Rule registry | `lint.py:683`, `lint.py:714` | `RULES`; `run_lint` runs them in order |
 | Scan range | `scan.py:65` | merge-base of the base branch and HEAD; on trunk, from the feature's spec commit |
 | Scan context | `scan.py:100` | the range, the changed files outside `specs/`, the text of spec + plan + tasks |
 | Line patterns | `scan.py:17` | conflict markers, private keys, secret assignments, AWS keys, focused or skipped tests, debugger, TODO |
@@ -34,16 +34,16 @@ answers into the gate.
 | Drift | `freeze.py:83`–`freeze.py:101` | frozen files that changed; blocking under `hash`, reported under `diff` |
 | Globs | `gitstate.py:25`, `gitstate.py:54` | `**`, `*`, `?`, a bare name at any depth |
 | Staleness | `gitstate.py:9`, `gitstate.py:60` | did code change since a commit; with `lanes`, in which lanes |
-| Tools | `server.py:416`, `server.py:455`, `server.py:536`, `server.py:619` | `lint_artifacts`, `acceptance_freeze`, `acceptance_status`, `diff_scan` |
+| Tools | `server.py:428`, `server.py:467`, `server.py:548`, `server.py:631` | `lint_artifacts`, `acceptance_freeze`, `acceptance_status`, `diff_scan` |
 
 ## Data flow
 
 **Freeze.** After the tests are written and fail, the agent calls
 `acceptance_freeze("003-x", red_results="red.xml")`. The tool finds the files named on
-`[TEST] [AC-###]` task lines (`server.py:504`), records a digest per file (`server.py:519`) and,
+`[TEST] [AC-###]` task lines (`server.py:516`), records a digest per file (`server.py:531`) and,
 from the result file, how many tests per AC failed and passed (`freeze.py:27`). Later
 `_frozen_drift` compares the files with the record; `acceptance_status` answers `STOPPED` when
-a frozen test changed under `hash` (`server.py:607`).
+a frozen test changed under `hash` (`server.py:619`).
 
 **Scan.** `diff_scan("003-x")` resolves the range once (`scan.py:65`), lists the changed files
 with `specs/` excluded (`scan.py:113`), runs each check and counts errors (`scan.py:278`).
@@ -64,7 +64,7 @@ with `specs/` excluded (`scan.py:113`), runs each check and counts errors (`scan
 - **A test that cannot fail proves nothing.** An AC whose tests passed in the failing run and
   never failed blocks the close (`freeze.py:45`, `review.py:421`).
 - **A recorded failure stands.** A later run in which the test passes does not erase it
-  (`server.py:445`).
+  (`server.py:457`).
 - **Formatting does not trip the freeze, a moved statement does.** The whitespace-tolerant
   digest drops spacing and blank lines but keeps indentation (`freeze.py:55`).
 - **Docs never stale a round; code in no lane stales every lane** (`gitstate.py:76`).

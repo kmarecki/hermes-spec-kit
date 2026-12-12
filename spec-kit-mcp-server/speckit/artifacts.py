@@ -5,7 +5,7 @@ import xml.etree.ElementTree as ET
 
 from .core import (
     LEGACY_BUG_STATUSES, _AC_LINE_RE, _AC_TAG_RE, _AC_VERIFY_RE, _BUG_HEADER_RE, _EPIC_RE,
-    _HISTORY_ENTRY_RE, _IMPLEMENTED_BY_RE, _MODULES_RE, _PATH_TOKEN_RE, _TASK_RE, _git,
+    _BLOCKED_RE, _HISTORY_ENTRY_RE, _IMPLEMENTED_BY_RE, _INLINE_CODE_RE, _MODULES_RE, _PATH_TOKEN_RE, _TASK_RE, _git,
 )
 
 
@@ -43,10 +43,100 @@ def _parse_tasks(text):
         mark = _task_mark(m)
         if mark is None:
             continue
-        tasks.append({"id": m.group("id"), "done": mark in "xX",
+        done = mark in "xX"
+        end = text.find("\n", m.start())
+        tasks.append({"id": m.group("id"), "done": done,
                       "kind": "BF" if m.group("id").startswith("BF") else "T",
-                      "num": int(m.group("num"))})
+                      "num": int(m.group("num")),
+                      "blocked": None if done else _blocked_ref(text[m.start():end if end != -1 else len(text)])})
     return tasks
+
+
+def _task_label(t):
+    """'T002', or 'T002 (blocked on BUG-003)' — how a message names an open task."""
+    return f"{t['id']} (blocked on {t['blocked']})" if t.get("blocked") else t["id"]
+
+
+def _blocked_ref(line):
+    """What an open task waits on — `BUG-<n>`, `D-<n>` or `env` — from its `[BLOCKED: …]` tag;
+    None without one. A tag quoted in backticks is text, not a tag; the first tag wins."""
+    m = _BLOCKED_RE.search(_INLINE_CODE_RE.sub("", line))
+    return m.group(1) if m else None
+
+
+def _ref_key(ref):
+    """('BUG', 3) for 'BUG-003' and 'BUG-3' alike; ('env', 0) for env."""
+    kind, _, num = ref.partition("-")
+    return (kind, int(num)) if num.isdigit() else (ref, 0)
+
+
+def _asks(fd):
+    """The `ask` rows of decisions.md — blocking questions put to the owner (preflight.md 6):
+    {id, num, open, unruled, bugs, nothing, cells_ok}. A question is open until the LAST cell of
+    its row reads `answered D-<n>` and D-<n> is a `ruling` row of the same table — the word
+    alone closes nothing (`unruled`: it says answered and names no ruling). The last cell, not
+    the column name, so a table without `Confirm at` still closes one. `bugs`: the BUG numbers
+    the row names — a bug named by an open question is not for the bugfix chain. `nothing`: the
+    row says `blocks: nothing`. `cells_ok`: as many cells as the header."""
+    f = fd / "decisions.md"
+    if not f.exists():
+        return []
+    header, rows = None, []
+    for line in f.read_text(errors="replace").splitlines():
+        if not line.lstrip().startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if header is None and cells and cells[0].lower() == "id":
+            header = [c.lower() for c in cells]
+            continue
+        m = re.match(r"D-(\d+)$", cells[0]) if header else None
+        kind_at = header.index("kind") if header and "kind" in header else 2
+        if m and len(cells) > kind_at:
+            rows.append((int(m.group(1)), cells[kind_at].strip("`* ").lower(), cells, line))
+    rulings = {num for num, kind, _, _ in rows if kind == "ruling"}
+    out = []
+    for num, kind, cells, line in rows:
+        if kind != "ask":
+            continue
+        last = cells[-1].replace("`", "").replace("*", "").strip().lower()
+        says = last.startswith("answered")
+        ruled = says and any(int(n) in rulings for n in re.findall(r"\bd-(\d+)", last))
+        out.append({"id": cells[0], "num": num, "open": not ruled, "unruled": says and not ruled,
+                    "bugs": sorted({int(n) for n in re.findall(r"\bBUG-(\d+)", line)}),
+                    "nothing": re.search(r"blocks:?\s+nothing", line, re.I) is not None,
+                    "cells_ok": len(cells) == len(header)})
+    return out
+
+
+def _held_bugs(fd, bugs):
+    """Ids of the open bugs an open question names: whether the feature fixes them is the
+    owner's answer, so the bugfix chain leaves them (spec-kit-implement.md, Blocked tasks)."""
+    named = {n for a in _asks(fd) if a["open"] for n in a["bugs"]}
+    return [b["id"] for b in bugs if b["status"] in ("open", "in-progress") and b["num"] in named]
+
+
+def _decision_nums(fd):
+    """The numbers of every decisions.md row (D-###), whatever its kind."""
+    return {int(r["id"].split("-")[1]) for r in _decisions(fd)[0]}
+
+
+def _waiting(fd, tasks, bugs):
+    """What the feature waits on: one entry per blocked task — {task, on, settled} — and one per
+    open question — {ask, tasks}. A reference is settled when its bug is no longer open or
+    in-progress (or is not in bugs.md at all: archived, or never there), or its decisions row is
+    not an open ask; a task on a settled reference is taken up again."""
+    open_bugs = {b["num"] for b in bugs if b["status"] in ("open", "in-progress")}
+    open_asks = [a for a in _asks(fd) if a["open"]]
+    ask_nums = {a["num"] for a in open_asks}
+    out = []
+    for t in tasks:
+        if t.get("blocked"):
+            kind, num = _ref_key(t["blocked"])
+            settled = kind == "BUG" and num not in open_bugs or kind == "D" and num not in ask_nums
+            out.append({"task": t["id"], "on": t["blocked"], "settled": settled})
+    for a in open_asks:
+        out.append({"ask": a["id"], "tasks": [t["id"] for t in tasks if t.get("blocked") and _ref_key(t["blocked"]) == ("D", a["num"])]})
+    return out
 
 
 def _implemented_by(fd):

@@ -18,6 +18,7 @@ The things an LLM agent does badly and a script does perfectly:
 | Need | Tool |
 |------|------|
 | Which phase am I in, what may I write, what is the next gate (also after compaction) | `get_next_actions` → ten-line **phase card** |
+| May I stop, and if not what is next? What is each blocked task waiting on? | `get_next_actions` → `stop`, `waiting` |
 | Is this transition valid given the files on disk | `advance_phase`, `close_feature`, `update_artifact` |
 | Next BUG-NNN / T### / BF-### / project ADR number | `next_id` |
 | Is the branch mechanically mergeable (conflicts, secrets, forbidden files, focused tests, TODOs, unplanned files), and were tests skipped, removed or deleted | `diff_scan` |
@@ -48,7 +49,7 @@ Claude Code: restart; tools appear as `mcp__spec-kit__*`.
 |------|---------|--------|
 | `init_feature` | Create `specs/<feature>/`; a history.md header only with `history: always` (otherwise specify creates it once the size is known); error if it exists | dir (+ history.md header) |
 | `get_feature_state` | Derived phase, status (with `close_blocked` — the gate's problems — when the status is `close-blocked`), size tier (S/M/L from spec.md), rigor and process level, `keys`, artifacts, task/bug counts, acceptance round, final review (verdict, reviewed commit, stale, cap), phase card | — |
-| `get_next_actions` | Available actions + phase card; refreshes `context.md` | context.md |
+| `get_next_actions` | Available actions + phase card; `stop` (from phase 4: `{stop: false, next, skill, tasks}` or `{stop: true, why, waiting}`; `null` before a first task is done and when closed) and `waiting` (`{task, on, settled}` per blocked task, `{ask, tasks}` per open question); refreshes `context.md` | context.md |
 | `advance_phase` | Validate leaving `from_phase`: derived phase is `from_phase` or already `from_phase+1`, named artifacts and next prerequisites exist; 5→6 is the close gate (below) | — |
 | `project_status` | Constitution / git-conventions / merge-checklist present, `constitution_state` (principles answered, rigor key, graduation), rigor and compliance, `profile` (the rigor's keys: template, unset, differs), `delivery` (what is unanswered), epics, hints, ADR directory, feature count, legacy state file present? | — |
 | `project_set_constitution` | Confirm `specs/constitution.md` matches the claimed status | — |
@@ -61,7 +62,7 @@ Claude Code: restart; tools appear as `mcp__spec-kit__*`.
 | `acceptance_freeze` | SHA-256 of every file named on a `[TEST] [AC-###]` task → `evidence/acceptance-freeze.json`; additive; a changed frozen file is an error unless `refreeze=true` with the user's reason (`test_freeze: diff` reports instead of refusing; `off` freezes nothing). `red_results=<JUnit / TRX files or globs>` records the failing run per AC — the acceptance tests run without the implementation: before it is written, or with it reverted (`git stash` the implementation files, run, `git stash pop`). Read at every `test_freeze` value. A run in which no acceptance test of the feature fails is refused ("not a failing run"); a test that passes in the failing run is returned in `never_failed` and blocks the close until a run in which it fails is recorded | evidence/acceptance-freeze.json |
 | `acceptance_status` | AC matrix from spec.md (`**AC-###** … Verify: <level>`), tasks.md tags and JUnit/TRX result files (test names carry the id): pass / fail / missing / deferred (e2e) / manual, regressions (failing untagged tests; `flaky=` names the ones the owner ruled out), frozen tests changed → Result PASS / FAIL / STOPPED. With `acceptance_run: after-review` a deferred criterion also keeps the result from PASS | — |
 | `diff_scan` | Branch diff vs base (`branch_source`): merge conflicts (`git merge-tree`), conflict markers, private keys, secret assignments, AWS keys, focused tests, debugger, TODO/FIXME, forbidden files (.pfx/.pem/.key/.bacpac/.env), files > 1 MB, changed files not named in spec/plan/tasks; `behind-base` (`sync_before_review`), `missed-trigger` (`trigger_paths`). Checks about the tests themselves — `skipped-test` (a skip marker added in a test file), `tests-removed` (a file loses more test definitions than it gains), `test-file-deleted` (a deleted test file that was not moved): warnings, errors under rigor regulated. specs/ excluded; on trunk the scan starts at the feature's spec commit | — |
-| `lint_artifacts` | Schema lint: status vocabulary (open/in-progress/claimed/verified/superseded; legacy resolved/fixed = warning), Verified-by on verified, Evidence on claimed, ascending ids, summary rows and totals, history header, review-final.md rounds (Verdict + Reviewed-commit, numbering), acceptance.md rounds (Result + Commit), ACs (ids, Verify level, a `[TEST] [AC-###]` task each), spec.md Size line, close doc Architecture Decisions section and `## Facts` block. Tests: a done `[TEST]` without a recorded failing run (a `*-red*` file or `red_results`, by process level; a `[SEC]` test always) or without a `*-green*` file, a RED file that shows no failing test (error), a test that passed in the failing run (error), frozen tests changed, `**Tests-by**:` missing or naming an implementer with `test_author: fresh` / `other-agent`. Rigor: an unknown `rigor:` value, a spec lowering the rigor without a ruling, under regulated a key written weaker than the regulated value (`final_review`, `test_freeze`, `ci_before_pr`) and a spec without ACs. Also the profile keys' rules, security level (`compliance: baseline`), epic and design-doc links | — |
+| `lint_artifacts` | Schema lint: status vocabulary (open/in-progress/claimed/verified/superseded; legacy resolved/fixed = warning), Verified-by on verified, Evidence on claimed, ascending ids, summary rows and totals, history header, review-final.md rounds (Verdict + Reviewed-commit, numbering), acceptance.md rounds (Result + Commit), ACs (ids, Verify level, a `[TEST] [AC-###]` task each), spec.md Size line, close doc Architecture Decisions section and `## Facts` block. Tests: a done `[TEST]` without a recorded failing run (a `*-red*` file or `red_results`, by process level; a `[SEC]` test always) or without a `*-green*` file, a RED file that shows no failing test (error), a test that passed in the failing run (error), frozen tests changed, `**Tests-by**:` missing or naming an implementer with `test_author: fresh` / `other-agent`. Rigor: an unknown `rigor:` value, a spec lowering the rigor without a ruling, under regulated a key written weaker than the regulated value (`final_review`, `test_freeze`, `ci_before_pr`) and a spec without ACs. Also the profile keys' rules, security level (`compliance: baseline`), epic and design-doc links; blocked tasks and open `ask` rows (tag grammar, reference exists and is still open, `env` evidence) | — |
 | `timestamp` | UTC now, ISO 8601 | — |
 | `history_guard` | A history.md entry mentioning `phase` exists and is newer than the last commit touching the feature; history off → ok | — |
 | `append_history` | Append one fixed-field entry (timestamp \| phase \| skill \| agent; Artifacts, Tests, Evidence, Commit, Note ≤ 25 words) with the real UTC time | history.md |
@@ -134,6 +135,41 @@ The state carries them as `keys` (with `set` and `invalid`), the phase card list
 `project_status.profile` returns the values the constitution writes for the project's rigor
 (`PROFILE_TEMPLATE` — the same table as `src/references/rigor.md`; `test_skills.py` checks they
 agree), which of them are unset and which differ. `close_feature` returns `facts` and `facts_md`.
+
+## Blocked tasks and the stop answer
+
+A task that cannot complete does not stop a feature. The open task line carries one tag —
+`[BLOCKED: BUG-<n>]` (it needs that bug's fix), `[BLOCKED: D-<n>]` (it needs the answer to an open
+`ask` row of `decisions.md`) or `[BLOCKED: env]` (the environment would not start) — and the
+server derives the rest:
+
+| Output | Where | Meaning |
+|---|---|---|
+| `open_tasks: {ready, blocked}` | `get_feature_state` | open tasks that can be done now, and those waiting on a reference that is still open |
+| `held_bugs` | `get_feature_state` | open bugs that an open `ask` row names (`BUG-NNN` in the row): whether the feature fixes them is the owner's answer, so the bugfix chain and the `bugfix` action leave them out |
+| `waiting` | `get_feature_state`, `get_next_actions`, one line of `context.md` | `{task, on, settled}` per blocked task; `{ask, tasks}` per open question. `settled`: the bug is no longer open or the question is answered — the tag is removed and the task taken up |
+| `· N blocked` | the phase card's task line | only when not zero |
+| `stop` | `get_next_actions` | the first matching row below |
+
+| Situation | `stop` |
+|---|---|
+| before phase 4 · closed · phase 4 with no task done | `null` |
+| the final review at its cap, AWAITING-OWNER, or missing a required approval | stop |
+| an open task that is not blocked, or blocked on a settled reference | go on — `spec-kit-implement`, those tasks |
+| a bug open or in-progress that no open question names | go on — the bugfix chain |
+| every open task waits on an open `ask` or `env`; the only open bugs are named by an open `ask` | stop — each task and bug with what it waits on |
+| phase 5: the final review, the acceptance round or the close is due | go on — `spec-kit-review` / `spec-kit-test` / `spec-kit-summarize`, in the order `acceptance_run` sets |
+| phase 5, `acceptance_run: after-review`: the round waits only for the user's words on manual criteria | stop |
+| phase 5: the gate shut only by `ci_before_pr` and `always_push` is not `true` | stop — the push is the owner's |
+| phase 5: the gate shut for another reason | go on — clear the gate |
+
+A question is closed only by `answered D-<n>` in its last cell where D-<n> is a `ruling` row. A
+review or a round is never listed in `available_actions` while a task is open, while the only open
+bugs are held, or while the review waits on the owner (`owner_decision` is listed first then), so
+`stop` and the actions do not disagree. Phase 4 holds while a planned task is open, blocked or not: the tail, the review and the
+acceptance round do not run for half a feature. A blocked task that will never be done is marked
+`[X]` with `dropped — D-###`, naming the owner's ruling. The answer overrides no BLOCK, STOP or ASK
+of a skill.
 
 ## Bug tracking
 
