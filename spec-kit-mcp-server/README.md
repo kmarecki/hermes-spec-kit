@@ -76,8 +76,8 @@ Claude Code: restart; tools appear as `mcp__spec-kit__*`.
 | no `spec.md` | 1 specify / `new` |
 | `spec.md`, no `plan.md` | 2 plan |
 | `plan.md`, no `tasks.md` | 3 tasks |
-| `tasks.md` with pending tasks, no `bugs.md`, no close doc | 4 implement |
-| all tasks `[X]` or `bugs.md` present, no close doc | 5 test |
+| `tasks.md` with a planned task (`T###`) pending — with or without `bugs.md` — no close doc | 4 implement |
+| all tasks `[X]`, or `bugs.md` present and every planned task `[X]` (bugfix tasks may be open), no close doc | 5 test |
 | `close.md` (+ `change-record.md`), no open bug | 6 / `closed` |
 | close doc + `bugs.md` with open or in-progress bug | 5 / `reopened` |
 | close doc with a `## Facts` block but no `Gate: passed` line, and the close gate is shut | 5 / `close-blocked` — the close did not pass; `close_blocked` lists why. Not a reopen |
