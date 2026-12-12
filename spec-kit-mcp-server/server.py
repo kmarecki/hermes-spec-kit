@@ -204,14 +204,15 @@ def get_next_actions(feature: str) -> str:
     review_problem = _final_review_problem(state["final_review"]) if phase == 5 else None
     after = state["keys"]["acceptance_run"] == "after-review"
     owner = _owner_holds_review(state["final_review"])
-    review_action = ({"action": "owner_decision", "description": owner} if owner
-                     else {"action": "final_review", "description": f"Run the final (merge-readiness) review — {review_problem}"})
+    review_action = {"action": "final_review", "description": f"Run the final (merge-readiness) review — {review_problem}"}
     tasks_open = state["open_tasks"]["ready"] or state["open_tasks"]["blocked"]
-    if owner and (phase == 4 or tasks_open or state["bugs"]["open"]):
-        # fix tasks or bugs are open but only the owner can move the review (its cap, an approval): the owner decides first
+    held_only = state["held_bugs"] and fixable <= 0   # every open bug waits for the answer to an open question
+    if owner and phase in (4, 5):
+        # only the owner can move the review (its cap, AWAITING-OWNER, an approval): the owner decides first
         actions.insert(0, {"action": "owner_decision", "description": owner})
-    if tasks_open:
-        pass   # a review or a round is never offered for a feature with a task open — blocked or not
+    if tasks_open or held_only or owner:
+        pass   # no review and no round while a task is open (blocked or not), while the only open bugs wait
+               # on an open question, or while the review waits on the owner — what `stop` says, the actions say
     elif after:
         # references/rigor.md: final review → one fix batch → ONE acceptance round on the final code commit
         if review_problem and not state["bugs"]["open"]:

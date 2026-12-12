@@ -66,7 +66,7 @@ the project tools (`:197`), epics and design docs (`:420`).
 ## Known debt
 
 - `project_report` is one 85-line function mixing five kinds of hint. No ticket.
-- The `auto_detect_features` tool reports the constitution on its own (`server.py:374`) rather
+- The `auto_detect_features` tool reports the constitution on its own (`server.py:375`) rather
   than through `project_report`.
 - Epic parsing matches table headers by name (`Feature`, `Spec dir`) — a renamed column reads
   as an empty epic, without a warning.

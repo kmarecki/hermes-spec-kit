@@ -250,7 +250,7 @@ outside its owning skill context.
 |------|---------|-------------|
 | `init_feature` | Create `specs/<feature>/` (history.md header only with `history: always`) | In specify skill when creating a new feature |
 | `get_feature_state` | Derived phase, status, artifacts, task/bug counts + phase card | Phase detection, status queries |
-| `get_next_actions` | Available actions + the ten-line **phase card**; from phase 4 on `stop` — go on with which step and skill, or stop and why — and `waiting`: each blocked task (`[BLOCKED: BUG-NNN \| D-### \| env]`) and open question with what it waits on | Before any write; after context compaction; after every commit (preflight 7) |
+| `get_next_actions` | Available actions + the ten-line **phase card**; from phase 4 on `stop` — go on with which step and skill, or stop and why — `owner_decision` first whenever only the owner can move the review — and `waiting`: each blocked task (`[BLOCKED: BUG-NNN \| D-### \| env]`) and open question with what it waits on | Before any write; after context compaction; after every commit (preflight 7) |
 | `advance_phase` | Validate a transition against the files (writes nothing) | In the phase skill that owns the transition |
 | `project_status` | Constitution/git-conventions present?, `constitution_state` (principles n of 12, rigor key, graduation), `profile` (the rigor's keys: template, unset, differs), epics with open follow-ups, hints | Workflow bootstrap check; constitution (amend, Step 7) |
 | `project_set_constitution` | Confirm `specs/constitution.md` exists (stores nothing) | In constitution skill |

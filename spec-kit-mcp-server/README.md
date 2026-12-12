@@ -146,6 +146,7 @@ server derives the rest:
 | Output | Where | Meaning |
 |---|---|---|
 | `open_tasks: {ready, blocked}` | `get_feature_state` | open tasks that can be done now, and those waiting on a reference that is still open |
+| `held_bugs` | `get_feature_state` | open bugs that an open `ask` row names (`BUG-NNN` in the row): whether the feature fixes them is the owner's answer, so the bugfix chain and the `bugfix` action leave them out |
 | `waiting` | `get_feature_state`, `get_next_actions`, one line of `context.md` | `{task, on, settled}` per blocked task; `{ask, tasks}` per open question. `settled`: the bug is no longer open or the question is answered — the tag is removed and the task taken up |
 | `· N blocked` | the phase card's task line | only when not zero |
 | `stop` | `get_next_actions` | the first matching row below |
@@ -163,8 +164,9 @@ server derives the rest:
 | phase 5: the gate shut for another reason | go on — clear the gate |
 
 A question is closed only by `answered D-<n>` in its last cell where D-<n> is a `ruling` row. A
-review or a round is never listed in `available_actions` while a task is open, so `stop` and the
-actions do not disagree. Phase 4 holds while a planned task is open, blocked or not: the tail, the review and the
+review or a round is never listed in `available_actions` while a task is open, while the only open
+bugs are held, or while the review waits on the owner (`owner_decision` is listed first then), so
+`stop` and the actions do not disagree. Phase 4 holds while a planned task is open, blocked or not: the tail, the review and the
 acceptance round do not run for half a feature. A blocked task that will never be done is marked
 `[X]` with `dropped — D-###`, naming the owner's ruling. The answer overrides no BLOCK, STOP or ASK
 of a skill.

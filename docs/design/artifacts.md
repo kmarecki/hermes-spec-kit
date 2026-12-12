@@ -75,7 +75,7 @@ There is no test that reads each template through its parser.
 - **No round-trip test between templates and parsers** — a template edit that breaks a pattern
   is caught only if a workflow test happens to use that line. No ticket.
 - The patterns sit in `core.py`, the parsers here — see [core](core.md).
-- `archive_feature` parses bug status with its own pattern (`server.py:685`) instead of
+- `archive_feature` parses bug status with its own pattern (`server.py:686`) instead of
   `_parse_bugs`. No ticket.
 
 ## Decisions

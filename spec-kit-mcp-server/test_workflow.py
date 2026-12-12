@@ -152,6 +152,26 @@ async def test_blocked_and_stop(s, root):
     d = await call(s, "get_next_actions", {"feature": "w3"})
     names = [a["action"] for a in d["available_actions"]]
     check("phase 5, a bugfix task open: go on with implement, no review or round offered before it is done", d["stop"]["skill"] == "spec-kit-implement" and not {"final_review", "accept"} & set(names), json.dumps([d["stop"], names]))
+    # before-review (the default order): a stop never comes with a round or a review on offer
+    write(root, "w4", "spec.md", "# S\n\n- **AC-001** (FR-001) Given a, When b, Then c — Verify: command\n\n- **FR-001**: x\n"); write(root, "w4", "plan.md"); write(root, "w4", "decisions.md", dec_bug)
+    write(root, "w4", "tasks.md", "# Tasks\n- [x] T001 first — src/a.py\n"); write(root, "w4", "bugs.md", "# Bugs\n\n### BUG-001: shared\n- **Status**: open\n")
+    d = await call(s, "get_next_actions", {"feature": "w4"})
+    names = [a["action"] for a in d["available_actions"]]
+    check("every task done, the only open bug held by an open question: stop, no round and no bugfix offered", d["current_phase"] == 5 and d["stop"]["stop"] is True and not {"accept", "final_review", "bugfix", "close_feature"} & set(names), json.dumps([d["stop"], names]))
+    write(root, "w4", "bugs.md", "# Bugs\n\n### BUG-001: shared\n- **Status**: open\n\n### BUG-002: ours\n- **Status**: open\n")
+    d = await call(s, "get_next_actions", {"feature": "w4"})
+    names = [a["action"] for a in d["available_actions"]]
+    check("  with a second open bug nobody holds: go on with the bugfix chain, which is offered", d["stop"]["stop"] is False and d["stop"]["skill"] == "spec-kit-workflow" and "bugfix" in names, json.dumps([d["stop"], names]))
+    write(root, "w5", "spec.md", "# S\n\n- **AC-001** (FR-001) Given a, When b, Then c — Verify: command\n\n- **FR-001**: x\n"); write(root, "w5", "plan.md")
+    write(root, "w5", "tasks.md", "# Tasks\n- [x] T001 first — src/a.py\n")
+    write(root, "w5", "review-final.md", "# R\n\n## Round 1 — d — review:codex · model: m\n\n**Verdict**: AWAITING-OWNER\n**Reviewed-commit**: abc1234\n")
+    d = await call(s, "get_next_actions", {"feature": "w5"})
+    names = [a["action"] for a in d["available_actions"]]
+    check("the review awaits the owner while the round is due: stop, owner_decision first, no round offered", d["stop"]["stop"] is True and names[0] == "owner_decision" and not {"accept", "final_review"} & set(names), json.dumps([d["stop"], names]))
+    write(root, "w5", "tasks.md", "# Tasks\n- [x] T001 first — src/a.py\n- [ ] BF-001 fix — src/b.py\n"); write(root, "w5", "bugs.md", "# Bugs\n\n### BUG-001: x\n- **Status**: open\n")
+    d = await call(s, "get_next_actions", {"feature": "w5"})
+    names = [a["action"] for a in d["available_actions"]]
+    check("  the same with a task and a bug open in phase 5: owner_decision is still listed first", d["stop"]["stop"] is True and names[0] == "owner_decision", json.dumps([d["stop"], names]))
     d = await call(s, "get_feature_state", {"feature": "w1"})
     check("the feature state lists the open tasks by kind", d["state"]["open_tasks"] == {"ready": [], "blocked": ["T002"]}, json.dumps(d["state"].get("open_tasks")))
     d = await call(s, "lint_artifacts", {"feature": "w1"})

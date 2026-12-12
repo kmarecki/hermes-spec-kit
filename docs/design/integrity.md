@@ -34,16 +34,16 @@ answers into the gate.
 | Drift | `freeze.py:83`–`freeze.py:101` | frozen files that changed; blocking under `hash`, reported under `diff` |
 | Globs | `gitstate.py:25`, `gitstate.py:54` | `**`, `*`, `?`, a bare name at any depth |
 | Staleness | `gitstate.py:9`, `gitstate.py:60` | did code change since a commit; with `lanes`, in which lanes |
-| Tools | `server.py:427`, `server.py:466`, `server.py:547`, `server.py:630` | `lint_artifacts`, `acceptance_freeze`, `acceptance_status`, `diff_scan` |
+| Tools | `server.py:428`, `server.py:467`, `server.py:548`, `server.py:631` | `lint_artifacts`, `acceptance_freeze`, `acceptance_status`, `diff_scan` |
 
 ## Data flow
 
 **Freeze.** After the tests are written and fail, the agent calls
 `acceptance_freeze("003-x", red_results="red.xml")`. The tool finds the files named on
-`[TEST] [AC-###]` task lines (`server.py:515`), records a digest per file (`server.py:530`) and,
+`[TEST] [AC-###]` task lines (`server.py:516`), records a digest per file (`server.py:531`) and,
 from the result file, how many tests per AC failed and passed (`freeze.py:27`). Later
 `_frozen_drift` compares the files with the record; `acceptance_status` answers `STOPPED` when
-a frozen test changed under `hash` (`server.py:618`).
+a frozen test changed under `hash` (`server.py:619`).
 
 **Scan.** `diff_scan("003-x")` resolves the range once (`scan.py:65`), lists the changed files
 with `specs/` excluded (`scan.py:113`), runs each check and counts errors (`scan.py:278`).
@@ -64,7 +64,7 @@ with `specs/` excluded (`scan.py:113`), runs each check and counts errors (`scan
 - **A test that cannot fail proves nothing.** An AC whose tests passed in the failing run and
   never failed blocks the close (`freeze.py:45`, `review.py:421`).
 - **A recorded failure stands.** A later run in which the test passes does not erase it
-  (`server.py:456`).
+  (`server.py:457`).
 - **Formatting does not trip the freeze, a moved statement does.** The whitespace-tolerant
   digest drops spacing and blank lines but keeps indentation (`freeze.py:55`).
 - **Docs never stale a round; code in no lane stales every lane** (`gitstate.py:76`).

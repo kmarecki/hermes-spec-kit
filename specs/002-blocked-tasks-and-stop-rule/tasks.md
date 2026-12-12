@@ -36,6 +36,8 @@
 - [X] BF-004 fix Q4 — src/references/skills/spec-kit-implement.md, CHANGELOG.md
 - [X] BF-005 fix Q5 — spec-kit-mcp-server/test_units.py, spec-kit-mcp-server/test_workflow.py
 - [X] BF-006 fix Q6 — src/references/skills/spec-kit-implement.md
+- [X] BF-007 fix Q7 — spec-kit-mcp-server/server.py, spec-kit-mcp-server/test_workflow.py
+- [X] BF-008 fix Q8 — src/skills/spec-kit-workflow.md, spec-kit-mcp-server/README.md, AGENTS.md
 
 ## Dependencies & Execution Order
 

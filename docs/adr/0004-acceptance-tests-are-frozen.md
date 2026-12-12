@@ -25,7 +25,7 @@ After the RED run `acceptance_freeze` records a digest of every file named on a 
 
 ## Evidence
 
-`speckit/freeze.py`, `server.py:466`, `speckit/review.py:419`–`421`, `test_units.py:474`.
+`speckit/freeze.py`, `server.py:467`, `speckit/review.py:419`–`421`, `test_units.py:474`.
 
 ## Related
 

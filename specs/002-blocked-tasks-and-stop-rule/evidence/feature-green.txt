@@ -1,6 +1,7 @@
 RESULT: PASS
-GREEN — feature 002, all three suites, 2026-12-12T00:36:35Z
+GREEN — feature 002 after the fix batches (BF-001…BF-008), 2026-12-12T01:47:01Z
 $ cd spec-kit-mcp-server && python3 test_units.py && python3 test_workflow.py && python3 test_skills.py
-test_units exit 0 — 329 passed, 0 failed; checks of this feature: 57 named AC-001…AC-006 passed
-test_workflow exit 0 — 399 passed, 0 failed; checks of this feature: 0 named AC-001…AC-006 passed
-test_skills exit 0 — 362 passed, 0 failed; checks of this feature: 12 named AC-001…AC-006 passed
+test_units exit 0 — 338 passed, 0 failed
+test_workflow exit 0 — 406 passed, 0 failed
+test_skills exit 0 — 362 passed, 0 failed
+state fuzz (the reviewer's fuzz3.py, re-run by the implementer): 26,400 open-feature states and 21,120 with a close document — 0 exceptions; the only stop with a doable action listed is the acceptance round waiting for the user's words on a manual criterion (48 states)

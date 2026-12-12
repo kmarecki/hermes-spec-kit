@@ -20,7 +20,7 @@ are run by the agent from keys the consumer project wrote.
 | Container | Kind | Technology | Owner | Trust boundary |
 |-----------|------|------------|-------|----------------|
 | Skill pack | instructions an agent executes | Markdown — `src/skills/`, `src/references/`, `src/templates/` | this repo | repo → agent: the agent does what the text says |
-| MCP server | local process, stdio transport (`server.py:794`) | Python 3.12, FastMCP (`mcp<2`) — `spec-kit-mcp-server/` | this repo | agent → server: every tool goes through one guard that rejects a feature id that is a path and turns a crash into an error object (`server.py:62`) |
+| MCP server | local process, stdio transport (`server.py:795`) | Python 3.12, FastMCP (`mcp<2`) — `spec-kit-mcp-server/` | this repo | agent → server: every tool goes through one guard that rejects a feature id that is a path and turns a crash into an error object (`server.py:62`) |
 | Helper scripts | CLI fallback when the server is absent | bash — `src/scripts/` | this repo | run as the user in the consumer repo |
 | Installers | one-shot setup | bash + Python — `scripts/` | this repo | write into the user's home: `~/.hermes/skills/`, `~/.claude/skills/`, `~/.hermes/config.yaml`, `claude mcp add` |
 | `specs/` tree | store — the only source of truth | Markdown + `evidence/acceptance-freeze.json`, in the consumer's repository | the consumer project | the server keeps no state of its own (`server.py:4`); it reads the working directory it was started in (`core.py:11`) |
@@ -65,7 +65,7 @@ templates; the server lints them and, at the end, decides whether the feature ma
   agent (`artifacts.py:163`); it does not read author names or e-mail addresses.
 - **The server never changes a bug's content or status** — it reads and lints `bugs.md`. Its one
   write to that file is `archive_feature` moving verified and superseded entries, unchanged, to
-  `bugs-archive.md` (`server.py:694`). It also writes `context.md`, `history.md`, the freeze
+  `bugs-archive.md` (`server.py:695`). It also writes `context.md`, `history.md`, the freeze
   file and the other archive files.
 
 ## Testing
@@ -81,7 +81,7 @@ drives an agent through the skills.
 - The suites write no JUnit XML, so this project's own acceptance criteria are `command` criteria.
 - No linter is configured — constitution, Principles 2 and 12.
 - The `server.py` module docstring says the server "never edits" `bugs.md` (`server.py:25`);
-  `archive_feature` rewrites it when it moves closed entries out (`server.py:694`).
+  `archive_feature` rewrites it when it moves closed entries out (`server.py:695`).
 
 ## Decisions
 

@@ -51,7 +51,7 @@ import `mcp` is found, or a venv is created at `~/.hermes-venv` and the requirem
 | Installer → Hermes config | text file | the `  spec-kit:` block under a single `mcp_servers:` key; other servers and comments kept | distribution |
 | Installer → Claude Code | CLI | `claude mcp add -s user spec-kit -- <python> <server.py>`; `claude mcp get` to detect an existing entry | Claude Code |
 | Installer → PyPI | network | `pip install -r requirements.txt` — `mcp<2`, `pyyaml` | third party |
-| Helper scripts ↔ server tools | file format | `spec-kit-log.sh` writes the same entry shape `append_history` does (`server.py:749`) | distribution + [workflow-state](workflow-state.md) |
+| Helper scripts ↔ server tools | file format | `spec-kit-log.sh` writes the same entry shape `append_history` does (`server.py:750`) | distribution + [workflow-state](workflow-state.md) |
 
 ## Invariants and security
 
