@@ -28,6 +28,15 @@
 - [X] T014 The tag in the task format, the `ask` kind — src/templates/tasks-template.md, src/templates/decisions-template.md
 - [X] T015 Documents the change makes wrong: tool table and artifact rules, the server README, the design docs of the modules, the user guide, the changelog — AGENTS.md, spec-kit-mcp-server/README.md, docs/design/workflow-state.md, docs/design/artifacts.md, docs/design/process-rules.md, docs/design/skills.md, user-guide.md, CHANGELOG.md, src/skills/spec-kit/SKILL.md, and where they name the decisions kinds or the task tags: src/references/rigor.md, src/references/skills/spec-kit-plan.md, src/references/skills/spec-kit-tasks.md, docs/design/settings.md; the code line references this change moved — docs/design/core.md, docs/design/distribution.md, docs/design/integrity.md, docs/design/portfolio.md, docs/design/system.md, docs/adr/0001-no-stored-state.md, docs/adr/0002-one-close-gate.md, docs/adr/0003-evidence-needs-an-oracle.md, docs/adr/0004-acceptance-tests-are-frozen.md, docs/adr/0005-ceremony-is-rigor-times-size.md, docs/adr/0008-rules-are-registries.md, specs/merge-checklist.md
 
+## Final-review findings (round 1)
+
+- [ ] BF-001 fix Q1 — spec-kit-mcp-server/speckit/state.py, spec-kit-mcp-server/speckit/artifacts.py, spec-kit-mcp-server/test_units.py
+- [ ] BF-002 fix Q2 — spec-kit-mcp-server/server.py, spec-kit-mcp-server/speckit/state.py, spec-kit-mcp-server/test_workflow.py
+- [ ] BF-003 fix Q3 — spec-kit-mcp-server/speckit/artifacts.py, spec-kit-mcp-server/speckit/lint.py, spec-kit-mcp-server/test_units.py
+- [ ] BF-004 fix Q4 — src/references/skills/spec-kit-implement.md, CHANGELOG.md
+- [ ] BF-005 fix Q5 — spec-kit-mcp-server/test_units.py, spec-kit-mcp-server/test_workflow.py
+- [ ] BF-006 fix Q6 — src/references/skills/spec-kit-implement.md
+
 ## Dependencies & Execution Order
 
 - Phase 1 before Phase 2 (one failing run for the feature); Phase 3 after Phase 2, since the skills name what the server returns.
