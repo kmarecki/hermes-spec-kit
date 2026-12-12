@@ -121,6 +121,31 @@ async def test_derivation(s, root):
     check("no state file was written", not (Path(root) / "specs/.spec-kit").exists())
 
 
+async def test_blocked_and_stop(s, root):
+    print("\n═══ blocked tasks and the stop answer over stdio ═══")
+    write(root, "w1", "spec.md"); write(root, "w1", "plan.md")
+    write(root, "w1", "tasks.md", "# Tasks\n- [x] T001 first — src/a.py\n- [ ] T002 [BLOCKED: D-001] second — src/b.py\n- [ ] T003 third — src/c.py\n")
+    write(root, "w1", "decisions.md", "# D\n\n| ID | Date (UTC) | Kind | Phase | Question | Taken | Alternative not taken | Source | Confirm at |\n|---|---|---|---|---|---|---|---|---|\n| D-001 | t | ask | Phase 4 | drop the row? | waiting | — | agent:claude | — |\n")
+    d = await call(s, "get_next_actions", {"feature": "w1"})
+    check("next actions carry the waiting list", {"task": "T002", "on": "D-001", "settled": False} in d.get("waiting", []) and {"ask": "D-001", "tasks": ["T002"]} in d.get("waiting", []), json.dumps(d.get("waiting")))
+    check("  and the stop answer: go on with the unblocked task", (d.get("stop") or {}).get("stop") is False and d["stop"]["tasks"] == ["T003"], json.dumps(d.get("stop")))
+    check("  the card says one task is blocked", "· 1 blocked ·" in d["phase_card"])
+    write(root, "w1", "tasks.md", "# Tasks\n- [x] T001 first — src/a.py\n- [ ] T002 [BLOCKED: D-001] second — src/b.py\n- [x] T003 third — src/c.py\n")
+    d = await call(s, "get_next_actions", {"feature": "w1"})
+    check("every open task waits on the question: stop, phase 4 holds", d["stop"]["stop"] is True and "D-001" in d["stop"]["why"] and d["current_phase"] == 4, json.dumps(d.get("stop")))
+    check("  the answer does not contradict the actions: no review, round or close is offered", not [a for a in d["available_actions"] if a["action"] in ("final_review", "accept", "close_feature") or (a["action"] == "advance_to_test" and not a.get("blocked"))], json.dumps(d["available_actions"]))
+    blocked = [a for a in d["available_actions"] if a["action"] == "advance_to_test"]
+    check("  the blocked advance names what the task waits on", blocked and "T002 (blocked on D-001)" in blocked[0].get("reason", ""), json.dumps(blocked))
+    d = await call(s, "get_feature_state", {"feature": "w1"})
+    check("the feature state lists the open tasks by kind", d["state"]["open_tasks"] == {"ready": [], "blocked": ["T002"]}, json.dumps(d["state"].get("open_tasks")))
+    d = await call(s, "lint_artifacts", {"feature": "w1"})
+    check("lint is clean for a well-formed block", not [f for f in d["findings"] if "BLOCKED" in f["msg"] or "D-001" in f["msg"]], json.dumps(d["findings"]))
+    write(root, "w1", "tasks.md", "# Tasks\n- [x] T001 first — src/a.py\n- [x] T002 second — src/b.py\n- [x] T003 third — src/c.py\n")
+    d = await call(s, "get_next_actions", {"feature": "w1"})
+    names = [a["action"] for a in d["available_actions"]]
+    check("all tasks done: the answer names a step the actions also offer", d["stop"]["stop"] is False and ((d["stop"]["skill"] == "spec-kit-review" and "final_review" in names) or (d["stop"]["skill"] == "spec-kit-test" and "accept" in names) or (d["stop"]["skill"] == "spec-kit-summarize")), json.dumps([d["stop"], names]))
+
+
 async def test_advance_validation(s, root):
     print("\n═══ advance_phase validates, never writes ═══")
     write(root, "f2", "spec.md")
@@ -1662,7 +1687,7 @@ async def main():
     print("═" * 55)
     print("  spec-kit MCP Server — Workflow Integration Tests (v3 derive-only)")
     print("═" * 55)
-    for t in [test_derivation, test_advance_validation, test_close_and_reopen, test_update_artifact,
+    for t in [test_derivation, test_blocked_and_stop, test_advance_validation, test_close_and_reopen, test_update_artifact,
               test_project_tools, test_next_id_and_lint, test_timestamp_and_history_guard,
               test_size_final_review_adr_and_diff_scan, test_epics_and_design, test_acceptance, test_rigor, test_rigor_gates, test_cross_agent, test_process_levels, test_context_and_archive, test_compliance,
               test_profile_names, test_keys_parsed,

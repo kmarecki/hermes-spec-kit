@@ -6,10 +6,11 @@ import re
 from pathlib import Path
 
 from .artifacts import (
-    _FIXTURE_RE, _PROBE_NAME_RE, _ac_test_tasks, _assumptions, _decisions, _epic_of,
+    _FIXTURE_RE, _PROBE_NAME_RE, _ac_test_tasks, _asks, _assumptions, _decision_nums, _decisions, _epic_of, _ref_key,
     _implemented_by, _implementing_models, _model_id, _modules_of, _parse_acs, _parse_bugs, _parse_results, _parse_tasks, _task_mark,
 )
 from .core import (
+    _BLOCKED_ANY_RE, _BLOCKED_RE, _INLINE_CODE_RE,
     ACCEPTANCE, AC_LEVELS, AC_REASON_LEVELS, AC_TEST_LEVELS, ARCHIVE_WARN_BYTES, BUG_STATUSES,
     CLOSE_DOCS, FINAL_REVIEW, FREEZE_FILE, LEGACY_BUG_STATUSES, PASSING_VERDICTS, REVIEW_LINE_CAP,
     RIGOR_LEVELS, SIZES, VERIFIED_BY_RE, _ACC_COMMIT_RE, _ACC_RESULT_RE, _FINDING_ROW_RE,
@@ -251,6 +252,59 @@ def _rule_tasks(c):
             dup = {n for n in nums if nums.count(n) > 1}
             if dup:
                 findings.append({"file": "tasks.md", "severity": "error", "msg": f"duplicate {kind} ids: {sorted(dup)}"})
+    return findings
+
+
+def _rule_blocked(c):
+    """Blocked tasks and open questions (references/skills/spec-kit-implement.md, Blocked tasks;
+    preflight.md 6): the tag is well-formed and on a task, its reference exists and is still
+    open, `env` has its evidence, an open `ask` holds something."""
+    findings, fd = [], c.fd
+    err = lambda file, msg: findings.append({"file": file, "severity": "error", "msg": msg})
+    warn = lambda file, msg: findings.append({"file": file, "severity": "warning", "msg": msg})
+    tasks = []
+    if (fd / "tasks.md").exists():
+        text = (fd / "tasks.md").read_text(errors="replace")
+        tasks = _parse_tasks(text)
+        live = {b["num"]: b for b in _parse_bugs((fd / "bugs.md").read_text(errors="replace"))} if (fd / "bugs.md").exists() else {}
+        archived = {b["num"] for b in _parse_bugs((fd / "bugs-archive.md").read_text(errors="replace"))} if (fd / "bugs-archive.md").exists() else set()
+        rows, asks = _decision_nums(fd), {a["num"]: a for a in _asks(fd)}
+        for line in text.splitlines():
+            bare = _INLINE_CODE_RE.sub("", line)
+            n = len(_BLOCKED_ANY_RE.findall(bare))
+            if not n:
+                continue
+            m = _TASK_RE.match(line)
+            if not m or _task_mark(m) is None:
+                err("tasks.md", f"a [BLOCKED tag on a line that is not read as a task — the tag goes on the task's own line, after its id: {line.strip()[:70]}")
+                continue
+            tid, refs = m.group("id"), _BLOCKED_RE.findall(bare)
+            if n != 1 or len(refs) != 1:
+                err("tasks.md", f"{tid}: malformed [BLOCKED tag — exactly one of [BLOCKED: BUG-<n>], [BLOCKED: D-<n>], [BLOCKED: env]")
+                continue
+            if _task_mark(m) in "xX":
+                warn("tasks.md", f"{tid}: done, but still tagged [BLOCKED: {refs[0]}] — remove the tag")
+                continue
+            kind, num = _ref_key(refs[0])
+            if kind == "BUG":
+                if num not in live and num not in archived:
+                    err("tasks.md", f"{tid}: blocked on {refs[0]}, which is no bug of bugs.md — log the bug first (spec-kit-test)")
+                elif num not in live or live[num]["status"] not in ("open", "in-progress"):
+                    warn("tasks.md", f"{tid}: blocked on {refs[0]}, which is settled (no longer open) — remove the tag and take the task up")
+            elif kind == "D":
+                if num not in rows:
+                    err("tasks.md", f"{tid}: blocked on {refs[0]}, which is no row of decisions.md — record the question as an `ask` first (preflight.md 6)")
+                elif num not in asks or not asks[num]["open"]:
+                    warn("tasks.md", f"{tid}: blocked on {refs[0]}, which is settled (not an open `ask`) — remove the tag and take the task up")
+            elif not (fd / "evidence" / f"{tid}-env.txt").exists():
+                warn("tasks.md", f"{tid}: [BLOCKED: env] without evidence/{tid}-env.txt — save the output of the readiness and start commands (acceptance_e2e_ready, run_local)")
+    held = {_ref_key(t["blocked"]) for t in tasks if t.get("blocked")}
+    for a in _asks(fd):
+        if not a["cells_ok"]:
+            warn("decisions.md", f"{a['id']}: the `ask` row has a different number of cells than the header (a `|` inside a cell?) — its last cell is read as the answer")
+        if a["open"] and not a["nothing"] and ("D", a["num"]) not in held:
+            findings.append({"file": "decisions.md", "severity": "error" if c.regulated else "warning",
+                             "msg": f"{a['id']}: an open `ask` no task is blocked on — tag the tasks that depend on the answer ([BLOCKED: {a['id']}]), or write 'blocks: nothing' in the row; answered → its last cell says 'answered D-<ruling>'"})
     return findings
 
 
@@ -678,6 +732,7 @@ RULES = [
     _rule_regulated_keys,
     _rule_bugs,
     _rule_tasks,
+    _rule_blocked,
     _rule_current_design,
     _rule_review_rounds,
     _rule_acceptance_criteria,

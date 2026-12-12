@@ -1,0 +1,35 @@
+RED — the checks of feature 002 before any implementation, 2026-12-12T00:28:51Z, commit 4cbbd38 + the three test files
+$ python3 test_units.py | sed -n "/blocked tasks, open questions/,/^$/p"
+═══ blocked tasks, open questions, the stop answer ═══
+  ✗ AC-001 the tag is parsed from an open task  [None, None, None, None, None]
+  ✓ AC-001 a done task is not blocked, and a tag quoted in backticks is not a tag
+  ✗ test_blocked_and_stop crashed: 'open_tasks'  
+
+$ python3 test_skills.py | grep -A14 "Blocked tasks, the scoped"
+═══ Blocked tasks, the scoped question and the stop rule in the skills ═══
+  ✗ AC-006 the implement screen names [Environment] and its procedure has the block  
+  ✗ AC-006 the implement screen names [Blocked tasks] and its procedure has the block  
+  ✗ AC-006 the implement screen names [Pipeline] and its procedure has the block  
+  ✗ AC-006 the screen no longer halts on one task that cannot complete  
+  ✗ AC-006 the environment block names the project's two commands and the env tag  
+  ✗ AC-006 the blocked-task block names the three references, the drop and when to halt  
+  ✗ AC-006 the pipeline block names the keys and its evidence file  
+  ✗ AC-006 the pre-action checks scope the blocking question to what depends on it  
+  ✗ AC-006 the pre-action checks hold the stop rule and keep every BLOCK / STOP / ASK  
+  ✗ AC-006 the task template shows the tag  
+  ✗ AC-006 the decisions template names the ask kind and how it is answered  
+  ✗ AC-006 the workflow skill routes by the server's stop answer  
+
+$ python3 test_workflow.py | grep -A12 "blocked tasks and the stop answer"
+═══ blocked tasks and the stop answer over stdio ═══
+  ✗ next actions carry the waiting list  null
+  ✗   and the stop answer: go on with the unblocked task  null
+  ✗   the card says one task is blocked  
+  ✗ test_blocked_and_stop crashed: unhandled errors in a TaskGroup (1 sub-exception)
+
+═══ advance_phase validates, never writes ═══
+  ✓ advance 1→2 with spec.md on disk
+  ✓ artifact claimed but not on disk → error
+  ✓ wrong from_phase → Phase mismatch
+  ✓ phase 0 → project-level error
+  ✓ 5→6 blocked by open bugs

@@ -70,6 +70,11 @@ _BUG_HEADER_RE = re.compile(r"^### (BUG-(\d+)):", re.M)
 # "- [X] T001 …" (template) and "- T001 [X] …" (id first) are both task lines.
 _TASK_RE = re.compile(r"^- (?:\[(?P<pre>[ xX])\] )?(?P<id>(?:T|BF-?)(?P<num>\d+))\b(?: \[(?P<post>[ xX])\])?", re.M)
 
+# A blocked task (references/skills/spec-kit-implement.md, Blocked tasks): one tag on the task's own line.
+_BLOCKED_RE = re.compile(r"\[BLOCKED:\s*(BUG-\d+|D-\d+|env)\]")
+_BLOCKED_ANY_RE = re.compile(r"\[BLOCKED\b", re.I)   # any spelling: what is not the one grammar is a lint error
+_INLINE_CODE_RE = re.compile(r"`[^`\n]*`")
+
 _IMPLEMENTED_BY_RE = re.compile(r"^\*\*Implemented-by\*\*:\s*(.+)$", re.M)
 
 _REVIEW_LABEL_RE = re.compile(r"^## Round \d+\b[^\n]*\breview:([\w.-]+)", re.M)

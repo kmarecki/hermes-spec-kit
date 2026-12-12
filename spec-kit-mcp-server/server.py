@@ -51,7 +51,7 @@ from speckit.project import project_report
 from speckit.review import _acceptance_problem, _change_record_md, _change_record_required, _close_doc_problems, _facts, _facts_md, _final_review_problem, _gate_problems
 from speckit.scan import run_scan
 from speckit.settings import _adr_dir, _conventions, _keys, _process, _rigor
-from speckit.state import _derive, _phase_card, _regulated_lint_problems, _validate_phase, _write_context
+from speckit.state import _derive, _phase_card, _regulated_lint_problems, _stop_answer, _validate_phase, _write_context
 
 
 mcp = FastMCP("spec-kit-workflow")
@@ -171,6 +171,11 @@ def get_next_actions(feature: str) -> str:
     """Available actions from the derived phase, plus the ten-line PHASE CARD. Call this
     after context compaction and before any write.
 
+    `stop` answers "may the agent stop?" from phase 4 on: {"stop": false, "next", "skill",
+    "tasks"} — go on with that step — or {"stop": true, "why", "waiting"}; null before a first
+    task is done and for a closed feature. `waiting` lists each blocked task with what it waits
+    on and each open question (references/preflight.md 6 and 7).
+
     Args:
         feature: Feature ID
     """
@@ -216,7 +221,8 @@ def get_next_actions(feature: str) -> str:
     if phase == 6 and status != "closed":
         actions.append({"action": "close_feature", "description": "Write close.md / implementation-summary.md"})
     return _json({"current_phase": phase, "phase_name": state["phase_name"], "status": status,
-                  "available_actions": actions, "phase_card": _phase_card(state)})
+                  "available_actions": actions, "stop": _stop_answer(state), "waiting": state["waiting"],
+                  "phase_card": _phase_card(state)})
 
 
 @tool(name="advance_phase")

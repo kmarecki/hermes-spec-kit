@@ -2,13 +2,16 @@
 
 import re
 
-from .artifacts import _assumptions, _implemented_by, _parse_acs, _parse_bugs, _parse_tasks
+from .artifacts import _assumptions, _implemented_by, _parse_acs, _parse_bugs, _parse_tasks, _task_label, _waiting
 from .core import (
     ACCEPTANCE, CLOSE_DOCS, FINAL_REVIEW, PHASES, PREREQUISITES, TRACKED_ARTIFACTS,
     _HISTORY_RE, _ROUND_RE, _feature_dir, _now,
 )
 from .epics import _epic_defaults
-from .review import _acceptance_round, _facts, _closed_before_gate, _final_review, _gate_problems, _gate_stamped, _health
+from .review import (
+    _acceptance_problem, _acceptance_round, _facts, _closed_before_gate, _final_review, _final_review_problem,
+    _gate_problems, _gate_stamped, _health, _unsettled_acs,
+)
 from .settings import _conventions, _keys, _security_off, _keys_segment, _parse_size, _pre_review, _process, _review_run, _rigor
 
 
@@ -50,6 +53,8 @@ def _derive(feature):
     closed_on_disk = any(c in present for c in CLOSE_DOCS)
     blocked = []
     size = _parse_size(fd)
+    waiting = _waiting(fd, tasks, bugs)
+    held = {w["task"] for w in waiting if "task" in w and not w["settled"]}
 
     if not {"spec.md"} <= present:
         phase, status = 1, "new"
@@ -97,11 +102,81 @@ def _derive(feature):
                        if (acs := _parse_acs(fd)) else None),
         "tasks": {"total": len(tasks), "done": sum(t["done"] for t in tasks),
                   "bugfix": sum(t["kind"] == "BF" for t in tasks)},
+        # open tasks by what can be done now; `waiting`: what each blocked task and open question waits on
+        "open_tasks": {"ready": [t["id"] for t in tasks if not t["done"] and t["id"] not in held],
+                       "blocked": [t["id"] for t in tasks if not t["done"] and t["id"] in held]},
+        "waiting": waiting,
         "bugs": {"total": len(bugs), "open": len(open_bugs), "claimed": len(claimed),
                  "verified": sum(b["status"] == "verified" for b in bugs),
                  "superseded": sum(b["status"] == "superseded" for b in bugs)},
         "derived_at": _now(),
     }
+
+
+def _blocked_note(state):
+    n = len((state.get("open_tasks") or {}).get("blocked", []))
+    return f" · {n} blocked" if n else ""
+
+
+def _waiting_line(state):
+    """One line for context.md: what the feature waits on (None when nothing)."""
+    parts = [f"{w['task']} on {w['on']}" + (" (settled — remove the tag)" if w["settled"] else "") for w in state.get("waiting", []) if "task" in w]
+    parts += [f"{w['ask']} unanswered" for w in state.get("waiting", []) if "ask" in w and not w["tasks"]]
+    return "waiting: " + " · ".join(parts[:8]) + (" …" if len(parts) > 8 else "") if parts else None
+
+
+def _stop_answer(state):
+    """May the agent stop? One answer from the derived state (preflight.md 7): None before
+    phase 4, for a closed feature and until a first task is done (the owner's confirmations and
+    the pre-implement review are not on disk); else {"stop": True, "why", "waiting"} or
+    {"stop": False, "next", "skill", "tasks"}. The first matching row of the table in
+    references/preflight.md. It overrides no BLOCK, STOP or ASK of a skill."""
+    phase = state["current_phase"]
+    if phase not in (4, 5) or state["status"] == "closed" or (phase == 4 and not state["tasks"]["done"]):
+        return None
+    fd = _feature_dir(state["feature"])
+    go = lambda nxt, skill, tasks=(): {"stop": False, "next": nxt, "skill": skill, "tasks": list(tasks)}
+    halt = lambda why: {"stop": True, "why": why, "waiting": state["waiting"]}
+    fr = state.get("final_review") or {"present": False}
+    review_problem = _final_review_problem(fr) if fr.get("present") else None
+    if fr.get("present") and (fr.get("at_cap") or fr.get("verdict") == "AWAITING-OWNER"
+                              or review_problem and ("Approved-by" in review_problem or "Cap-decision" in review_problem)):
+        return halt(review_problem)                                  # the owner decides, a bug open or not
+    ready, blocked = state["open_tasks"]["ready"], state["open_tasks"]["blocked"]
+    if ready:
+        settled = [w["task"] for w in state["waiting"] if w.get("settled")]
+        note = f" — remove the settled tag from {', '.join(settled)} first" if settled else ""
+        left = f"; {len(blocked)} blocked task(s) wait" if blocked else ""
+        return go(f"implement the open task(s){note}{left}", "spec-kit-implement", ready)
+    if state["bugs"]["open"]:
+        return go(f"bugfix chain for the {state['bugs']['open']} open bug(s): plan → tasks → implement", "spec-kit-workflow")
+    if blocked:
+        on = {w["task"]: w["on"] for w in state["waiting"] if "task" in w}
+        return halt("every open task waits: " + "; ".join(f"{t} on {on[t]}" for t in blocked)
+                    + " — answer the question / bring the environment up, or drop the task by a ruling ([X] 'dropped — D-###')")
+    if phase == 4:
+        return go("the implement tail, then advance_phase(from_phase=4)", "spec-kit-implement")
+    review_problem = _final_review_problem(fr) if fr.get("present") else "no final review yet"
+    acc_problem = _acceptance_problem(fd)
+    review = go(f"the final review — {review_problem}" + (" (file a NOT READY round's findings first)" if fr.get("verdict") == "NOT READY" else ""), "spec-kit-review")
+    after = state["keys"]["acceptance_run"] == "after-review"
+    if after and review_problem:
+        return review
+    if acc_problem:
+        round_ = (state.get("acceptance") or {}).get("round") or {}
+        open_acs = _unsettled_acs(fd) if after and round_.get("result") == "PASS" and not round_.get("stale") else []
+        if open_acs and all("manual" in a for a in open_acs):
+            return halt("the acceptance round waits only for the user's words on: " + "; ".join(open_acs))
+        return go(f"the acceptance round — {acc_problem}", "spec-kit-test")
+    if review_problem:
+        return review
+    ok, reason = _validate_phase(state, 6)
+    if ok:
+        return go("the close", "spec-kit-summarize")
+    problems = _gate_problems(fd)[0]
+    if problems and all(p.startswith("ci_before_pr") for p in problems) and _conventions().get("always_push", "").lower() != "true":
+        return halt(f"the close gate needs a pipeline run and the push is the owner's (always_push is not true) — {problems[0]}")
+    return go(f"clear the close gate — {reason}", "spec-kit-summarize")
 
 
 def _phase_card(state):
@@ -155,7 +230,7 @@ def _phase_card(state):
         f"phase: {phase} ({state['phase_name']})  status: {state['status']}  size: {state['size']}{'' if state['size_declared'] else ' (undeclared — treated as M)'}  rigor: {state['rigor']['level']} ({state['rigor']['source']}{', security profile off — compliance: none' if _security_off() else ''})  process: {state['process']}  health: {state['health']}%",
         f"allowed writes: {allowed}",
         f"next gate: {gate}" + (" · CLOSE BLOCKED (the close document exists, the gate is shut — not a reopen): " + "; ".join(state["close_blocked"][:3]) if state.get("close_blocked") else ""),
-        f"tasks: {state['tasks']['done']}/{state['tasks']['total']} done ({state['tasks']['bugfix']} BF) · implemented by: {', '.join(state['implemented_by']) or '—'} (a reviewer in this list = self-review)",
+        f"tasks: {state['tasks']['done']}/{state['tasks']['total']} done ({state['tasks']['bugfix']} BF){_blocked_note(state)} · implemented by: {', '.join(state['implemented_by']) or '—'} (a reviewer in this list = self-review)",
         f"bugs: {state['bugs']['open']} open · {state['bugs']['claimed']} claimed · {state['bugs']['verified']} verified",
         f"rules: history.md {'ON — entry before every commit' if state['history']['on'] else 'OFF — timeline from git at close'} ({state['history']['source']}) · additive-only · evidence before claims{_keys_segment(state['keys'])}",
         acc_line or "ids: call next_id before adding a BUG/T/BF · lint_artifacts before every commit",
@@ -202,6 +277,8 @@ def _context_md(fd, state):
     if closed:
         lines += ["**COLD** — closed; the outcome lives in close.md, change-record.md, the ADRs, the design docs and AGENTS.md. Load nothing here for another feature.", ""]
     lines += [card[1].strip(), card[4].strip(), card[5].strip(), "next: " + card[3].split(": ", 1)[1], "writes: " + card[2].split(": ", 1)[1]]
+    if _waiting_line(state):
+        lines.append(_waiting_line(state))
     for extra in card[7:9]:
         if extra.startswith(("acceptance:", "final review:")):
             lines.append(extra.strip())
@@ -264,7 +341,7 @@ def _validate_phase(state, to_phase):
             return False, f"Prerequisite not met: {art} must exist"
     if to_phase == 5:
         tasks = _parse_tasks((fd / "tasks.md").read_text(errors="replace"))
-        left = _open_planned(tasks) if (fd / "bugs.md").exists() else [t["id"] for t in tasks if not t["done"]]
+        left = [_task_label(t) for t in tasks if not t["done"] and (t["kind"] == "T" or not (fd / "bugs.md").exists())]
         if left:
             return False, f"Prerequisite not met: tasks not done: {left}"
     if to_phase == 6:
