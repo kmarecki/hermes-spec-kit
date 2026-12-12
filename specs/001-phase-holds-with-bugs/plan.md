@@ -9,7 +9,9 @@
 
 ## Current Design
 
-Not yet built — see the sections below.
+The phase of a feature with a `tasks.md` and no close document is decided by its planned tasks first. While a planned task (`T###`) is open the phase is 4 (implement), whether or not `bugs.md` exists (`_open_planned`, `speckit/state.py`). With no planned task open, the phase is 5 (test) when every task is done or a `bugs.md` exists — the tasks still open are then bugfix tasks (`BF-###`), worked in the bugfix loop — and 4 otherwise.
+
+The validation of an advance to phase 5 follows the same rule: with a `bugs.md` it refuses while a planned task is open and names those tasks; without one it refuses while any task is open. Closed, reopened and close-blocked features are derived from the close document before this rule is reached.
 
 ## Technical Context
 

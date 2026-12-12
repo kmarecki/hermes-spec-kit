@@ -1,6 +1,6 @@
 # Feature Specification: Phase 4 holds while a planned task is open
 
-**Feature Branch**: feat/001-phase-holds-with-bugs · **Created**: 2026-12-12 · **Status**: Draft
+**Feature Branch**: feat/001-phase-holds-with-bugs · **Created**: 2026-12-12 · **Status**: Closed
 **Size**: S — one function of the derived state plus its tests and the lines of documentation it makes wrong; no new format, no seam
 **Input**: "implement fix 1 now as S feature" — fix 1 of the postmortem analysis (2026-12-11): a `bugs.md` logged during implement moved the derived phase to 5 (test) while planned tasks were still open, and `advance_phase` to 5 then skipped the open-task check. The owner's instruction is the confirmation of this spec.
 
