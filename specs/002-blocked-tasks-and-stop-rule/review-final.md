@@ -131,3 +131,47 @@ G1 · G5 · G6 · G8 ✅ `diff_scan` re-run at 618fbed · G3 ✅ suites run by t
 - `BF-###` tasks (HIGH): BF-007 (Q7) — not added by the reviewer; lint warns until it is in tasks.md. The cap is reached: **the owner decides** before any further fix or review.
 - Follow-ups (MEDIUM — the owner chooses): Q8; N9's missing check; lower-case bug ids in an `ask` row; from Round 1: O4's silent spellings, "Never auto-close", an open `ask` at the close gate.
 - Awaiting the owner: D-002, D-004, D-005, D-007, D-008 (`Confirm at: final-review`); D-003 is now marked confirmed.
+
+## Round 3 — 2026-12-12 — self-review by claude (fresh context: yes) · model: claude-fable-5-2
+
+**Verdict**: AWAITING-OWNER
+**Reviewed-commit**: 6470fd4
+**Cap-decision**: Krzysztof Marecki — "One more fix round"
+**Base**: origin/initial-design @ 97c2dac
+**Counts**: CRITICAL 0 · HIGH 0 (Q7 fixed) · MEDIUM 0 (Q8 fixed) · checklist failures 0 · awaiting owner 5
+
+No defect is left. The verdict is AWAITING-OWNER and not READY only because five assumptions are marked `Confirm at: final-review` and nobody has confirmed them (§6); a specs-only Round 4 with the owner's words turns it into READY. The cap decision is the ruling D-009 (`decisions.md:17`, read by the reviewer: user: "One more fix round"). Delta `618fbed..6470fd4` outside specs: 13 files — `server.py` (13 lines), `test_workflow.py` (+20), the workflow screen's route row, server README, AGENTS.md, line references in 8 docs. `test_units.py` and `test_skills.py` are unchanged since Round 2. Acceptance: pending — one round after the review.
+
+### 1. Spec conformance — the delta
+
+FR-005 ✅ — the answer and the listed actions agree in every state tried (§4). No row is left that is not ✅. The fix adds no behaviour beyond Q7: two conditions in the listing (`server.py:209-216`), no key, tool or output.
+
+### 2. Rules — the delta
+
+P2 ✅ (`server.py` lists; the rule is `_owner_holds_review` in `state.py` and `held_bugs` of the derived state) · P3 ✅ — the workflow screen's one row changed, 46 lines; its procedure states nothing about `owner_decision`, so there is nothing to change with it · P4 ✅ parity check passes · skill set 349 994 B ≤ 350 000 · P5 ✅ README (`held_bugs`, the sentence of Q7), AGENTS.md row.
+
+### 3. Findings
+
+| ID | Severity | Category | `path:line` | Finding | Fix | Task | Fix commit | Verified by |
+|----|----------|----------|-------------|---------|-----|------|------------|-------------|
+| Q7 | HIGH | logic (FR-005 MUST) | `spec-kit-mcp-server/server.py:209-216` | fixed — no review and no round is listed while a task is open, while the only open bugs are held, or while the owner holds the review; `owner_decision` is then listed first, in phase 4 and 5 only | — | BF-007 | 6470fd4 | self-review by claude (fresh context): `r2a.py` — the Round 2 case (every task done, the held bug alone, default order) now lists the blocked advance only; `fuzz3.py` in both modes, run by the reviewer: 26 400 open-feature states → the only stop with a doable action listed is the wait for the user's words on a manual criterion (48 states; the `accept` action is that wait), 21 120 with a close document → none; 0 stops by the owner without `owner_decision`; 0 "go on" naming a step the actions do not offer; 0 exceptions; mutants R1, R3 – R8 killed by the stdio checks; ci:48915092775 |
+| Q8 | MEDIUM | docs | `src/skills/spec-kit-workflow.md:32` | fixed — the route reads "the review waits on them"; `held_bugs` is in the README's output table; the AGENTS.md row names `owner_decision` | — | BF-008 | 6470fd4 | same reviewer: read against `server.py:209-212`; `test_skills.py` exit 0 (parity, ≤ 60 lines, byte budget) |
+
+### 4. What was run for this round
+
+| # | Objection | Result | Outcome |
+|---|-----------|--------|---------|
+| O13 | the suites and the pipeline at the new head | units 338 ✓, workflow 406 ✓, skills 362 ✓, each exit 0 — the counts of `evidence/feature-green.txt`; ci:48915092775 (headSha 6470fd4, success); `diff_scan` against origin/initial-design: 34 files, 0 errors, 0 warnings, behind base 0; lint: only the known freeze warning (judged in Round 2, the file is unchanged since) | rebutted |
+| O14 | the fix changed a project that never uses the tag: base (feature 001) and head on 7 920 untagged states | phase, status, card, lint, context.md identical. Actions differ in 3 672: no `accept` / `final_review` while a task is open (1 080 — right, as in Round 2); where the owner holds the review `owner_decision` is added (1 360), or stands in place of `final_review` (584) or `accept` (492) — right: the same condition makes `stop` halt, and the workflow route now says so; order only (156). Against Round 2's head: `owner_decision` is no longer listed for a **closed** feature (640 states that 618fbed got wrong and Round 2 did not report) | rebutted |
+| O15 | the new conditions are unproven: 8 mutants of `held_only`, the `owner` insert and the guard | 7 killed, all by `test_workflow.py`. Survivor: `held_only` without `fixable <= 0` — nothing checks that, in the default order, a round is still offered when one bug is held and another is not | deferred (follow-up) |
+| O16 | the line references moved again | 278 resolved against 618fbed: 28 moved, all hold the same source line | rebutted |
+
+### 5. Merge checklist — the delta
+
+G1 · G5 · G6 · G8 ✅ `diff_scan` re-run at 6470fd4 · G3 ✅ suites run by the reviewer + ci:48915092775 · G10 ✅ · G14 ✅ · P1 – P5 ✅ (§2). `evidence/final-test.txt` and `evidence/final-ci.txt` are the implementer's to save.
+
+### 6. Outcome
+
+- Bugs / `BF-###` tasks: none new. Q1 … Q8 are fixed (BF-001 … BF-008).
+- Follow-ups for the owner, one list (default: defer): the check O15 names · a bug id in lower case in an `ask` row is not held · the fix batches rewrote `evidence/feature-green.txt` where `evidence.md` names `BF-###-green.txt` (the first run is in git) · from Round 1: the silent spellings `[BLOCKEDX]` / `(BLOCKED: env)`, "Never auto-close" in the workflow screen, an open `ask` at the close gate.
+- Awaiting the owner: the assumptions D-002 (the tag instead of a fourth checkbox mark), D-004 (no stop answer before phase 4), D-005 (no guard for the tail's evidence), D-007 (what a task may be blocked on, and that only `ask` and `env` stop — now with the held bug of Q1), D-008 (the stop answer overrides no BLOCK / STOP / ASK) — confirmed or reversed, quoted, in a specs-only Round 4.
