@@ -1,0 +1,6 @@
+RESULT: PASS
+acceptance round 1, AC-001, code commit ffe63a4, 2026-12-12T00:19:24Z
+$ cd spec-kit-mcp-server && python3 test_units.py | grep 'AC-001 '   (suite exit 0; 3 passed, 0 failed)
+  ✓ AC-001 an open planned task and a bugs.md → phase 4
+  ✓ AC-001 the advance to 5 is refused and names the open task
+  ✓ AC-001 an open bugfix task is not what holds the phase
