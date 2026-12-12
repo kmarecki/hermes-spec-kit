@@ -64,8 +64,10 @@ def _derive(feature):
             phase, status = 5, "close-blocked"   # the close document is there, the gate is not open
         else:
             phase, status = 6, "closed"
+    elif _open_planned(tasks):
+        phase, status = 4, "active"          # a bug logged on the way does not end the implement phase
     elif tasks and all(t["done"] for t in tasks) or "bugs.md" in present:
-        phase, status = 5, "active"
+        phase, status = 5, "active"          # with a bugs.md the open tasks left are bugfix tasks: the bugfix loop
     else:
         phase, status = 4, "active"
 
@@ -249,13 +251,20 @@ def _regulated_lint_problems(state):
         + ([f"… and {len(errs) - 8} more lint error(s) — run lint_artifacts"] if len(errs) > 8 else [])
 
 
+def _open_planned(tasks):
+    """Ids of the planned tasks (T###) still open. While one is, the feature is in phase 4
+    whatever else is on disk; bugfix tasks (BF-###) are worked in phase 5."""
+    return [t["id"] for t in tasks if t["kind"] == "T" and not t["done"]]
+
+
 def _validate_phase(state, to_phase):
     fd = _feature_dir(state["feature"])
     for art in PREREQUISITES.get(to_phase, []):
         if not (fd / art).exists():
             return False, f"Prerequisite not met: {art} must exist"
-    if to_phase == 5 and not (fd / "bugs.md").exists():
-        left = [t["id"] for t in _parse_tasks((fd / "tasks.md").read_text(errors="replace")) if not t["done"]]
+    if to_phase == 5:
+        tasks = _parse_tasks((fd / "tasks.md").read_text(errors="replace"))
+        left = _open_planned(tasks) if (fd / "bugs.md").exists() else [t["id"] for t in tasks if not t["done"]]
         if left:
             return False, f"Prerequisite not met: tasks not done: {left}"
     if to_phase == 6:

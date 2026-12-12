@@ -1,0 +1,16 @@
+{
+  "files": {
+    "spec-kit-mcp-server/test_units.py": "ws:81d4902571bfbd8444f41ae91d9353d59d0be6fce17384ef7a0d1f99d90164de"
+  },
+  "history": [
+    {
+      "at": "2026-12-12T00:11:56+00:00",
+      "commit": "48c5d6f",
+      "added": [
+        "spec-kit-mcp-server/test_units.py"
+      ],
+      "refrozen": [],
+      "reason": null
+    }
+  ]
+}

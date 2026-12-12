@@ -1,0 +1,11 @@
+RED — the checks of feature 001 before the change (state.py unchanged), 2026-12-12T00:09:45Z
+$ python3 test_units.py | sed -n "/phase 4 holds/,/^$/p"
+═══ phase 4 holds while a planned task is open ═══
+  ✗ AC-001 an open planned task and a bugs.md → phase 4  5
+  ✗ AC-001 the advance to 5 is refused and names the open task  None
+  ✗ AC-001 an open bugfix task is not what holds the phase  None
+  ✓ AC-002 planned tasks done, an open bug and an open bugfix task → phase 5
+  ✓ AC-002 the advance to 5 passes for it
+  ✓ AC-002 a tasks.md with no task and a bugs.md → phase 5, as before
+  ✓ without a bugs.md nothing changes: phase 4, the advance refused
+

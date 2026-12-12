@@ -1,0 +1,19 @@
+RESULT: PASS
+GREEN — all three suites after the change, 2026-12-12T00:11:14Z
+$ cd spec-kit-mcp-server && python3 test_units.py && python3 test_workflow.py && python3 test_skills.py
+═══ phase 4 holds while a planned task is open ═══
+  ✓ AC-001 an open planned task and a bugs.md → phase 4
+  ✓ AC-001 the advance to 5 is refused and names the open task
+  ✓ AC-001 an open bugfix task is not what holds the phase
+  ✓ AC-002 planned tasks done, an open bug and an open bugfix task → phase 5
+  ✓ AC-002 the advance to 5 passes for it
+  ✓ AC-002 a tasks.md with no task and a bugs.md → phase 5, as before
+  ✓ without a bugs.md nothing changes: phase 4, the advance refused
+
+═══════════════════════════════════════════════════════
+test_units exit 0
+  ✓ bugs.md with planned tasks open → still phase 4 (implement)
+  ✓   the advance to test is blocked by the open tasks
+  ✓ planned tasks done + bugs.md → phase 5 (test), a bugfix task still open
+test_workflow exit 0
+test_skills exit 0

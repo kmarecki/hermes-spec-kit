@@ -1241,8 +1241,8 @@ table, applied by code. Use it (or the table) before any write.
 | `clarify.md` exists | Clarifying/Clarified |
 | `plan.md` exists | Planning/Planned |
 | `tasks.md` exists | Tasking/Tasked |
-| `tasks.md` with completion markers | Implementing |
-| `bugs.md` with open bugs | Testing (bugfix loop) |
+| `tasks.md` with a planned task (`T###`) open — with or without `bugs.md` | Implementing |
+| every planned task done, `bugs.md` with open bugs | Testing (bugfix loop) |
 | `bugs.md` all verified | Ready to Close |
 | `close.md` exists | Closed — complete |
 | `close.md` + `bugs.md` with open bugs | **Reopened (bugfix in progress)** |

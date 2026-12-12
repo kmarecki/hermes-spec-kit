@@ -12,7 +12,7 @@ that has no server. Features never check the constitution again after the bootst
 |-----------|-------|
 | spec.md | Specified (1) · clarify.md → clarified |
 | plan.md | Planned (2) · tasks.md → tasked (3) · tasks with `[X]` → implementing (4) |
-| bugs.md with open bugs | bugfix loop (5) · only `claimed` → awaiting an oracle |
+| every planned task done, bugs.md with open bugs (a planned task open → implement, 4) | bugfix loop (5) · only `claimed` → awaiting an oracle |
 | all tasks done, ACs, no fresh PASS round | **accept due** |
 | no open bug, acceptance PASS (or no ACs), no fresh READY round | **final review due** · AWAITING-OWNER → the owner's answers |
 | review-final READY / READY-WITH-FOLLOWUPS, fresh | **must close** |

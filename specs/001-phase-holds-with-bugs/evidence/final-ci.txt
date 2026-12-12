@@ -1,0 +1,5 @@
+RESULT: PASS
+ci:48904688160 — workflow "spec-kit tests" (mcp-tests.yml), event pull_request (PR #12), source commit ffe63a4e7a98da7749558661425fefd696ee6764
+test: success
+earlier: ci:48904519868 — success on 12694743d3af (the commit of review round 1)
+Note: the push trigger is branches: ["*"], which matches no branch name with a slash; the runs exist because the draft PR is open.

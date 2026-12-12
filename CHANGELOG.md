@@ -8,6 +8,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fixed — a bug logged during implement no longer ends the implement phase
+- **The derived phase stays 4 while a planned task (`T###`) is open, whether or not `bugs.md` exists.** Before, any
+  `bugs.md` moved the feature to phase 5 (test), and `advance_phase` to 5 then skipped the open-task check — an agent that
+  logged a bug mid-implement, as the skills tell it to, was shown the test phase with its tasks unfinished and the
+  implement tail not run. With every planned task done, a `bugs.md` still means phase 5: bugfix tasks (`BF-###`) are
+  worked there, as before. Closed, reopened and close-blocked features are unchanged. (feature `001-phase-holds-with-bugs`)
+
 ### Added — a reviewer on another model of the same family
 - **`final_review: other-model`** — between `fresh` and `other-agent`: another agent, or a fresh-context sub-agent on a
   model that implemented nothing; another model of the same family counts (Sonnet reviewing Opus), the same model does

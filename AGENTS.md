@@ -186,8 +186,8 @@ document's `## Facts` block and stays closed whatever changes later.
 | clarify.md exists | Clarified (Phase 1.5) |
 | plan.md exists (no tasks.md) | Planned (Phase 2) |
 | tasks.md exists (no completions) | Tasked (Phase 3) |
-| tasks.md with [X] completions | Implementing (Phase 4) |
-| bugs.md with open bugs | Testing / Bugfix loop (Phase 5) |
+| tasks.md with a planned task (`T###`) open — with or without bugs.md | Implementing (Phase 4) |
+| every planned task done, bugs.md with open bugs | Testing / Bugfix loop (Phase 5) |
 | bugs.md all verified, no close.md | Testing complete — must close |
 | close.md (legacy: implementation-summary.md) exists | Complete (Phase 6) — status `closed` |
 | close.md + bugs.md with open bugs | Reopened — bugfix in progress (status `reopened`) |
@@ -212,7 +212,8 @@ Phase 3.5 (review)     — needs spec + plan + tasks; skip / lite / full by proc
        ↓
 Phase 4 (implement)    — needs tasks.md
        ↓
-Phase 5 (test)         — needs every task done (or bugs.md present): acceptance round, final review
+Phase 5 (test)         — needs every task done (with bugs.md: every planned task; bugfix tasks
+                         are worked here): acceptance round, final review
        ↓
 Phase 6 (close)        — needs the close gate (_gate_problems): tasks done, bugs closed, tests
                          frozen, no test that never failed, acceptance round, final review,

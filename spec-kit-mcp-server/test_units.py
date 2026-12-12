@@ -245,6 +245,31 @@ def test_close_gate():
         check("rigor regulated: change record required at size S", any("change-record.md" in p for p in probs), str(probs))
 
 
+def test_phase_holds_with_bugs():
+    """Feature 001: a bugs.md logged during implement does not end the implement phase."""
+    from speckit import state
+    print("\n═══ phase 4 holds while a planned task is open ═══")
+    bug = "# Bugs\n\n### BUG-001: met on the way\n- **Status**: open\n"
+    base = {"specs/f/spec.md": "# S\n**Size**: M\n", "specs/f/plan.md": "# P\n"}
+    with project({**base, "specs/f/tasks.md": "# T\n- [X] T001 a — a.py\n- [ ] T002 b — b.py\n", "specs/f/bugs.md": bug}):
+        s = state._derive("f")
+        check("AC-001 an open planned task and a bugs.md → phase 4", s["current_phase"] == 4 and s["status"] == "active", str(s["current_phase"]))
+        ok, why = state._validate_phase(s, 5)
+        check("AC-001 the advance to 5 is refused and names the open task", not ok and "T002" in why and "T001" not in why, str(why))
+    with project({**base, "specs/f/tasks.md": "# T\n- [X] T001 a — a.py\n- [ ] T002 b — b.py\n- [ ] BF-001 fix — c.py\n", "specs/f/bugs.md": bug}):
+        ok, why = state._validate_phase(state._derive("f"), 5)
+        check("AC-001 an open bugfix task is not what holds the phase", not ok and "T002" in why and "BF-001" not in why, str(why))
+    with project({**base, "specs/f/tasks.md": "# T\n- [X] T001 a — a.py\n- [X] T002 b — b.py\n- [ ] BF-001 fix — c.py\n", "specs/f/bugs.md": bug}):
+        s = state._derive("f")
+        check("AC-002 planned tasks done, an open bug and an open bugfix task → phase 5", s["current_phase"] == 5 and s["status"] == "active", str(s["current_phase"]))
+        check("AC-002 the advance to 5 passes for it", state._validate_phase(s, 5)[0])
+    with project({**base, "specs/f/tasks.md": "# T\n", "specs/f/bugs.md": bug}):
+        check("AC-002 a tasks.md with no task and a bugs.md → phase 5, as before", state._derive("f")["current_phase"] == 5)
+    with project({**base, "specs/f/tasks.md": "# T\n- [X] T001 a — a.py\n- [ ] T002 b — b.py\n"}):
+        s = state._derive("f")
+        check("without a bugs.md nothing changes: phase 4, the advance refused", s["current_phase"] == 4 and not state._validate_phase(s, 5)[0])
+
+
 def test_cold_evidence():
     print("\n═══ cold evidence: what a close may list for removal — it changes nothing ═══")
     import tempfile
@@ -920,7 +945,7 @@ def test_discovery_state():
 def main():
     print("═" * 55 + "\n  spec-kit — unit tests of the speckit package\n" + "═" * 55)
     for t in (test_package_shape, test_globs, test_settings_parser, test_freeze_digest, test_artifact_parsers, test_review_rounds, test_epic_files,
-              test_fail_closed_parsing, test_rigor_cannot_be_lowered_silently, test_close_gate, test_cold_evidence, test_scan_and_staleness, test_regulated_lint, test_tool_guard, test_test_integrity, test_existing_projects, test_project_checks, test_change_record_draft, test_lean_evidence_and_ui_acceptance, test_final_review_round, test_recheck_round, test_five_gaps, test_duplicate_adr_numbers, test_discovery_state):
+              test_fail_closed_parsing, test_rigor_cannot_be_lowered_silently, test_close_gate, test_phase_holds_with_bugs, test_cold_evidence, test_scan_and_staleness, test_regulated_lint, test_tool_guard, test_test_integrity, test_existing_projects, test_project_checks, test_change_record_draft, test_lean_evidence_and_ui_acceptance, test_final_review_round, test_recheck_round, test_five_gaps, test_duplicate_adr_numbers, test_discovery_state):
         try:
             t()
         except Exception as e:                                   # a crash is a failure, with its trace
