@@ -18,7 +18,7 @@ Where a rule is enforced, the server and these files must say the same thing.
 
 | Component | Path | Responsibility |
 |-----------|------|----------------|
-| Preflight | `src/references/preflight.md` | the six checks before any action; the commit procedure; no complete overwrite |
+| Preflight | `src/references/preflight.md` | the seven checks before any action — the sixth scopes a blocking question to the tasks that depend on it, the seventh is the stop rule; the commit procedure; no complete overwrite |
 | Rigor | `src/references/rigor.md` | mvp / standard / regulated; Level 0; process levels P1–P3; **the keys table**; the floor |
 | Sizing | `src/references/sizing.md` | size S / M / L and what each commits |
 | Acceptance | `src/references/acceptance.md` | AC ids and verify levels, the test strategy, the freeze, the acceptance run, the delivery keys |
@@ -34,7 +34,7 @@ A project is at `rigor: standard` and a spec says `**Size**: M`. `rigor.md`'s pr
 table gives P2; the *Practice* table then says what P2 means in each phase — one RED and one
 GREEN for the feature, a lite pre-implement review, commits per phase. The implement skill
 reads that row rather than carrying its own copy. The server computes the same P2 from
-`PROCESS_LEVEL` (`core.py:102`) and prints it on the phase card, so the agent can check its
+`PROCESS_LEVEL` (`core.py:107`) and prints it on the phase card, so the agent can check its
 reading against the server's.
 
 ## Seams and contracts
@@ -91,3 +91,4 @@ compliance `:777`, keys `:881`).
 ## Change log
 
 - 2026-12-10 design map — first version, recovered from the code.
+- 2026-12-12 002-blocked-tasks-and-stop-rule — preflight 6 (a blocking question holds only what depends on it) and 7 (the stop rule); lint rule `_rule_blocked` (`lint.py:258`).

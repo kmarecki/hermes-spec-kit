@@ -41,7 +41,7 @@ it counts progress from the folders the feature table names (`epics.py:73`).
 | Agent → `project_status` | MCP tool | one JSON object; `hints` is a list of sentences | portfolio |
 | Epic files → `epics.py` | file format | `**Feature defaults**:`, `**Status**:`, a table with `Feature` and `Spec dir` columns, `## Follow-ups` with `FU-n` rows | [artifacts](artifacts.md) (templates) |
 | portfolio → settings | Python import | `_constitution_state`, `_delivery`, `_profile`, `_compliance`, `_adr_dir` | [settings](settings.md) |
-| epics → workflow-state, integrity | Python import | `_epic_defaults` feeds the history setting (`state.py:31`) and the epic lint rule | portfolio |
+| epics → workflow-state, integrity | Python import | `_epic_defaults` feeds the history setting (`state.py:34`) and the epic lint rule | portfolio |
 
 ## Invariants and security
 
@@ -66,7 +66,7 @@ the project tools (`:197`), epics and design docs (`:420`).
 ## Known debt
 
 - `project_report` is one 85-line function mixing five kinds of hint. No ticket.
-- The `auto_detect_features` tool reports the constitution on its own (`server.py:363`) rather
+- The `auto_detect_features` tool reports the constitution on its own (`server.py:369`) rather
   than through `project_report`.
 - Epic parsing matches table headers by name (`Feature`, `Spec dir`) — a renamed column reads
   as an empty epic, without a warning.

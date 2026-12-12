@@ -10,7 +10,7 @@ One process for every change is too heavy for a small fix in a hobby project and
 
 ## Decision
 
-The project sets a rigor (`mvp`, `standard`, `regulated`); each feature declares a size (S, M, L). The pair gives a process level P1–P3 (`speckit/core.py:102`) that scales evidence, review and commits. Risk is not size: a seam or a security level fires its own gates. Every optional key is registered in `KEY_SPECS` with the value it has when absent, which is the behaviour before the key existed (`speckit/settings.py:149`).
+The project sets a rigor (`mvp`, `standard`, `regulated`); each feature declares a size (S, M, L). The pair gives a process level P1–P3 (`speckit/core.py:107`) that scales evidence, review and commits. Risk is not size: a seam or a security level fires its own gates. Every optional key is registered in `KEY_SPECS` with the value it has when absent, which is the behaviour before the key existed (`speckit/settings.py:149`).
 
 ## Alternatives considered
 
@@ -25,7 +25,7 @@ The project sets a rigor (`mvp`, `standard`, `regulated`); each feature declares
 
 ## Evidence
 
-`speckit/core.py:102`, `speckit/settings.py:151`, `src/references/rigor.md`, `src/references/sizing.md`, `test_skills.py:486`.
+`speckit/core.py:107`, `speckit/settings.py:151`, `src/references/rigor.md`, `src/references/sizing.md`, `test_skills.py:486`.
 
 ## Related
 

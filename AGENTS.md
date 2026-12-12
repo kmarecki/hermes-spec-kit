@@ -250,7 +250,7 @@ outside its owning skill context.
 |------|---------|-------------|
 | `init_feature` | Create `specs/<feature>/` (history.md header only with `history: always`) | In specify skill when creating a new feature |
 | `get_feature_state` | Derived phase, status, artifacts, task/bug counts + phase card | Phase detection, status queries |
-| `get_next_actions` | Available actions + the ten-line **phase card** | Before any write; after context compaction |
+| `get_next_actions` | Available actions + the ten-line **phase card**; from phase 4 on `stop` — go on with which step and skill, or stop and why — and `waiting`: each blocked task (`[BLOCKED: BUG-NNN \| D-### \| env]`) and open question with what it waits on | Before any write; after context compaction; after every commit (preflight 7) |
 | `advance_phase` | Validate a transition against the files (writes nothing) | In the phase skill that owns the transition |
 | `project_status` | Constitution/git-conventions present?, `constitution_state` (principles n of 12, rigor key, graduation), `profile` (the rigor's keys: template, unset, differs), epics with open follow-ups, hints | Workflow bootstrap check; constitution (amend, Step 7) |
 | `project_set_constitution` | Confirm `specs/constitution.md` exists (stores nothing) | In constitution skill |
@@ -264,7 +264,7 @@ outside its owning skill context.
 | `acceptance_freeze` | Checksum the `[TEST] [AC-###]` test files after their RED run; refuse silent changes (`test_freeze`: hash · diff · off). `red_results=<JUnit / TRX files or globs>` records the failing run per AC — taken before the implementation, or with it reverted; read at every `test_freeze` value. A run in which no acceptance test of the feature fails is refused ("not a failing run"); a test that passed in a real failing run is reported as `never_failed` and blocks the close | Implement, after each RED sub-phase (or after the revert run) |
 | `acceptance_status` | AC → test → result matrix from spec.md, tasks.md and JUnit/TRX files; regressions; frozen changes | Accept mode (each loop round) |
 | `diff_scan` | Mechanical merge-readiness scan of the branch diff (conflicts, secrets, forbidden files, focused tests, TODOs, unplanned files; `behind-base` with `sync_before_review`; `missed-trigger` with `trigger_paths`; the tests themselves — `skipped-test`, `tests-removed`, `test-file-deleted`: warnings, errors under rigor regulated) | Implement tail; final review (phase 5.5) |
-| `lint_artifacts` | Schema lint of bugs.md / tasks.md / ACs / rounds; probes per [SEAM] and the fixture's probe citation; a recorded failing run per done [TEST] (a RED file or `red_results`), a RED file that shows no failing test, a test that passed in the failing run; `**Tests-by**:` in the tasks.md header with `test_author: fresh` / `other-agent`; rigor and regulated-key rules; the profile keys' rules (reviewer and model, cap decision, finding rows, `Confirm at`, `[DEMO]`, CI summary, images, epic defaults and follow-ups) | Before every commit |
+| `lint_artifacts` | Schema lint of bugs.md / tasks.md / ACs / rounds; probes per [SEAM] and the fixture's probe citation; a recorded failing run per done [TEST] (a RED file or `red_results`), a RED file that shows no failing test, a test that passed in the failing run; `**Tests-by**:` in the tasks.md header with `test_author: fresh` / `other-agent`; rigor and regulated-key rules; the profile keys' rules (reviewer and model, cap decision, finding rows, `Confirm at`, `[DEMO]`, CI summary, images, epic defaults and follow-ups); blocked tasks (a malformed `[BLOCKED` tag, a tag off a task line or a reference that resolves to nothing: errors; a settled reference, the tag on a done task, `env` without `evidence/<task>-env.txt`: warnings) and an open `ask` no task waits on | Before every commit |
 | `archive_feature` | Make the folder cold: history entries, verified / superseded bugs, earlier review rounds → `*-archive.md`; once a close document exists, oversized result files and images the project does not commit listed (`evidence_remove` — no evidence file is changed or deleted); refresh context.md | At close, after the change record; on reopen |
 | `timestamp` | Real UTC time | Every history entry and evidence file |
 | `history_guard` | Is there a fresh history entry for this phase since the last commit? | Pre-commit guard |
@@ -281,6 +281,7 @@ outside its owning skill context.
   MCP server has NO bug tools (removed in adc6b79): bug tools tempted the agent
   to bypass the bugs.md write and user-confirmation step. Bugfix/verify routing
   parses `bugs.md` directly in the skills.
+- **A task that cannot complete is tagged, not halted on**: `[BLOCKED: BUG-NNN | D-### | env]` on the open task, every other task goes on, and the agent stops only when `get_next_actions` → `stop` says so (every open task waits on an open `ask` or the environment; the review needs the owner; manual criteria need the user's words).
 - **Constitution is project state** — features never check or advance it. The
   `project_status` tool is read-only for all skills except `spec-kit-constitution`.
 - **Fallback** — when MCP is not configured, all skills fall back to filesystem
@@ -480,7 +481,7 @@ Run validation tests before committing to catch:
 | Template | `<name>-template.md` | `spec-template.md` |
 | Reference | `<name>.md` | `preflight.md` |
 | Evidence dir | `specs/<feature>/evidence/` | per-feature, committed |
-| Assumptions log | `specs/<feature>/decisions.md` | per-feature; unanswered ASKs as assumptions, rulings quoted |
+| Assumptions log | `specs/<feature>/decisions.md` | per-feature; unanswered ASKs as assumptions, rulings quoted; a blocking question still open is kind `ask`, and the tasks that depend on it carry `[BLOCKED: D-###]` |
 | (legacy) State file | `specs/.spec-kit/state.json` | ignored since v3 — delete + gitignore |
 
 ### Git Conventions

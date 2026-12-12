@@ -25,7 +25,7 @@ The agent's own statement is never evidence. A bug moves `open â†’ in-progress â
 
 ## Evidence
 
-`speckit/core.py:66`, `speckit/review.py:413`, `speckit/artifacts.py:52`, `src/references/evidence.md`.
+`speckit/core.py:66`, `speckit/review.py:413`, `speckit/artifacts.py:125`, `src/references/evidence.md`.
 
 ## Related
 

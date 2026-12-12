@@ -88,6 +88,27 @@ THE FAILING RUN, EITHER WAY  what is proven is that the test can fail, not the o
 - Re-run: find the first incomplete phase, resume at its RED; keep earlier `[X]` marks.
 - After compaction or at every sub-phase start: `mcp_spec_kit_get_next_actions` (the phase card).
 
+## Environment — before the first end-to-end test
+```
+READY  acceptance_e2e_ready (merge-checklist) exits 0 → go on
+START  else run_local (the key is the project's permission to run it), wait, check again
+DOWN   still down, or no run_local → the commands and their output in evidence/<TASK>-env.txt,
+       each e2e task tagged [BLOCKED: env]; the other tasks go on
+```
+## Blocked tasks — a task that cannot complete
+One tag on the task's own line, after the id, and go on:
+```
+[BLOCKED: BUG-NNN]  needs a bug's fix — log the bug first, never fix inline; the bugfix chain
+                    runs when the other planned tasks are done. Never a reason to stop.
+[BLOCKED: D-###]    needs the owner's answer — the open `ask` of decisions.md (preflight 6). A
+                    defect this feature may not fix is a bug AND an ask ("here, or elsewhere?").
+[BLOCKED: env]      the environment stayed down.
+```
+- The task stays `- [ ]`; phase 4 holds — no tail, review or round for half a feature.
+- Reference settled (bug fixed, answered, stack up) → remove the tag, do the task.
+- **Halt only when nothing unblocked is left** — `stop` (preflight 7) lists what each task waits on.
+- Never to be done → `- [X] T0NN … dropped — D-###` (the owner's ruling); ids stay.
+
 ## Bugfix mode (BF-### tasks) — bugs, and final-review findings with `premerge_findings: tasks`
 A finding's `BF-###` has no bugs.md entry: step 3 is its row in the round's findings table, filled
 by the delta round (fix commit, Verified by). The findings of one round are fixed as ONE batch.
@@ -119,6 +140,16 @@ LANES  lanes: set → the commands of the lanes whose paths the branch changed, 
        unset → build, test, lint.  Always format_check — a format failure found by CI costs a
        review round. Output → evidence/tail-<lane>.txt. Red → fix, re-run that lane.
 ```
+
+### Pipeline — `ci_before_pr: required`
+```
+PUSH   always_push: true → git push; else the push is the owner's — say so, go on to the review
+READ   ci_status of the head commit until done → evidence/tail-ci.txt ("RESULT: PASS | FAIL",
+       ci:<run>, source commit); red → fix, push, read again
+       no run for that commit (it starts with a pull request) → the DRAFT PR now, else
+       noted for the review
+```
+
 A commit stales a review or acceptance round only when it touches a lane's paths (no `lanes`: any
 code outside `specs/`); specs and docs never do; code that no lane claims stales every lane, so
 give shared libraries and build files a lane. A glob without a slash matches at any depth. The phase card names the stale lanes.

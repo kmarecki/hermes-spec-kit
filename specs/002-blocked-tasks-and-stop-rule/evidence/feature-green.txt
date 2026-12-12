@@ -1,0 +1,6 @@
+RESULT: PASS
+GREEN — feature 002, all three suites, 2026-12-12T00:36:35Z
+$ cd spec-kit-mcp-server && python3 test_units.py && python3 test_workflow.py && python3 test_skills.py
+test_units exit 0 — 329 passed, 0 failed; checks of this feature: 57 named AC-001…AC-006 passed
+test_workflow exit 0 — 399 passed, 0 failed; checks of this feature: 0 named AC-001…AC-006 passed
+test_skills exit 0 — 362 passed, 0 failed; checks of this feature: 12 named AC-001…AC-006 passed

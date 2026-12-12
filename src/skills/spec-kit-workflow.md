@@ -20,7 +20,7 @@ metadata:
 
 ## Before routing
 - Preflight checks 1 and 4 (`spec-kit/references/preflight.md`). Feature named but `specs/[feature]/` missing → **BLOCK**, list specs. `specs/constitution.md` missing → route `spec-kit-constitution`, stop (once per session).
-- State and route come from the server: `mcp_spec_kit_get_next_actions(feature)` → `available_actions` and the phase card (`mcp_spec_kit_list_features()` for all). Do not derive the phase yourself when the server answers. No MCP → the table in the full procedure [Bootstrap and phase detection].
+- State and route come from the server: `mcp_spec_kit_get_next_actions(feature)` → `available_actions`, `stop` (preflight 7) and the phase card (`mcp_spec_kit_list_features()` for all). Do not derive the phase yourself when the server answers. No MCP → the table in the full procedure [Bootstrap and phase detection].
 
 ## Routes
 | Server answer | Route |

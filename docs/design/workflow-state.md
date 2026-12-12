@@ -19,14 +19,15 @@ own the lint rules, the diff scan or the test freeze — it calls them ([integri
 | Component | Path | Responsibility |
 |-----------|------|----------------|
 | Tool guard | `server.py:62` | registers every tool; refuses a feature id that is a path; turns any exception into `{"error", "hint"}` |
-| Derivation | `state.py:38` | phase 1–6 and status (`new`, `active`, `reopened`, `close-blocked`, `closed`) from which files exist and what they say |
-| Phase card | `state.py:107` | ten lines to re-read after context compaction: allowed writes, next gate, counts, rules |
-| Context file | `state.py:192`, `state.py:234` | `specs/<feature>/context.md`, at most 2 KB, rewritten only when its text changes |
-| Phase validation | `state.py:260` | prerequisites on disk; before phase 5 every task done — with a `bugs.md`, every planned task (`_open_planned`, `state.py:254`); the gate before phase 6 |
-| Lifecycle tools | `server.py:115`–`server.py:341` | `init_feature`, `get_feature_state`, `get_next_actions`, `advance_phase`, `list_features`, `reopen_feature`, `close_feature`, `update_artifact` |
-| Id allocation | `server.py:369` | next `BUG` / `T` / `BF` / `AC` / `ADR` / `EPIC` number, archives included |
-| History | `server.py:706`, `server.py:743` | append one fixed-field entry with the real time; the before-commit guard |
-| Archive | `server.py:637` | moves history entries, closed bugs and earlier review rounds to `*-archive.md` |
+| Derivation | `state.py:41` | phase 1–6 and status (`new`, `active`, `reopened`, `close-blocked`, `closed`) from which files exist and what they say |
+| Phase card | `state.py:182` | ten lines to re-read after context compaction: allowed writes, next gate, counts, rules |
+| Context file | `state.py:267`, `state.py:311` | `specs/<feature>/context.md`, at most 2 KB, rewritten only when its text changes |
+| Waiting and stop | `artifacts.py:106`, `state.py:128` | what each blocked task and open question waits on; one answer to "may the agent stop?" from phase 4 on, computed from the state alone |
+| Phase validation | `state.py:337` | prerequisites on disk; before phase 5 every task done — with a `bugs.md`, every planned task (`_open_planned`, `state.py:331`); the gate before phase 6 |
+| Lifecycle tools | `server.py:115`–`server.py:347` | `init_feature`, `get_feature_state`, `get_next_actions`, `advance_phase`, `list_features`, `reopen_feature`, `close_feature`, `update_artifact` |
+| Id allocation | `server.py:375` | next `BUG` / `T` / `BF` / `AC` / `ADR` / `EPIC` number, archives included |
+| History | `server.py:712`, `server.py:749` | append one fixed-field entry with the real time; the before-commit guard |
+| Archive | `server.py:643` | moves history entries, closed bugs and earlier review rounds to `*-archive.md` |
 | Acceptance round | `review.py:94`, `review.py:126` | latest round's result, commit, staleness; why it does not open the gate |
 | Final review | `review.py:189`, `review.py:219` | latest verdict, reviewed commit, staleness, required approval, the review cap |
 | Close gate | `review.py:392` | `_gate_problems`: everything that keeps a feature from closing |
@@ -37,15 +38,15 @@ own the lint rules, the diff scan or the test freeze — it calls them ([integri
 ## Data flow
 
 **A phase card.** `get_next_actions("003-x")` → `_derive` lists the tracked artifacts present,
-parses bugs and tasks, and walks the ladder at `state.py:54`: no spec → phase 1; no plan → 2;
+parses bugs and tasks, and walks the ladder at `state.py:59`: no spec → phase 1; no plan → 2;
 no tasks → 3; a close document → 6 unless a bug is open (`reopened`) or the gate is shut
 (`close-blocked`); a planned task (`T###`) open → 4, with or without a `bugs.md`; every task
 done, or a `bugs.md` (the tasks left open are bugfix tasks) → 5; otherwise 4. The tool refreshes
-`context.md` (`server.py:161`), lists the available actions and returns the card.
+`context.md` with a `waiting:` line when a task is blocked (`server.py:161`), lists the available actions and returns the card.
 
-**A close.** `close_feature` requires a close document (`server.py:302`), then collects
+**A close.** `close_feature` requires a close document (`server.py:308`), then collects
 `_close_doc_problems` + `_gate_problems` + the lint errors under rigor regulated
-(`server.py:305`). No problems → it returns the facts block ending in `- Gate: passed <time> at
+(`server.py:311`). No problems → it returns the facts block ending in `- Gate: passed <time> at
 <commit>`; the agent pastes that into `close.md`. The tool itself writes nothing.
 
 ## Seams and contracts
@@ -53,15 +54,15 @@ done, or a `bugs.md` (the tasks left open are bugfix tasks) → 5; otherwise 4. 
 | Seam | Kind | Contract | Owner |
 |------|------|----------|-------|
 | Agent → tools | MCP over stdio | JSON string out; `{"error": …}` on refusal; names checked against the docs by `test_skills.py` | workflow-state |
-| Skills → phase card | text | the card's line order is read by `_context_md` by index (`state.py:204`) | workflow-state |
-| workflow-state → integrity | Python import | `_stale_since`, `_freeze`, `_never_failed`; `run_lint` imported inside a function (`state.py:248`) | [integrity](integrity.md) |
+| Skills → phase card | text | the card's line order is read by `_context_md` by index (`state.py:279`) | workflow-state |
+| workflow-state → integrity | Python import | `_stale_since`, `_freeze`, `_never_failed`; `run_lint` imported inside a function (`state.py:325`) | [integrity](integrity.md) |
 | Agent → `close.md` | file | the gate stamp line, exactly as handed out (`review.py:250`) | workflow-state |
-| workflow-state → git | subprocess | HEAD for the stamp (`server.py:308`); last commit touching the feature (`server.py:764`) | [core](core.md) |
+| workflow-state → git | subprocess | HEAD for the stamp (`server.py:314`); last commit touching the feature (`server.py:770`) | [core](core.md) |
 
 ## Invariants and security
 
 - **Nothing is stored.** `advance_phase`, `close_feature`, `reopen_feature` and
-  `update_artifact` check and report; the artifacts are the state (`server.py:207`).
+  `update_artifact` check and report; the artifacts are the state (`server.py:212`).
 - **One gate, four readers.** `advance_phase` 5 → 6, `close_feature`, `get_next_actions` and the
   derived status all read `_gate_problems` (`review.py:392`).
 - **Unknown is not closed.** A bug status the parser does not know blocks the gate
@@ -70,7 +71,7 @@ done, or a `bugs.md` (the tasks left open are bugfix tasks) → 5; otherwise 4. 
   commit reopens the gate (`review.py:144`, `review.py:235`).
 - **The review cap escalates, it never passes** (`review.py:213`); regulated needs the named
   human who allowed another round (`review.py:239`).
-- **A human approval cannot be a placeholder** (`review.py:211` with `core.py:91`).
+- **A human approval cannot be a placeholder** (`review.py:211` with `core.py:96`).
 - **Path safety.** A feature id with a separator or a leading dot is refused before any tool
   body runs (`server.py:59`, `server.py:72`).
 - Authorization boundary: none beyond that guard — the server acts as the user in one
@@ -87,13 +88,13 @@ record draft (`:499`).
 ## Known debt
 
 - **`state` and `lint` depend on each other.** The import sits inside a function to keep the
-  module graph acyclic (`state.py:248`); the layering test sees only top-level imports. No ticket.
+  module graph acyclic (`state.py:325`); the layering test sees only top-level imports. No ticket.
 - **`server.py` holds more than registration:** `archive_feature`, `next_id`, `history_guard`
   and both acceptance tools carry their logic there, about 780 lines. No ticket.
 - **`get_next_actions` writes** `context.md` although its name reads as a query (`server.py:161`).
-- `history_guard` starts git itself instead of using `_git` (`server.py:764`).
-- `_context_md` picks card lines by position (`state.py:204`) — reordering the card breaks it silently.
-- The module docstring says the server never edits `bugs.md`; `archive_feature` does (`server.py:683`).
+- `history_guard` starts git itself instead of using `_git` (`server.py:770`).
+- `_context_md` picks card lines by position (`state.py:279`) — reordering the card breaks it silently.
+- The module docstring says the server never edits `bugs.md`; `archive_feature` does (`server.py:689`).
 
 ## Decisions
 
@@ -108,3 +109,4 @@ record draft (`:499`).
 
 - 2026-12-10 design map — first version, recovered from the code.
 - 2026-12-12 001-phase-holds-with-bugs — an open planned task keeps the feature in phase 4 whether or not `bugs.md` exists; the advance to phase 5 checks the same.
+- 2026-12-12 002-blocked-tasks-and-stop-rule — the derived state lists open tasks as ready or blocked and what is waited on; `get_next_actions` returns `stop` and `waiting`; the open-task messages name a blocked task's reference.

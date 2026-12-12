@@ -23,19 +23,20 @@ project's configuration files (→ [settings](settings.md)).
 | Project templates | `src/templates/{constitution,git-conventions,merge-checklist,AGENTS,gitignore}-template.md` | written once per project |
 | Scale templates | `src/templates/{adr,design-doc,design-index,epic*,epics-index}-template.md` | documents a project opts into |
 | Bugs | `artifacts.py:12` | `bugs.md` → id, status, verified-by per `### BUG-NNN:` |
-| Tasks | `artifacts.py:40` | `tasks.md` → `T###` and `BF-###` with their checkbox |
-| Implementers | `artifacts.py:52` | who implemented: `history.md`, `**Implemented-by**:`, commit trailers |
-| Spec headers | `artifacts.py:84`, `artifacts.py:93` | `**Epic**:` from `spec.md`, `**Modules**:` from `plan.md` |
-| Acceptance criteria | `artifacts.py:108`, `artifacts.py:124` | `**AC-###**` lines with their FRs and verify level; the `[TEST] [AC-###]` task lines |
-| Test results | `artifacts.py:137` | JUnit XML and TRX → name, outcome, owner |
-| Test-file scope | `artifacts.py:182` | the file stems named on a feature's test tasks |
-| Decisions | `artifacts.py:199`, `artifacts.py:217` | `decisions.md` rows; assumptions still waiting, by checkpoint |
+| Tasks | `artifacts.py:40` | `tasks.md` → `T###` and `BF-###` with their checkbox, and what an open task is blocked on: one `[BLOCKED: BUG-<n> \| D-<n> \| env]` tag on its line, outside backticks (`artifacts.py:60`) |
+| Open questions | `artifacts.py:73`, `artifacts.py:106` | `decisions.md` rows of kind `ask`, open until the row's last cell starts with `answered`; the waiting list — each blocked task with its reference and whether that is settled, each open question with its tasks |
+| Implementers | `artifacts.py:125` | who implemented: `history.md`, `**Implemented-by**:`, commit trailers |
+| Spec headers | `artifacts.py:157`, `artifacts.py:166` | `**Epic**:` from `spec.md`, `**Modules**:` from `plan.md` |
+| Acceptance criteria | `artifacts.py:181`, `artifacts.py:197` | `**AC-###**` lines with their FRs and verify level; the `[TEST] [AC-###]` task lines |
+| Test results | `artifacts.py:210` | JUnit XML and TRX → name, outcome, owner |
+| Test-file scope | `artifacts.py:255` | the file stems named on a feature's test tasks |
+| Decisions | `artifacts.py:272`, `artifacts.py:290` | `decisions.md` rows; assumptions still waiting, by checkpoint |
 
 ## Data flow
 
 The agent runs `spec-kit-specify`, copies `spec-template.md` to `specs/003-x/spec.md` and
 writes `- **AC-001** (FR-002) Given … Then … — Verify: integration`. Later
-`acceptance_status` calls `_parse_acs` (`artifacts.py:108`), which returns
+`acceptance_status` calls `_parse_acs` (`artifacts.py:181`), which returns
 `{id: "AC-001", frs: ["FR-002"], level: "integration"}`; `_parse_results` reads the JUnit file
 the test run produced; the server matches the two by the AC id in the test's name.
 
@@ -45,8 +46,8 @@ the test run produced; the server matches the two by the AC id in the test's nam
 |------|------|----------|-------|
 | Templates → parsers | file format | every line shape a template lays down has a pattern in `core.py` and a parser here | artifacts |
 | Parsers → the rest of the server | Python import | plain lists and dicts; a missing file is an empty result, never an exception | artifacts |
-| Test runners → `_parse_results` | file | JUnit XML (`testcase`) and TRX (`UnitTestResult`), namespaces ignored (`artifacts.py:157`, `artifacts.py:166`) | the consumer's test runner |
-| git → `_implemented_by` | subprocess | `Spec-Kit-Agent` and `Co-Authored-By` trailers of `feat` / `fix` commits touching the feature (`artifacts.py:73`) | [skills](skills.md) (`commits.md` sets the trailer) |
+| Test runners → `_parse_results` | file | JUnit XML (`testcase`) and TRX (`UnitTestResult`), namespaces ignored (`artifacts.py:230`, `artifacts.py:239`) | the consumer's test runner |
+| git → `_implemented_by` | subprocess | `Spec-Kit-Agent` and `Co-Authored-By` trailers of `feat` / `fix` commits touching the feature (`artifacts.py:146`) | [skills](skills.md) (`commits.md` sets the trailer) |
 
 ## Invariants and security
 
@@ -54,13 +55,13 @@ the test run produced; the server matches the two by the AC id in the test's nam
   "in progress" reads as `in-progress` (`artifacts.py:23`); an unfilled `**Verified-by**:` is
   empty, not a value (`artifacts.py:28`).
 - **A placeholder is not data:** `**Epic**: epic`, `**Modules**: [ … ]` and `none — why` all
-  read as absent (`artifacts.py:90`, `artifacts.py:99`, `artifacts.py:103`).
-- **An unreadable result file is skipped, not fatal** (`artifacts.py:145`). The XML comes from
+  read as absent (`artifacts.py:163`, `artifacts.py:172`, `artifacts.py:176`).
+- **An unreadable result file is skipped, not fatal** (`artifacts.py:218`). The XML comes from
   the consumer's own test run and is parsed with the standard library's `ElementTree`.
 - **Result matching stays inside the feature:** a test counts for a feature only when its
-  owner carries one of the file stems named on that feature's test tasks (`artifacts.py:182`).
+  owner carries one of the file stems named on that feature's test tasks (`artifacts.py:255`).
 - Authorization boundary: none. Personal data: only the first word of a commit trailer — the
-  agent's name — is kept (`artifacts.py:78`); e-mail addresses are not read.
+  agent's name — is kept (`artifacts.py:151`); e-mail addresses are not read.
 
 ## Testing
 
@@ -74,7 +75,7 @@ There is no test that reads each template through its parser.
 - **No round-trip test between templates and parsers** — a template edit that breaks a pattern
   is caught only if a workflow test happens to use that line. No ticket.
 - The patterns sit in `core.py`, the parsers here — see [core](core.md).
-- `archive_feature` parses bug status with its own pattern (`server.py:674`) instead of
+- `archive_feature` parses bug status with its own pattern (`server.py:680`) instead of
   `_parse_bugs`. No ticket.
 
 ## Decisions
@@ -87,3 +88,4 @@ There is no test that reads each template through its parser.
 ## Change log
 
 - 2026-12-10 design map — first version, recovered from the code.
+- 2026-12-12 002-blocked-tasks-and-stop-rule — the blocked tag on a task line; the `ask` kind of decisions.md; the waiting list.

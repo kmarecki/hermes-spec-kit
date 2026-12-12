@@ -8,6 +8,31 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — a blocked task no longer stops a feature; the server says when the agent may stop
+- **`[BLOCKED: BUG-NNN | D-### | env]` on an open task.** The implement skill no longer halts on one task that cannot
+  complete: the task is tagged with what it waits on — a bug's fix, an open question, the environment — and every other
+  task goes on. A bug reference is never a reason to stop (the bugfix chain fixes it); the agent halts only when every
+  open task waits on an open question or the environment. A task never to be done is `[X] … dropped — D-###`, which until
+  now was written only in the close gate's error message.
+- **A blocking question holds only what depends on it** (preflight 6). It is asked once and recorded in `decisions.md`
+  as kind `ask`; the tasks that depend on the answer carry `[BLOCKED: D-###]`; everything else proceeds. What the
+  question is about is not done while it is open. Answered: a `ruling` row, and the ask's last cell reads `answered D-###`.
+- **`get_next_actions` → `stop` and `waiting`.** From phase 4 on, one answer computed from the files: go on, with the
+  next step and its skill, or stop, with the reason — every open task waiting, the review at its cap or awaiting the
+  owner, a missing approval, manual criteria waiting for the user's words, a gate that needs a push the agent may not
+  make. `waiting` lists each blocked task with its reference (and whether that is already settled) and each open
+  question; the phase card and `context.md` show it. Preflight 7 is the rule: finishing a step is never a reason to
+  stop, and the answer overrides no BLOCK, STOP or ASK of a skill.
+- **Lint** (`_rule_blocked`): a tag in another spelling, on a line that is not read as a task, or naming a bug or
+  decision that does not exist is an error; a settled reference, the tag on a done task, `env` without
+  `evidence/<task>-env.txt`, and an open `ask` no task waits on are warnings (the last an error under `regulated`).
+- **The environment before the first end-to-end test** (implement step 0): `acceptance_e2e_ready`, else `run_local` —
+  the key is the project's permission to start the stack — else the end-to-end tasks are `[BLOCKED: env]`.
+- **The pipeline in the implement tail** when `ci_before_pr: required`: push (`always_push: true`), read `ci_status`
+  of the head commit, save `evidence/tail-ci.txt`; a pipeline that starts only with a pull request → the draft PR.
+- When every remaining task is blocked the agent stops at once: no tail, pipeline, review or acceptance round runs
+  for half a feature (the owner's ruling, feature `002-blocked-tasks-and-stop-rule`, D-006).
+
 ### Fixed — a bug logged during implement no longer ends the implement phase
 - **The derived phase stays 4 while a planned task (`T###`) is open, whether or not `bugs.md` exists.** Before, any
   `bugs.md` moved the feature to phase 5 (test), and `advance_phase` to 5 then skipped the open-task check — an agent that
