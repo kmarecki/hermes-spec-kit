@@ -1,0 +1,14 @@
+RESULT: PASS
+acceptance round 1, AC-003, code commit 6470fd4, 2026-12-15T00:45:52Z
+$ cd spec-kit-mcp-server && python3 test_units.py | grep 'AC-003 '   (suite exit 0; 11 passed, 0 failed)
+  ✓ AC-003 no task done yet: no answer
+  ✓ AC-003 an unblocked task open: go on, implement it, the blocked one left out
+  ✓ AC-003 every open task waits on a question or the environment: stop, each with its reason
+  ✓ AC-003 blocked on an open bug: go on with the bugfix chain, never stop
+  ✓ AC-003 blocked on a bug already fixed: go on, take the task up
+  ✓ AC-003 blocked on an answered question: go on, take the task up
+  ✓ AC-003 planned tasks come before the bugfix chain
+  ✓ AC-003 a bug an open question names is not for the bugfix chain: stop, task and bug listed
+  ✓ AC-003 … while another open bug still goes to the bugfix chain
+  ✓ AC-003 … and a held bug alone, every task done, is still a stop
+  ✓ AC-003 the question answered: the bug goes to the bugfix chain

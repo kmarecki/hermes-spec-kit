@@ -1,0 +1,15 @@
+RESULT: PASS
+acceptance round 1, AC-006, code commit 6470fd4, 2026-12-15T00:45:52Z
+$ cd spec-kit-mcp-server && python3 test_skills.py | grep 'AC-006 '   (suite exit 0; 12 passed, 0 failed)
+  ✓ AC-006 the implement screen names [Environment] and its procedure has the block
+  ✓ AC-006 the implement screen names [Blocked tasks] and its procedure has the block
+  ✓ AC-006 the implement screen names [Pipeline] and its procedure has the block
+  ✓ AC-006 the screen no longer halts on one task that cannot complete
+  ✓ AC-006 the environment block names the project's two commands and the env tag
+  ✓ AC-006 the blocked-task block names the three references, the drop and when to halt
+  ✓ AC-006 the pipeline block names the keys and its evidence file
+  ✓ AC-006 the pre-action checks scope the blocking question to what depends on it
+  ✓ AC-006 the pre-action checks hold the stop rule and keep every BLOCK / STOP / ASK
+  ✓ AC-006 the task template shows the tag
+  ✓ AC-006 the decisions template names the ask kind and how it is answered
+  ✓ AC-006 the workflow skill routes by the server's stop answer

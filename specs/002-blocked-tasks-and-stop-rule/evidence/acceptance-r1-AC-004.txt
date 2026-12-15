@@ -1,0 +1,16 @@
+RESULT: PASS
+acceptance round 1, AC-004, code commit 6470fd4, 2026-12-15T00:45:52Z
+$ cd spec-kit-mcp-server && python3 test_units.py | grep 'AC-004 '   (suite exit 0; 13 passed, 0 failed)
+  ✓ AC-004 an open question is listed with the tasks blocked on it
+  ✓ AC-004 … and is not warned about
+  ✓ AC-004 an open question no task is blocked on is a warning
+  ✓ AC-004 … an error under rigor regulated
+  ✓ AC-004 … unless the row says it blocks nothing
+  ✓ AC-004 an answered question is neither listed nor warned about (answered D)
+  ✓ AC-004 an answered question is neither listed nor warned about (`Answered`)
+  ✓ AC-004 a table without the Confirm-at column still closes a question (the last cell)
+  ✓ AC-004 'answered' without a ruling row closes nothing: the task stays blocked, lint says why
+  ✓ AC-004 'answered — see chat' without a ruling row closes nothing: the task stays blocked, lint says why
+  ✓ AC-004 'answered D-099' without a ruling row closes nothing: the task stays blocked, lint says why
+  ✓ AC-004 'answered D-004' without a ruling row closes nothing: the task stays blocked, lint says why
+  ✓ AC-004 an ask row with more cells than the header is a warning
