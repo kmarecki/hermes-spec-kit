@@ -9,7 +9,15 @@ The server learns two facts that are already written in the files but that nothi
 
 ## Current Design
 
-Not yet built — see the sections below.
+An open task of `tasks.md` may carry one tag on its own line — `[BLOCKED: BUG-<n>]`, `[BLOCKED: D-<n>]` or `[BLOCKED: env]` — saying what it waits on; a tag inside backticks is text. A `decisions.md` row of kind `ask` is a blocking question; it is open until its last cell reads `answered D-<n>` and that row is a `ruling`. A bug that an open question names is held: whether the feature fixes it is the owner's answer.
+
+From these the derived state lists the open tasks as ready or blocked, each blocked task with its reference and whether that reference is already settled, each open question with its tasks, and the held bugs. The phase card's task line shows the number of blocked tasks, and `context.md` has a `waiting:` line.
+
+`get_next_actions` returns `stop`, computed from the derived state alone (`state._stop_answer`): no answer before phase 4, for a closed feature, and until a first task is done; stop when only the owner can move the final review, when everything open waits on an open question or the environment, when the acceptance round waits only for the user's words on manual criteria, or when the close gate needs a push the project does not allow the agent; otherwise go on, with the next step and its skill — implement for a ready task, the bugfix chain for a bug nobody holds, then the review, the round and the close in the order `acceptance_run` sets. `available_actions` offers no review and no round in the states where the answer is stop, and lists `owner_decision` first whenever only the owner can move the review.
+
+Lint (`_rule_blocked`) refuses a tag in another spelling, on a line that is not read as a task, or with a reference that resolves to nothing, and warns about a settled reference, a tag on a done task, `env` without its evidence file, a question said to be answered without a ruling, and an open question no task waits on.
+
+The implement skill has an environment step before the first end-to-end test, the blocked-task rule in place of halting, and a pipeline step in the tail; the pre-action checks scope a blocking question to the tasks that depend on it (check 6) and hold the stop rule (check 7), which overrides no stop or ask of a skill.
 
 ## Technical Context
 

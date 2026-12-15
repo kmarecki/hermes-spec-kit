@@ -16,6 +16,7 @@
 | [0008](0008-rules-are-registries.md) | Lint rules and diff checks are registries of functions; server.py registers tools | Accepted (retroactive) | 2026-12-08 |
 | [0009](0009-minimal-dependencies-plain-tests.md) | Minimal dependencies and plain-script tests | Accepted (retroactive) | 2026-06-25 |
 | [0010](0010-install-by-script.md) | Distribution by clone and install script; no package, no release | Accepted (retroactive) | 2026-05-29 |
+| [0011](0011-blocked-tasks-and-the-stop-answer.md) | A task that cannot complete is tagged, and the server answers whether the agent may stop | Accepted | 2026-12-15 |
 
 ADRs 0001–0010 were recorded by the design map on 2026-12-10 from what the code shows; the
 original reasoning is quoted where the repository records it and marked "not recorded" where it does not.

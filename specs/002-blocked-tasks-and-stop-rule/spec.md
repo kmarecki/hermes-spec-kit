@@ -1,6 +1,6 @@
 # Feature Specification: Blocked tasks, scoped questions and a stop rule
 
-**Feature Branch**: feat/002-blocked-tasks-and-stop-rule · **Created**: 2026-12-12 · **Status**: Draft
+**Feature Branch**: feat/002-blocked-tasks-and-stop-rule · **Created**: 2026-12-12 · **Status**: Closed
 **Size**: M — two layers (the server's derived state and lint; the skills' text), one additive artifact format (a tag on a task line, a kind of decisions.md row), ~15 files
 **Input**: "implement fix 1 now as S feature, then fixes 2-6 as M separate PR" — fixes 2–6 of the postmortem analysis of 2026-12-11: an implementing agent stopped several times because (a) one task that could not complete meant HALT, (b) a blocking question had no rule for what may go on meanwhile, (c) nothing told it to bring up the environment its end-to-end tests need, (d) nothing told it when it may stop and what comes next, (e) the pipeline was first asked for at the close. The owner's instruction is the confirmation of this spec; the design choices it left open are assumptions in decisions.md.
 
