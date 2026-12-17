@@ -53,10 +53,10 @@ is measured on the consumer project's features that close after it installs this
 - **In**
   - **Review loop.** Findings sorted by evidence; an unconfirmed finding outside the fix batch is not raised in a later round; an unconfirmed CRITICAL, HIGH or security finding is never deferred by default; a fix searches for siblings. (A later round already reads only the fix commits, and findings already go into one fix batch — review round 1, F3.)
   - **Fix paperwork.** A bug from an acceptance failure or the user is recorded and committed with its fix in one step; every fix shows its test failing first.
-  - **Tests.** A case list per criterion; a fresh author by default; one failing run per feature at every process level; rules for where and how a test is written; a phase is done when its criteria pass.
-  - **Evidence and long checks.** A script captures a command's result without the model retelling it; a check timing that runs beside the first review; a review round is the only copy of the reviewer's report.
+  - **Tests.** A case list per criterion; a fresh author by default; one failing run per feature where one is asked today (P2, P3); rules for where and how a test is written; a phase is done when its criteria pass.
+  - **Evidence and long checks.** A script captures a command's result without the model retelling it; a check timing that runs beside the first review. *(The review round as the only copy of the report was left out in review round 1.)*
   - **Defaults for a new project.** Folded into the features that add each setting (review round 1): the constitution already proposes a test author, a formatter check and lanes.
-  - **Ceremony follows the measured change.** Owner confirmations cost no review round; size is derived again from the diff at the end of implement; a shorter list of required artifacts and shorter templates for a small change; review depth follows risk, not size.
+  - **Ceremony follows the measured change.** Owner confirmations cost no review round; size is derived again from the diff at the end of implement; a shorter list of required artifacts and shorter templates for a small change; review depth follows risk, not size. *(The size and review-depth parts are open — review round 2, F2 to F5.)*
   - **A measurement report.** The figures of `## Evidence`, reproducible per project.
 - **Out (non-goals)**
   - What the first final-review round reads, the pre-implement review, and the close: measured as productive or small (`## Evidence`).
@@ -71,22 +71,24 @@ is measured on the consumer project's features that close after it installs this
 
 - **EAC-001** A final-review finding carries an evidence class, and a confirmed one its reproduction (an input and the wrong result, or a failing test); lint reports a finding that lacks either — Verify: feature ACs of the review-loop feature
 - **EAC-002** With only unconfirmed MEDIUM findings open after a round, the next action offered is to defer them; an unconfirmed CRITICAL, HIGH or security finding is never offered for deferral — the owner rules, or the next round confirms or refutes it; a confirmed defect, at any reported severity and in any round, keeps the feature from closing until it is fixed — Verify: feature ACs of the review-loop feature
-- **EAC-003** In a round after the first, an unconfirmed finding names a place inside the commits since the last reviewed commit; lint reports one that does not — Verify: feature ACs of the review-loop feature
-- **EAC-004** A bug's fix is recorded (bug entry, plan reference, task) and committed with its code in one commit where the project's setting says so, and the close gate accepts it; a fix whose test has no failing run of its own is reported by lint — Verify: feature ACs of the fix-paperwork feature
+- **EAC-003** In a round after the first, an unconfirmed finding names a place inside the commits since the last reviewed commit, or is carried over by its id from an earlier round (ED-009); lint reports one that does neither — Verify: feature ACs of the review-loop feature
+- **EAC-004** A bug's fix is recorded (bug entry, plan reference, task) and committed with its code in one commit where the project's setting says so, and the close gate accepts it; at a process level that asks for a failing run today (P2, P3), a fix whose test has no failing run of its own is reported by lint — Verify: feature ACs of the fix-paperwork feature
 - **EAC-005** A plan for a feature with acceptance criteria holds a case list per criterion; lint reports a case that no test task names — Verify: feature ACs of the tests feature
-- **EAC-006** A feature at a process level that asks for a failing run today (P2, P3) closes with one failing-run record for the feature and one passing run per phase; P1 and test-after features are asked for nothing new — Verify: feature ACs of the tests feature
+- **EAC-006** A feature at a process level that asks for a failing run today (P2, P3) closes with one failing-run record for the feature and the passing runs its level asks for today; P1 and test-after features are asked for nothing new — Verify: feature ACs of the tests feature
 - **EAC-007** A new constitution at rigor standard or regulated proposes a fresh test author — Verify: feature ACs of the tests feature
-- **EAC-008** A check with the timing `background`, started at the end of implement, shows as waiting while it runs, lets the review proceed, keeps the close gate shut until it passes, and is reported stale after a commit that touches its paths — Verify: feature ACs of the evidence feature
+- **EAC-008** A check with the timing `background`, started at the end of implement, shows as running in its own state, outside `waiting`, so the stop answer never stops on it (ED-011), lets the review proceed, keeps the close gate shut until it passes, and is reported stale after a commit that touches its paths — Verify: feature ACs of the evidence feature
 - **EAC-009** An evidence file written by the capture script holds the result line, the commit and a summary of the command's output inside the evidence size limit, and the gate reads it as it reads a hand-written one — Verify: feature ACs of the evidence feature
 - **EAC-010** *(withdrawn in review round 1, F8 — raising the limit makes it pass by definition; the raise stays as ED-001)* The skill set passes its size check, with the limit raised to 400,000 bytes, with every feature of the epic in place
 - **EAC-011** Both installed editions (Hermes, Claude Code) carry every change and stay in parity — Verify: command (`test_skills.py`)
-- **EAC-012** The last feature of the epic is run with every earlier one installed and closes with at most two final-review rounds and one acceptance round — Verify: its `review-final.md` and `acceptance.md`, and the loop report
+- **EAC-012** The last feature of the epic is run with every earlier one installed and closes with at most two final-review rounds that reviewed code and one acceptance round; if the epic stops early, the last row built is the trial — Verify: its `review-final.md` and `acceptance.md`, and the loop report
 - **EAC-013** A new constitution proposes each new setting of this epic at the rigor that asks for it — Verify: feature ACs of each feature that adds a setting
 - **EAC-014** One read-only server tool reports, for a project's closed features, the rounds, bugs, commits by kind, test and product lines and active time per stage that `## Evidence` holds — Verify: feature ACs of the loop-report feature, and the command run on this repository
 - **EAC-015** The final-review procedure names the test-writing rules, and a round records a test that breaks one as a finding — Verify: feature ACs of the test-rules feature
-- **EAC-016** An owner's confirmation of assumptions is recorded and read by the gate without a final-review round of its own — Verify: feature ACs of the measured-ceremony feature
-- **EAC-017** At the end of implement the server reports the size the diff shows beside the size the spec declared, and the stages after it follow the one the diff shows; a change in a path the project marks as risky keeps the full first review round whatever its size — Verify: feature ACs of the measured-ceremony feature
-- **EAC-018** A size S feature closes without the artifacts the shortened list leaves out — Verify: feature ACs of the measured-ceremony feature
+- **EAC-016** Where the latest final-review round is AWAITING-OWNER only for assumptions (`Confirm at: final-review` rows of `decisions.md`, which the server already parses), the gate accepts it once every row is settled there, without another round; a round that needs `Approved-by` or rules on a deviation is unchanged — Verify: feature ACs of the measured-ceremony feature
+- **EAC-017** At the end of implement the server reports the size the diff shows beside the size the spec declared, and the stages after it follow the one the diff shows; a change in a path the project marks as risky keeps the full first review round whatever its size *(open — review round 2, F2 to F5: the measure of size is not defined, the declared size governs through implement, and the risky paths are the existing `trigger_paths`; not specified before the owner rules)* — Verify: feature ACs of the measured-ceremony feature
+- **EAC-018** `src/references/sizing.md` names the artifacts a size S feature no longer needs, and such a feature closes without them; rigor regulated keeps its change record — Verify: feature ACs of the measured-ceremony feature
+- **EAC-019** A fix task records where the same defect was searched for elsewhere, and the fix procedure asks for that search — Verify: feature ACs of the review-loop feature
+- **EAC-020** A phase's done-when names the criteria that pass, and lint warns on a phase of one or two tasks — Verify: feature ACs of the test-rules feature
 
 ## Cross-feature rules
 
@@ -94,12 +96,12 @@ Rules every feature in this epic must obey — the reviews check them like const
 
 - **The floor stays.** Nothing removes the passing-run evidence, the probe per seam, one recorded acceptance round, the oracle rule or the final review (`src/references/rigor.md`).
 - **A confirmed defect is never deferred by a rule**, and neither is an unconfirmed CRITICAL, HIGH or security finding. Only the owner may defer one, in quoted words; lint checks the quote.
-- **Every fix shows its own test failing first.**
+- **Every fix shows its own test failing first**, at the process levels that ask for a failing run today (P2, P3); P1 and test-after are asked for nothing new (review round 2, F8).
 - **Where the toolkit already has a rule, a feature points at it** and does not state it again.
 - **The server runs no command and stores no state.** It reads files (`AGENTS.md`, *MCP Server Integration*).
 - **A new setting keeps today's behaviour when absent**, and is added the way `AGENTS.md` principle 6 describes.
 - **A skill gets one line per step**; the detail goes to its reference or to a script (`AGENTS.md` principle 8).
-- **`waiting` and `stop` are reused**, not replaced (`docs/adr/0011-blocked-tasks-and-the-stop-answer.md`).
+- **`waiting` and `stop` are reused**, not replaced (`docs/adr/0011-blocked-tasks-and-the-stop-answer.md`). A running background check is not in `waiting`; it has its own state (ED-011).
 - **No feature adds a rule that requires or checks comments in code.**
 
 ## Security & Privacy at epic level *("None — because …" is valid; with `compliance: baseline` no answer may stay empty — ISO/IEC 27001 A.5.8)*

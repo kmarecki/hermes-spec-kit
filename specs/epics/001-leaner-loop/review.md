@@ -75,3 +75,87 @@ Changes applied to epic.md / plan.md / features.md:
 
 Open rulings for the owner: none.
 Not verified by the reviewer: the consumer project's figures in epic.md `## Evidence`; how a detached run behaves under Hermes.
+
+## Round 2 — 2026-12-18 — E3.5 pre-build — review:claude-opus-5-5 (fresh context: yes)
+
+**Verdict**: GO-WITH-CHANGES
+
+> The delta since round 1 only (`147913f..56ee704`): row #9, the splits into #7 and #8, ED-009 to
+> ED-014, the fold of #5, the new order. A separate read-only sub-agent on another model. The author
+> checked the cited lines before triage; those checked held (`speckit/settings.py:124-126`, `:190`,
+> `speckit/review.py:149-166`, `src/references/sizing.md:14-24`, `:53-54`, `src/references/rigor.md:58`, `:92`,
+> feature 002 rounds 3 and 4). Rows #6, #1, #2, #3, #7, #4 and #8 may proceed. **Row #9 is not to be
+> specified before the owner rules** on the items listed at the end.
+
+### 1. Coverage and scope
+EAC → features: 19/19 live criteria covered after this round · items without a criterion: "a fix
+searches for siblings", "phase done by criteria, small phases merged" (now EAC-019, EAC-020) ·
+EAC-018 could not fail (no list named) · the fold of #5 lost nothing: the constitution already proposes
+pipeline results (`src/references/skills/spec-kit-constitution.md:249`), lanes, a test author and checks ·
+size realism: #9 carries four mechanisms and reads as L; #2 and #6 read as M.
+
+### 2. Fit and rules
+- **EAC-008 against ED-011:** "shows as waiting" against "outside the `waiting` list".
+- **ED-014 against ADR 0005 and `sizing.md:53-54`:** the process level comes from the declared size
+  (`speckit/settings.py:124-126`) and many checks read it; a size switched after implement would ask
+  for failing runs that can no longer be taken, or drop the approval that regulated asks for at size L
+  (`speckit/review.py:149-153`). "No downgrade once higher-tier artifacts exist."
+- **"The size the diff shows" is undefined:** of the seven signals of `sizing.md:14-24` only the file
+  count can be read from git. By file count feature 002 (36 files) measures L, so the rule as written
+  would raise its ceremony.
+- **The non-goal "what the first final-review round reads" against EAC-017**, which implies a reduced
+  first round; and plan.md's flow step against ED-014 ("follows the size" against "follows risk").
+- **"A path the project marks as risky"** is the existing `trigger_paths`, unset below regulated
+  (`speckit/settings.py:190`). #9 was not a setting (ED-007, EAC-013).
+- **EAC-016:** most of it exists — the `Confirm at` rows are parsed and an owner round on the same
+  commit does not count toward the cap. Feature 002 spent one such round, not two.
+- **ED-009 against EAC-003:** a held finding on round-1 code could be neither read again nor deferred.
+- **ED-010:** adds a run at P1 and under test-after, the objection accepted in round 1 for ED-004.
+- **ED-011:** the time limit makes a derived state depend on the clock (ADR 0001, ADR 0011).
+
+### 3. Sequencing and risk
+#2 and #7 both change the failing-run check, #2 first · #9 depends on #1 and #7, not only #8 ·
+"stop early: #9 first" would drop the only trial · #9 as the trial measures #1 to #8, not itself.
+
+### 4. Devil's advocate *(separate sub-agent, another model)*
+
+| # | Objection (concrete) | Answer | Outcome |
+|---|----------------------|--------|---------|
+| O1 | #9 is another epic: it reopens ADR 0005, was added in triage and is the largest row and the trial. Most of the value: keep the declared size, warn when the diff exceeds the tier, ship only the confirmations | The confirmations and the shorter list stand without the size change | open → the owner (ruling 1) |
+| O2 | The implementer gains from a small diff: work moved to follow-ups, documents committed after the measure | True if a measured size may lower ceremony | open → the owner (ruling 1) |
+| O3 | Nothing has to be marked risky: `trigger_paths` is unset at standard | Agreed | accepted in part → EAC-017 and ED-014 name `trigger_paths`; the default is open (ruling 2) |
+| O4 | The data may argue the other way: by file count 002 is L, and 15 of the 30 measured features are L | Not measured | accepted → #6 counts declared against measured size before #9 is specified |
+| O5 | A confirmation without a round has one reader fewer | The gate reads the same rows; `Approved-by` stays in a round | accepted → EAC-016 scoped |
+
+### 5. Findings
+| ID | Severity | Where | Finding | Fix |
+|----|----------|-------|---------|-----|
+| F1 | HIGH | EAC-008, ED-011 | Contradiction on `waiting` | applied — EAC-008 and the cross-feature rule reworded |
+| F2 | HIGH | ED-014, #9 | A size switched after implement breaks the process level both ways; ADR 0005 | open — the owner (ruling 1); ED-014 and EAC-017 marked open |
+| F3 | HIGH | EAC-017 | The measure is undefined; by file count it raises ceremony | open — the owner (ruling 1); #6 counts declared against measured |
+| F4 | HIGH | epic non-goal, EAC-017, plan flow | Review depth against the non-goal | open — the owner (ruling 2) |
+| F5 | HIGH | EAC-017, ED-007 | `trigger_paths` is the key; #9 was not a setting | applied — ED-007, EAC-013 and row #9 name it; the default at standard is open (ruling 2) |
+| F6 | MEDIUM | plan Current state, EAC-016 | One round, not two; most exists | applied — both lines corrected, EAC-016 scoped |
+| F7 | MEDIUM | ED-009, EAC-003 | A held finding cannot be read again | applied — carried over by id |
+| F8 | MEDIUM | ED-010, EAC-004, EAC-006 | Adds a run at P1; asks more passing runs than today | applied — P2 and P3 only; "the passing runs its level asks for today" |
+| F9 | MEDIUM | features, size guesses | #9 is L, #2 and #6 are M | open — the owner (ruling 3); noted on #2 and #9 |
+| F10 | MEDIUM | EAC-018 | Cannot fail | applied — the list lives in `sizing.md`; regulated keeps the change record |
+| F11 | MEDIUM | ED-011 | Clock-dependent state | open — the owner (ruling 4); noted in ED-011 |
+| F12 | MEDIUM | plan sequencing, EAC-012 | The trial is dropped first; which rounds count | applied — the last row built is the trial; rounds that reviewed code |
+| F13 | LOW | features | Hidden dependencies | applied — #9 depends on #1, #7, #8; a note on #2 |
+| F14 | LOW | epic scope, plan rollout | Stale text; items without a criterion | applied — lines patched; EAC-019, EAC-020 |
+| F15 | LOW | ED-009 | "Security" is the reviewer's own label | applied — the category or a place under `trigger_paths` security |
+
+### 6. Outcome
+Changes applied to epic.md / plan.md / features.md:
+- **epic.md** — scope lines corrected; EAC-003, 004, 006, 008, 012, 016, 018 reworded; EAC-017 marked open; EAC-019 and EAC-020 added; two cross-feature rules reworded.
+- **plan.md** — Current state and the confirmation seam corrected; ED-009, ED-010, ED-011 amended; ED-014 marked open; ED-007 names #9; sequencing and rollout patched.
+- **features.md** — #9 depends on #1, #7, #8 and is held; notes on #2 and #6; coverage rows for EAC-013, 019, 020.
+
+Open rulings for the owner:
+1. **The measured size (F2, F3, O1, O2).** Split #9 into the confirmations (EAC-016), the shorter size S list (EAC-018) and the measured size (EAC-017), and hold the last until #6 has counted declared against measured size — or keep #9 whole and define the measure in its plan.
+2. **Review depth by risk (F4, F5).** Drop it from #9, or lift the non-goal on the first round; and whether `trigger_paths` is proposed at standard.
+3. **Sizes (F9).** #2 and #6 as M; #9 as L against "size ≤ M".
+4. **The time limit (F11).** Accept a state that depends on the clock, recorded in an ADR, or find another expiry.
+
+Not verified by the reviewer: the consumer project's figures; how a detached run behaves under Hermes; no test suite was run by the reviewer.

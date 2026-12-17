@@ -13,7 +13,7 @@
 - **Checks and evidence** (`speckit/settings.py`, `speckit/review.py`, `src/references/evidence.md`). A check runs at `phase`, `tail` or `review`. Its evidence file holds a result on line 1 and no commit, so a pass never goes stale. The agent writes every evidence file by hand.
 - **Size limit** (`spec-kit-mcp-server/test_skills.py`). Skills, references and templates are at 349,994 of 350,000 bytes.
 - **Measurement.** No tool reports rounds, bugs or volume per closed feature.
-- **Size** (`src/references/sizing.md`). A feature's size is declared at specify, before any code, and never compared with the diff. Feature 002 was declared M at about 15 files and changed 36. A confirmation of assumptions took two final-review rounds of its own.
+- **Size** (`src/references/sizing.md`). A feature's size is declared at specify, before any code, and never compared with the diff. Feature 002 was declared M at about 15 files and changed 36. A confirmation of assumptions took one more final-review round (round 4, on the commit round 3 had reviewed); such a round already does not count toward the cap, and the server already parses the `Confirm at` rows. *(Corrected in review round 2, F6: the first version said two rounds.)*
 
 ## Target architecture
 
@@ -46,7 +46,7 @@ Nothing new is introduced at the level of components. The same four parts keep t
 | The constitution's proposals | a test author, a formatter check and lanes already proposed | each new setting of the epic proposed by the feature that adds it | #2, #3, #8 |
 | Figures per closed feature | none | a read-only server tool that reuses the existing parsers | #6 |
 | The size the late stages follow | the size declared at specify | the size the diff shows at the end of implement | #9 |
-| An owner's confirmation of assumptions | a final-review round with the verdict AWAITING-OWNER, then another | a row in `decisions.md` the gate reads | #9 |
+| An owner's confirmation of assumptions | a final-review round with the verdict AWAITING-OWNER, then another on the same commit | the gate accepts the AWAITING-OWNER round once every `Confirm at` row is settled in `decisions.md`; `Approved-by` and deviations stay in a round | #9 |
 
 ## Cross-feature decisions
 
@@ -58,13 +58,13 @@ Nothing new is introduced at the level of components. The same four parts keep t
 | ED-004 | *(narrowed in review round 1, F2: only where a failing run is asked today — P2 and P3; P1 and test-after are unchanged)* One failing run of the frozen acceptance tests per feature; the passing run per phase stays | A failing run per phase at P3; no failing run | The per-phase cycle was the measured cost; the failing run before any code is the stronger proof | at close |
 | ED-005 | The case list lives in the plan's acceptance test strategy, under its criterion, built from one fixed checklist of five classes (downstream failure, UI state, concurrency, hostile input, role and tenant), each answered or marked not applicable with a reason | A separate file; a free-form list | One place the plan review, the test author and lint all read; the classes are the ones reviews kept finding | — |
 | ED-006 | One script serves both evidence capture and background checks, and one evidence-file form serves both | A server tool that runs commands; two scripts | The server runs no command (epic.md, *Cross-feature rules*) | at close |
-| ED-007 | Every changed default arrives as a setting whose absence keeps today's behaviour, proposed by the profile template for new projects: the one-commit fix, the `background` timing, the fresh test author | Change the behaviour for every installed project at once | `AGENTS.md` principle 6; an installed project must not change under its owner | — |
-| ED-009 | An unconfirmed CRITICAL, HIGH or security finding is not deferred by default: the owner rules in quoted words, or the next round confirms or refutes it | Defer every unconfirmed finding | A reviewer could label a real defect unconfirmed and no check would catch it (review round 1, F1) | at close |
-| ED-010 | Every fix shows its own test failing, taken before the fix or with it reverted | The feature's one failing run covers later fix tests | A one-commit fix could ship a test that never failed (F2) | — |
-| ED-011 | A running background check has its own state, outside the `waiting` list that feeds the stop answer, and a time limit after which it reads as never finished | Reuse `waiting` | `waiting` would stop the agent before the review (ADR 0011, decision 5); a dead run would hold the gate for good (F5) | — |
+| ED-007 | Every changed default arrives as a setting whose absence keeps today's behaviour, proposed by the profile template for new projects: the one-commit fix, the `background` timing, the fresh test author, and whatever #9 changes | Change the behaviour for every installed project at once | `AGENTS.md` principle 6; an installed project must not change under its owner | — |
+| ED-009 | An unconfirmed CRITICAL, HIGH or security finding is not deferred by default: the owner rules in quoted words, or the next round reads that finding's place, carried over by its id, and confirms or refutes it. Security means the category security or a place under `trigger_paths` security (review round 2, F7, F15) | Defer every unconfirmed finding | A reviewer could label a real defect unconfirmed and no check would catch it (review round 1, F1) | at close |
+| ED-010 | *(narrowed in review round 2, F8: at P2 and P3 only)* Every fix shows its own test failing, taken before the fix or with it reverted | The feature's one failing run covers later fix tests | A one-commit fix could ship a test that never failed (F2) | — |
+| ED-011 | A running background check has its own state, outside the `waiting` list that feeds the stop answer, and a time limit after which it reads as never finished. The limit makes that state depend on the clock, which no derived state does today — open for the owner (review round 2, F11). Staleness reuses `_stale_since` and the check's `paths=` | Reuse `waiting` | `waiting` would stop the agent before the review (ADR 0011, decision 5); a dead run would hold the gate for good (F5) | — |
 | ED-012 | The loop report is a read-only server tool | A shell script | It reuses the parsers of `speckit/artifacts.py` instead of a second parser (O5) | — |
 | ED-013 | A new rule for review rounds applies to a round that carries the new columns; the review template carries them. No rule keys off an install date | Lint by date | The server stores nothing and knows no install date (F6) | — |
-| ED-014 | The stages after implement follow the size the diff shows, not the size declared; review depth follows risk (paths the project marks, security level), not size | Keep the declared size throughout; shrink the review with the size | Feature 002: 327 product lines carried 815 lines of paperwork, yet held three HIGH logic defects | at close |
+| ED-014 | *(open — review round 2, F2 to F5: it would amend ADR 0005 and the no-downgrade rule of `sizing.md`; the declared size governs through implement; the measure is not defined; the risky paths are the existing `trigger_paths`, unset below regulated; it must arrive as a setting, ED-007)* The stages after implement follow the size the diff shows, not the size declared; review depth follows risk (paths the project marks, security level), not size | Keep the declared size throughout; shrink the review with the size | Feature 002: 327 product lines carried 815 lines of paperwork, yet held three HIGH logic defects | at close |
 | ED-008 | A consumer project's own rules are not touched. Where one contradicts a changed rule (a failing test first in every phase, a coverage percentage), lint or the constitution's amendment says so | Override project rules | The constitution belongs to the project | — |
 
 ## Sequencing constraints and parallelism
@@ -76,11 +76,11 @@ Nothing new is introduced at the level of components. The same four parts keep t
 - **#7 after #3, #4 after #7, #8 after #4**, for the same reason; #8 needs the evidence-file form of #4.
 - **#9 last.** It is the trial feature of EAC-012: by then every other row is installed, at the owner's word, since the installers run only when the owner asks.
 - **#5 is dropped**: folded into the rows that add each setting.
-- **If the epic must stop early**, #9 goes first, then #8. Each feature is complete by itself.
+- **If the epic must stop early**, #9 goes first, then #8. Each feature is complete by itself. The trial of EAC-012 is then the last row built. #9 as the trial measures #1 to #8, not its own rules (review round 2, F12).
 
 ## Rollout, migration, rollback
 
-- **Rollout.** Each feature merges and is installed alone. With no new setting written, an installed project behaves as before (ED-007), except for the two rule changes that are not settings: the finding row and round header (#1) and the failing-run rule (#3).
+- **Rollout.** Each feature merges and is installed alone. With no new setting written, an installed project behaves as before (ED-007), except for the two rule changes that are not settings: the finding row and round header (#1) and the failing-run rule (#7).
 - **Migration.**
   - Open features at the moment of install: a round written before #1 has no evidence columns and is not asked for them; a round that carries the columns is checked (ED-013).
   - A P3 feature in progress keeps the failing-run files it already has; none is asked for again.
