@@ -1,7 +1,7 @@
 # Epic: A leaner feature loop
 
 **Id**: 001-leaner-loop
-**Tracker**: none · **Status**: broken-down · **Owner**: Krzysztof Marecki · **Opened**: 2026-12-17
+**Tracker**: none · **Status**: reviewed · **Owner**: Krzysztof Marecki · **Opened**: 2026-12-17
 **Goal**: a feature goes from the end of implementation to a merge-ready state in fewer rounds, with fewer test lines and less written paperwork, while every confirmed defect is still fixed before the merge and no human has to check correctness.
 **Feature defaults**: size ≤ M
 
@@ -48,14 +48,15 @@ is measured on the consumer project's features that close after it installs this
 
 ## Scope
 
-- **Appetite**: six features, all `must`, none larger than size M (the owner: "i want all 6 in epic") — a feature added later displaces a row or needs an `ED-###` that raises it
+- **Appetite**: eight features, all `must`, none larger than size M — six at first (the owner: "i want all 6 in epic"), eight after review round 1 split two rows, folded one and added one (the owner, 2026-12-17: "yes apply all") — a feature added later displaces a row or needs an `ED-###` that raises it
 
 - **In**
-  - **Review loop.** Findings sorted by evidence, not severity; one fix batch per round; a later round reads only that batch; who runs it stays with `final_review`.
-  - **Fix paperwork.** A fix with a failing test is recorded and committed in one step; review and acceptance records ride fewer commits.
+  - **Review loop.** Findings sorted by evidence; an unconfirmed finding outside the fix batch is not raised in a later round; an unconfirmed CRITICAL, HIGH or security finding is never deferred by default; a fix searches for siblings. (A later round already reads only the fix commits, and findings already go into one fix batch — review round 1, F3.)
+  - **Fix paperwork.** A bug from an acceptance failure or the user is recorded and committed with its fix in one step; every fix shows its test failing first.
   - **Tests.** A case list per criterion; a fresh author by default; one failing run per feature at every process level; rules for where and how a test is written; a phase is done when its criteria pass.
   - **Evidence and long checks.** A script captures a command's result without the model retelling it; a check timing that runs beside the first review; a review round is the only copy of the reviewer's report.
-  - **Defaults for a new project.** Lanes, a formatter as a blocking phase check, acceptance results read from the pipeline.
+  - **Defaults for a new project.** Folded into the features that add each setting (review round 1): the constitution already proposes a test author, a formatter check and lanes.
+  - **Ceremony follows the measured change.** Owner confirmations cost no review round; size is derived again from the diff at the end of implement; a shorter list of required artifacts and shorter templates for a small change; review depth follows risk, not size.
   - **A measurement report.** The figures of `## Evidence`, reproducible per project.
 - **Out (non-goals)**
   - What the first final-review round reads, the pre-implement review, and the close: measured as productive or small (`## Evidence`).
@@ -69,26 +70,32 @@ is measured on the consumer project's features that close after it installs this
 ## Epic acceptance criteria *(the done-when — measurable, verifiable at the end)*
 
 - **EAC-001** A final-review finding carries an evidence class, and a confirmed one its reproduction (an input and the wrong result, or a failing test); lint reports a finding that lacks either — Verify: feature ACs of the review-loop feature
-- **EAC-002** With only unconfirmed findings open after a round, the next action offered is to defer them; a confirmed defect, at any severity and in any round, keeps the feature from closing until it is fixed — Verify: feature ACs of the review-loop feature
-- **EAC-003** A round after the first names the range it read; lint reports one that does not — Verify: feature ACs of the review-loop feature
-- **EAC-004** A fix that has a failing test is recorded (bug or task, plan reference) and committed with its code in one commit, and the close gate accepts it — Verify: feature ACs of the fix-paperwork feature
+- **EAC-002** With only unconfirmed MEDIUM findings open after a round, the next action offered is to defer them; an unconfirmed CRITICAL, HIGH or security finding is never offered for deferral — the owner rules, or the next round confirms or refutes it; a confirmed defect, at any reported severity and in any round, keeps the feature from closing until it is fixed — Verify: feature ACs of the review-loop feature
+- **EAC-003** In a round after the first, an unconfirmed finding names a place inside the commits since the last reviewed commit; lint reports one that does not — Verify: feature ACs of the review-loop feature
+- **EAC-004** A bug's fix is recorded (bug entry, plan reference, task) and committed with its code in one commit where the project's setting says so, and the close gate accepts it; a fix whose test has no failing run of its own is reported by lint — Verify: feature ACs of the fix-paperwork feature
 - **EAC-005** A plan for a feature with acceptance criteria holds a case list per criterion; lint reports a case that no test task names — Verify: feature ACs of the tests feature
-- **EAC-006** A size L feature at rigor standard or regulated closes with one failing-run record for the feature and one passing run per phase — Verify: feature ACs of the tests feature
+- **EAC-006** A feature at a process level that asks for a failing run today (P2, P3) closes with one failing-run record for the feature and one passing run per phase; P1 and test-after features are asked for nothing new — Verify: feature ACs of the tests feature
 - **EAC-007** A new constitution at rigor standard or regulated proposes a fresh test author — Verify: feature ACs of the tests feature
 - **EAC-008** A check with the timing `background`, started at the end of implement, shows as waiting while it runs, lets the review proceed, keeps the close gate shut until it passes, and is reported stale after a commit that touches its paths — Verify: feature ACs of the evidence feature
-- **EAC-009** An evidence file written by the capture script holds the result line, the commit and the command's own output, and the gate reads it as it reads a hand-written one — Verify: feature ACs of the evidence feature
-- **EAC-010** The skill set passes its size check, with the limit raised to 400,000 bytes, with every feature of the epic in place — Verify: command (`test_skills.py`)
+- **EAC-009** An evidence file written by the capture script holds the result line, the commit and a summary of the command's output inside the evidence size limit, and the gate reads it as it reads a hand-written one — Verify: feature ACs of the evidence feature
+- **EAC-010** *(withdrawn in review round 1, F8 — raising the limit makes it pass by definition; the raise stays as ED-001)* The skill set passes its size check, with the limit raised to 400,000 bytes, with every feature of the epic in place
 - **EAC-011** Both installed editions (Hermes, Claude Code) carry every change and stay in parity — Verify: command (`test_skills.py`)
-- **EAC-012** One feature of this repository, of size M or larger, is run through the changed workflow and closes with at most two final-review rounds and one acceptance round, or its close states why not — Verify: user, on that feature's close
-- **EAC-013** A new constitution proposes lanes, a formatter as a blocking phase check and reading acceptance results from the pipeline where the repository shows they apply, and the new settings of this epic at the rigor that asks for them — Verify: feature ACs of the project-defaults feature
-- **EAC-014** One command prints, for a project's closed features, the rounds, bugs, commits by kind, test and product lines and active time per stage that `## Evidence` holds — Verify: feature ACs of the loop-report feature, and the command run on this repository
+- **EAC-012** The last feature of the epic is run with every earlier one installed and closes with at most two final-review rounds and one acceptance round — Verify: its `review-final.md` and `acceptance.md`, and the loop report
+- **EAC-013** A new constitution proposes each new setting of this epic at the rigor that asks for it — Verify: feature ACs of each feature that adds a setting
+- **EAC-014** One read-only server tool reports, for a project's closed features, the rounds, bugs, commits by kind, test and product lines and active time per stage that `## Evidence` holds — Verify: feature ACs of the loop-report feature, and the command run on this repository
+- **EAC-015** The final-review procedure names the test-writing rules, and a round records a test that breaks one as a finding — Verify: feature ACs of the test-rules feature
+- **EAC-016** An owner's confirmation of assumptions is recorded and read by the gate without a final-review round of its own — Verify: feature ACs of the measured-ceremony feature
+- **EAC-017** At the end of implement the server reports the size the diff shows beside the size the spec declared, and the stages after it follow the one the diff shows; a change in a path the project marks as risky keeps the full first review round whatever its size — Verify: feature ACs of the measured-ceremony feature
+- **EAC-018** A size S feature closes without the artifacts the shortened list leaves out — Verify: feature ACs of the measured-ceremony feature
 
 ## Cross-feature rules
 
 Rules every feature in this epic must obey — the reviews check them like constitution MUSTs.
 
 - **The floor stays.** Nothing removes the passing-run evidence, the probe per seam, one recorded acceptance round, the oracle rule or the final review (`src/references/rigor.md`).
-- **A confirmed defect is never deferred by a rule.** Only the owner may defer one, in quoted words.
+- **A confirmed defect is never deferred by a rule**, and neither is an unconfirmed CRITICAL, HIGH or security finding. Only the owner may defer one, in quoted words; lint checks the quote.
+- **Every fix shows its own test failing first.**
+- **Where the toolkit already has a rule, a feature points at it** and does not state it again.
 - **The server runs no command and stores no state.** It reads files (`AGENTS.md`, *MCP Server Integration*).
 - **A new setting keeps today's behaviour when absent**, and is added the way `AGENTS.md` principle 6 describes.
 - **A skill gets one line per step**; the detail goes to its reference or to a script (`AGENTS.md` principle 8).
@@ -128,6 +135,7 @@ Thirty closed features of one consumer project, most from before its December 20
 | Bug log, bugfix plan and bugfix tasks commits | 12% of active time, about 4 commits per feature |
 | Commits per feature | mean 32; 65% touch only `specs/` |
 | Review prose per feature | 6,600 words in the final-review rounds and 8,300 in evidence reports, against 4,000 in the spec |
+| Paperwork against product lines | 2.5 in this repository's feature 002 (815 lines of artifacts and evidence for 327 of product); about 3.6 across the consumer project's features |
 | Evidence per feature | mean 131 files, 6,900 lines; about 85% machine output, usually trimmed and annotated by the model |
 | Pre-implement review | one round; 347 findings, 6 without a change — productive, left alone |
 | Close | median 12 minutes — small, left alone |
