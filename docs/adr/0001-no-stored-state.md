@@ -25,7 +25,7 @@ Every tool call derives the feature's phase and status from the files under `spe
 
 ## Evidence
 
-`spec-kit-mcp-server/server.py:4`, `speckit/state.py:38`, `speckit/core.py:13` (the legacy file is only detected), `test_workflow.py:90`.
+`spec-kit-mcp-server/server.py:4`, `speckit/state.py:41`, `speckit/core.py:13` (the legacy file is only detected), `test_workflow.py:90`.
 
 ## Related
 

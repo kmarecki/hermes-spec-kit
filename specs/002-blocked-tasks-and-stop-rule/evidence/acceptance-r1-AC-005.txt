@@ -1,0 +1,19 @@
+RESULT: PASS
+acceptance round 1, AC-005, code commit 6470fd4, 2026-12-15T00:45:52Z
+$ cd spec-kit-mcp-server && python3 test_units.py | grep 'AC-005 '   (suite exit 0; 16 passed, 0 failed)
+  ✓ AC-005 after-review, no review yet: go on with the final review
+  ✓ AC-005 default order, no round yet: go on with the acceptance round
+  ✓ AC-005 the review awaits the owner: stop
+  ✓ AC-005 the review at its cap stops even with a bug open
+  ✓ AC-005 a required approval missing: stop
+  ✓ AC-005 rigor regulated, a round past the cap without the owner's cap decision: stop
+  ✓ AC-005 an open bug: go on with the bugfix chain
+  ✓ AC-005 an open bugfix task is implemented before any review
+  ✓ AC-005 every open bugfix task blocked on the environment: stop
+  ✓ AC-005 the review passed, no round yet: go on with the acceptance round
+  ✓ AC-005 the round waits only for the user's words on a manual criterion: stop
+  ✓ AC-005 a deferred criterion beside it: go on with the round
+  ✓ AC-005 the gate open: go on with the close
+  ✓ AC-005 the gate shut only by the pipeline, no leave to push: stop
+  ✓ AC-005 … with always_push: go on and clear the gate
+  ✓ AC-005 a closed feature has no answer

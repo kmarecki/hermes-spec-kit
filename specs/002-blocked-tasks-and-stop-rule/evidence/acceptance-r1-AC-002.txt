@@ -1,0 +1,19 @@
+RESULT: PASS
+acceptance round 1, AC-002, code commit 6470fd4, 2026-12-15T00:45:52Z
+$ cd spec-kit-mcp-server && python3 test_units.py | grep 'AC-002 '   (suite exit 0; 16 passed, 0 failed)
+  ✓ AC-002 planned tasks done, an open bug and an open bugfix task → phase 5
+  ✓ AC-002 the advance to 5 passes for it
+  ✓ AC-002 a tasks.md with no task and a bugs.md → phase 5, as before
+  ✓ AC-002 a reference to a bug that does not exist is an error
+  ✓ AC-002 a reference to a decisions row that does not exist is an error
+  ✓ AC-002 a malformed tag is an error: [BLOCKED: stack down]
+  ✓ AC-002 a malformed tag is an error: [blocked: env]
+  ✓ AC-002 a malformed tag is an error: [BLOCKED env]
+  ✓ AC-002 a malformed tag is an error: [BLOCKED: env] [BLOCKED: BUG-003]
+  ✓ AC-002 a tag on a line that is not read as a task is an error
+  ✓ AC-002 the tag left on a done task is a warning
+  ✓ AC-002 a reference to a bug that is no longer open is a warning
+  ✓ AC-002 a bug only in the archive is settled, and ids compare by number
+  ✓ AC-002 env without the saved output of the readiness check is a warning
+  ✓ AC-002 env with its evidence file, and a tag quoted in backticks, lint clean
+  ✓ AC-002 a task that only quotes the tag is not linted as blocked

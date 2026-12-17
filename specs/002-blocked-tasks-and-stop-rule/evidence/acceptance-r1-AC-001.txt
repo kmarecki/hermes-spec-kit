@@ -1,0 +1,13 @@
+RESULT: PASS
+acceptance round 1, AC-001, code commit 6470fd4, 2026-12-15T00:45:52Z
+$ cd spec-kit-mcp-server && python3 test_units.py | grep 'AC-001 '   (suite exit 0; 10 passed, 0 failed)
+  ✓ AC-001 an open planned task and a bugs.md → phase 4
+  ✓ AC-001 the advance to 5 is refused and names the open task
+  ✓ AC-001 an open bugfix task is not what holds the phase
+  ✓ AC-001 the tag is parsed from an open task
+  ✓ AC-001 a done task is not blocked, and a tag quoted in backticks is not a tag
+  ✓ AC-001 the state counts the blocked task and lists what it waits on
+  ✓ AC-001 the card's task line says how many are blocked and keeps its place
+  ✓ AC-001 context.md says what is waited on
+  ✓ AC-001 the gate's message names what a blocked task waits on
+  ✓ AC-001 without a tag the card and the lists are as before

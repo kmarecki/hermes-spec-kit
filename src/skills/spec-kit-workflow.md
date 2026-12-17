@@ -20,7 +20,7 @@ metadata:
 
 ## Before routing
 - Preflight checks 1 and 4 (`spec-kit/references/preflight.md`). Feature named but `specs/[feature]/` missing → **BLOCK**, list specs. `specs/constitution.md` missing → route `spec-kit-constitution`, stop (once per session).
-- State and route come from the server: `mcp_spec_kit_get_next_actions(feature)` → `available_actions` and the phase card (`mcp_spec_kit_list_features()` for all). Do not derive the phase yourself when the server answers. No MCP → the table in the full procedure [Bootstrap and phase detection].
+- State and route come from the server: `mcp_spec_kit_get_next_actions(feature)` → `available_actions`, `stop` (preflight 7) and the phase card (`mcp_spec_kit_list_features()` for all). Do not derive the phase yourself when the server answers. No MCP → the table in the full procedure [Bootstrap and phase detection].
 
 ## Routes
 | Server answer | Route |
@@ -29,7 +29,7 @@ metadata:
 | `bugfix` · `verify` | the bugfix loop below · `spec-kit-test` (verify needs an oracle) |
 | `accept` | `spec-kit-test` (accept mode) |
 | `final_review` | `spec-kit-review` |
-| `owner_decision` | **ASK** the owner — the review cap is reached; never route another review first |
+| `owner_decision` | **ASK** the owner — the review waits on them; never route another review first |
 | `advance_to_close`, not blocked | **must close** → `spec-kit-summarize` |
 | `advance_to_close` blocked by "tasks not done" (review findings as `BF-###` tasks) | `spec-kit-implement` (bugfix mode), then the review's delta round |
 | status `close-blocked` | the close did not pass: fix what the blocked reason lists, then `spec-kit-summarize` again — not a reopen |

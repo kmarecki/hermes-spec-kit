@@ -270,6 +270,165 @@ def test_phase_holds_with_bugs():
         check("without a bugs.md nothing changes: phase 4, the advance refused", s["current_phase"] == 4 and not state._validate_phase(s, 5)[0])
 
 
+def test_blocked_and_stop():
+    """Feature 002: blocked tasks, open questions, the stop answer."""
+    print("\n═══ blocked tasks, open questions, the stop answer ═══")
+    from speckit import artifacts, lint, review, state
+    spec = "# S\n**Size**: M\n\n- **AC-001** (FR-001) Given a, When b, Then c — Verify: command\n- **AC-002** (FR-001) Given a, When b, Then c — Verify: manual (a person judges the wording)\n\n- **FR-001**: x\n"
+    base = {"specs/f/spec.md": spec, "specs/f/plan.md": "# P\n", "specs/merge-checklist.md": "test_freeze: off\n"}
+    dec = "# D\n\n| ID | Date (UTC) | Kind | Phase | Question | Taken | Alternative not taken | Source | Confirm at |\n|----|---|---|---|---|---|---|---|---|\n"
+    ask = "| D-002 | t | ask | Phase 4 | drop the seeded row? | waiting | — | agent:claude | — |\n"
+    bug = "# Bugs\n\n### BUG-003: grid\n- **Status**: {}\n"
+
+    def lints(files):
+        with project(files):
+            return [(f["severity"], f["msg"]) for f in lint.run_lint("f", state._derive("f"))]
+
+    def has(found, sev, word):
+        return any(s == sev and word in m for s, m in found)
+
+    # ── AC-001: the tag is read, counted, listed, shown ─────────────────────────────────────
+    t = artifacts._parse_tasks("- [ ] T001 [BLOCKED: BUG-003] a — a.py\n- [X] T002 [BLOCKED: env] b — b.py\n- [ ] T003 describe `[BLOCKED: env]` — c.md\n- [ ] T004 [TEST] [BLOCKED:D-2] d — d.py\n- [ ] T005 [BLOCKED: env] [BLOCKED: D-002] e — e.py\n")
+    check("AC-001 the tag is parsed from an open task", [x.get("blocked") for x in t] == ["BUG-003", None, None, "D-2", "env"], str([x.get("blocked") for x in t]))
+    check("AC-001 a done task is not blocked, and a tag quoted in backticks is not a tag", t[1].get("blocked") is None and t[2].get("blocked") is None)
+    with project({**base, "specs/f/tasks.md": "# T\n- [X] T001 a — a.py\n- [ ] T002 [BLOCKED: BUG-003] b — b.py\n- [ ] T003 c — c.py\n", "specs/f/bugs.md": bug.format("open")}):
+        s = state._derive("f")
+        check("AC-001 the state counts the blocked task and lists what it waits on", s["open_tasks"] == {"ready": ["T003"], "blocked": ["T002"]} and {"task": "T002", "on": "BUG-003", "settled": False} in s["waiting"], str((s.get("open_tasks"), s.get("waiting"))))
+        card = state._phase_card(s).splitlines()
+        check("AC-001 the card's task line says how many are blocked and keeps its place", len(card) == 10 and card[4].startswith("tasks: 1/3 done (0 BF) · 1 blocked · implemented by"), card[4] if len(card) > 4 else str(card))
+        check("AC-001 context.md says what is waited on", "waiting: T002 on BUG-003" in state._context_md(Path("specs/f"), s))
+        probs, _ = review._gate_problems(Path("specs/f"))
+        check("AC-001 the gate's message names what a blocked task waits on", any("T002 (blocked on BUG-003)" in p and "dropped" in p for p in probs), str(probs))
+    with project({**base, "specs/f/tasks.md": "# T\n- [X] T001 a — a.py\n- [ ] T002 b — b.py\n"}):
+        s = state._derive("f")
+        check("AC-001 without a tag the card and the lists are as before", s["open_tasks"] == {"ready": ["T002"], "blocked": []} and s["waiting"] == [] and "blocked" not in state._phase_card(s).splitlines()[4])
+
+    # ── AC-002: lint ────────────────────────────────────────────────────────────────────────
+    tasks1 = "# T\n- [X] T001 a — a.py\n- [ ] T002 {} b — b.py\n"
+    f = lints({**base, "specs/f/tasks.md": tasks1.format("[BLOCKED: BUG-009]"), "specs/f/bugs.md": bug.format("open")})
+    check("AC-002 a reference to a bug that does not exist is an error", has(f, "error", "T002") and has(f, "error", "BUG-009"), str(f))
+    f = lints({**base, "specs/f/tasks.md": tasks1.format("[BLOCKED: D-007]"), "specs/f/decisions.md": dec + ask})
+    check("AC-002 a reference to a decisions row that does not exist is an error", has(f, "error", "D-007"), str(f))
+    for bad in ("[BLOCKED: stack down]", "[blocked: env]", "[BLOCKED env]", "[BLOCKED: env] [BLOCKED: BUG-003]"):
+        f = lints({**base, "specs/f/tasks.md": tasks1.format(bad), "specs/f/bugs.md": bug.format("open")})
+        check(f"AC-002 a malformed tag is an error: {bad}", has(f, "error", "T002") and has(f, "error", "BLOCKED"), str(f))
+    f = lints({**base, "specs/f/tasks.md": "# T\n- [X] T001 a — a.py\n- [ ] [BLOCKED: env] T002 b — b.py\n  continues [BLOCKED: env]\n"})
+    check("AC-002 a tag on a line that is not read as a task is an error", sum(s == "error" and "not read as a task" in m for s, m in f) == 2, str(f))
+    f = lints({**base, "specs/f/tasks.md": "# T\n- [X] T001 [BLOCKED: env] a — a.py\n- [ ] T002 b — b.py\n"})
+    check("AC-002 the tag left on a done task is a warning", has(f, "warning", "T001") and not has(f, "error", "T001"), str(f))
+    f = lints({**base, "specs/f/tasks.md": tasks1.format("[BLOCKED: BUG-003]"), "specs/f/bugs.md": bug.format("claimed") + "- **Evidence**: output:evidence/x.txt\n"})
+    check("AC-002 a reference to a bug that is no longer open is a warning", has(f, "warning", "settled") and not has(f, "error", "T002"), str(f))
+    f = lints({**base, "specs/f/tasks.md": tasks1.format("[BLOCKED: BUG-3]"), "specs/f/bugs-archive.md": bug.format("verified") + "- **Verified-by**: user\n"})
+    check("AC-002 a bug only in the archive is settled, and ids compare by number", has(f, "warning", "settled") and not has(f, "error", "T002"), str(f))
+    f = lints({**base, "specs/f/tasks.md": tasks1.format("[BLOCKED: env]")})
+    check("AC-002 env without the saved output of the readiness check is a warning", has(f, "warning", "T002-env.txt"), str(f))
+    f = lints({**base, "specs/f/tasks.md": tasks1.format("[BLOCKED: env]"), "specs/f/evidence/T002-env.txt": "RESULT: FAIL\n"})
+    check("AC-002 env with its evidence file, and a tag quoted in backticks, lint clean", not [m for s, m in f if "BLOCKED" in m or "T002" in m], str(f))
+    f = lints({**base, "specs/f/tasks.md": "# T\n- [X] T001 a — a.py\n- [ ] T002 write `[BLOCKED: <ref>]` into the template — b.md\n"})
+    check("AC-002 a task that only quotes the tag is not linted as blocked", not [m for s, m in f if "BLOCKED" in m], str(f))
+
+    # ── AC-003: the stop answer in phase 4 ──────────────────────────────────────────────────
+    def stop(files):
+        with project(files):
+            s = state._derive("f")
+            return state._stop_answer(s), s
+
+    a, _ = stop({**base, "specs/f/tasks.md": "# T\n- [ ] T001 a — a.py\n- [ ] T002 b — b.py\n"})
+    check("AC-003 no task done yet: no answer", a is None, str(a))
+    a, _ = stop({**base, "specs/f/tasks.md": "# T\n- [X] T001 a — a.py\n- [ ] T002 [BLOCKED: D-002] b — b.py\n- [ ] T003 c — c.py\n", "specs/f/decisions.md": dec + ask})
+    check("AC-003 an unblocked task open: go on, implement it, the blocked one left out", a and a["stop"] is False and a["skill"] == "spec-kit-implement" and a["tasks"] == ["T003"], str(a))
+    a, _ = stop({**base, "specs/f/tasks.md": "# T\n- [X] T001 a — a.py\n- [ ] T002 [BLOCKED: D-002] b — b.py\n- [ ] T003 [BLOCKED: env] c — c.py\n", "specs/f/decisions.md": dec + ask})
+    check("AC-003 every open task waits on a question or the environment: stop, each with its reason", a and a["stop"] is True and "T002" in a["why"] and "D-002" in a["why"] and "T003" in a["why"] and "env" in a["why"], str(a))
+    a, _ = stop({**base, "specs/f/tasks.md": "# T\n- [X] T001 a — a.py\n- [ ] T002 [BLOCKED: BUG-003] b — b.py\n", "specs/f/bugs.md": bug.format("open")})
+    check("AC-003 blocked on an open bug: go on with the bugfix chain, never stop", a and a["stop"] is False and "bugfix" in a["next"] and a["skill"] == "spec-kit-workflow", str(a))
+    a, _ = stop({**base, "specs/f/tasks.md": "# T\n- [X] T001 a — a.py\n- [ ] T002 [BLOCKED: BUG-003] b — b.py\n", "specs/f/bugs.md": bug.format("claimed")})
+    check("AC-003 blocked on a bug already fixed: go on, take the task up", a and a["stop"] is False and a["skill"] == "spec-kit-implement" and a["tasks"] == ["T002"] and "tag" in a["next"], str(a))
+    a, _ = stop({**base, "specs/f/tasks.md": "# T\n- [X] T001 a — a.py\n- [ ] T002 [BLOCKED: D-002] b — b.py\n", "specs/f/decisions.md": dec + ask.replace("| — |\n", "| answered D-003 |\n") + "| D-003 | t | ruling | Phase 4 | drop it? | yes | — | user: \"yes\" | — |\n"})
+    check("AC-003 blocked on an answered question: go on, take the task up", a and a["stop"] is False and a["tasks"] == ["T002"], str(a))
+    a, _ = stop({**base, "specs/f/tasks.md": "# T\n- [X] T001 a — a.py\n- [ ] T002 b — b.py\n- [ ] T003 [BLOCKED: BUG-003] c — c.py\n", "specs/f/bugs.md": bug.format("open")})
+    check("AC-003 planned tasks come before the bugfix chain", a and a["stop"] is False and a["skill"] == "spec-kit-implement" and a["tasks"] == ["T002"], str(a))
+
+    ask_bug = "| D-002 | t | ask | Phase 4 | BUG-003 is in the shared grid: fix it here, or elsewhere? | waiting | — | agent:claude | — |\n"
+    held = {**base, "specs/f/tasks.md": "# T\n- [X] T001 a — a.py\n- [ ] T002 [BLOCKED: D-002] b — b.py\n", "specs/f/bugs.md": bug.format("open"), "specs/f/decisions.md": dec + ask_bug}
+    a, s_ = stop(held)
+    check("AC-003 a bug an open question names is not for the bugfix chain: stop, task and bug listed", a and a["stop"] is True and "T002 on D-002" in a["why"] and "BUG-003" in a["why"] and s_["held_bugs"] == ["BUG-003"], str(a))
+    a, _ = stop({**held, "specs/f/bugs.md": bug.format("open") + "\n### BUG-004: other\n- **Status**: open\n"})
+    check("AC-003 … while another open bug still goes to the bugfix chain", a and a["stop"] is False and "bugfix" in a["next"] and "1 open bug" in a["next"], str(a))
+    a, _ = stop({**held, "specs/f/tasks.md": "# T\n- [X] T001 a — a.py\n- [X] T002 b — b.py\n"})
+    check("AC-003 … and a held bug alone, every task done, is still a stop", a and a["stop"] is True and "BUG-003" in a["why"], str(a))
+    a, _ = stop({**held, "specs/f/tasks.md": "# T\n- [X] T001 a — a.py\n- [X] T002 b — b.py\n", "specs/f/decisions.md": dec + ask_bug.replace("| — |\n", "| answered D-003 |\n") + "| D-003 | t | ruling | Phase 4 | here? | here | — | user: \"fix it here\" | — |\n"})
+    check("AC-003 the question answered: the bug goes to the bugfix chain", a and a["stop"] is False and "bugfix" in a["next"], str(a))
+
+    # ── AC-004: the open question ───────────────────────────────────────────────────────────
+    with project({**base, "specs/f/tasks.md": "# T\n- [X] T001 a — a.py\n- [ ] T002 [BLOCKED: D-002] b — b.py\n- [ ] T003 c — c.py\n", "specs/f/decisions.md": dec + ask}):
+        s = state._derive("f")
+        check("AC-004 an open question is listed with the tasks blocked on it", {"ask": "D-002", "tasks": ["T002"]} in s["waiting"], str(s["waiting"]))
+        check("AC-004 … and is not warned about", not [m for f_ in lint.run_lint("f", s) if "D-002" in (m := f_["msg"])])
+    f = lints({**base, "specs/f/tasks.md": "# T\n- [X] T001 a — a.py\n- [ ] T003 c — c.py\n", "specs/f/decisions.md": dec + ask})
+    check("AC-004 an open question no task is blocked on is a warning", has(f, "warning", "D-002"), str(f))
+    f = lints({**base, "specs/git-conventions.md": "rigor: regulated\n", "specs/f/tasks.md": "# T\n- [X] T001 a — a.py\n- [ ] T003 c — c.py\n", "specs/f/decisions.md": dec + ask})
+    check("AC-004 … an error under rigor regulated", has(f, "error", "D-002"), str([x for x in f if "D-002" in x[1]]))
+    f = lints({**base, "specs/f/tasks.md": "# T\n- [X] T001 a — a.py\n- [ ] T003 c — c.py\n", "specs/f/decisions.md": dec + ask.replace("| waiting |", "| waiting — blocks: nothing, only the tail's rebase |")})
+    check("AC-004 … unless the row says it blocks nothing", not [m for s_, m in f if "D-002" in m], str(f))
+    for answered in ("answered D-003", "`Answered` D-003 — user: \"yes\""):
+        with project({**base, "specs/f/tasks.md": "# T\n- [X] T001 a — a.py\n- [ ] T003 c — c.py\n", "specs/f/decisions.md": dec + ask.upper().replace("| — |\n", f"| {answered} |\n") + "| D-003 | t | ruling | Phase 4 | drop it? | yes | — | user: \"yes\" | — |\n"}):
+            s = state._derive("f")
+            check(f"AC-004 an answered question is neither listed nor warned about ({answered[:10]})", not [w for w in s["waiting"] if w.get("ask")] and not [m for f_ in lint.run_lint("f", s) if "D-002" in (m := f_["msg"])], str(s["waiting"]))
+    short = "# D\n\n| ID | Date | Kind | Phase | Question | Taken | Alternative | Source |\n|---|---|---|---|---|---|---|---|\n| D-002 | t | ask | Phase 4 | drop? | waiting | — | answered D-003 |\n| D-003 | t | ruling | Phase 4 | drop? | yes | — | user: \"yes\" |\n"
+    with project({**base, "specs/f/tasks.md": "# T\n- [X] T001 a — a.py\n- [ ] T003 c — c.py\n", "specs/f/decisions.md": short}):
+        check("AC-004 a table without the Confirm-at column still closes a question (the last cell)", not [w for w in state._derive("f")["waiting"] if w.get("ask")])
+    for word in ("answered", "answered — see chat", "answered D-099", "answered D-004"):
+        files = {**base, "specs/f/tasks.md": "# T\n- [X] T001 a — a.py\n- [ ] T002 [BLOCKED: D-002] b — b.py\n", "specs/f/decisions.md": dec + ask.replace("| — |\n", f"| {word} |\n") + "| D-004 | t | assumption | Phase 4 | q | t | a | agent:claude | final-review |\n"}
+        with project(files):
+            s = state._derive("f")
+            f = [(x["severity"], x["msg"]) for x in lint.run_lint("f", s)]
+            check(f"AC-004 '{word}' without a ruling row closes nothing: the task stays blocked, lint says why", s["open_tasks"]["blocked"] == ["T002"] and has(f, "warning", "names no `ruling` row"), str((s["open_tasks"], f)))
+    f = lints({**base, "specs/f/tasks.md": "# T\n- [X] T001 a — a.py\n- [ ] T002 [BLOCKED: D-002] c — c.py\n", "specs/f/decisions.md": dec + "| D-002 | t | ask | Phase 4 | a | b or c | waiting | — | agent:claude | — |\n"})
+    check("AC-004 an ask row with more cells than the header is a warning", has(f, "warning", "cells"), str(f))
+
+    # ── AC-005: the stop answer in phase 5 ──────────────────────────────────────────────────
+    done = "# T\n- [X] T001 a — a.py\n- [X] T002 b — b.py\n"
+    rnd = "# R\n\n## Round 1 — d — review:codex · model: m\n\n**Verdict**: {}\n**Reviewed-commit**: abc1234\n"
+    acc = "# A\n\n## Round 1 — d\n\n**Result**: PASS\n**Commit**: abc1234\n\n| AC | FRs | Level | Outcome | Test | Evidence |\n|---|---|---|---|---|---|\n| AC-001 | FR-001 | command | ✅ pass | x | — |\n"
+    after = {**base, "specs/merge-checklist.md": "test_freeze: off\nacceptance_run: after-review\nreview_max_rounds: 1\n", "specs/f/tasks.md": done}
+    a, _ = stop(after)
+    check("AC-005 after-review, no review yet: go on with the final review", a and a["stop"] is False and a["skill"] == "spec-kit-review", str(a))
+    a, _ = stop({**base, "specs/f/tasks.md": done})
+    check("AC-005 default order, no round yet: go on with the acceptance round", a and a["stop"] is False and a["skill"] == "spec-kit-test", str(a))
+    a, _ = stop({**after, "specs/f/review-final.md": rnd.format("AWAITING-OWNER")})
+    check("AC-005 the review awaits the owner: stop", a and a["stop"] is True and "AWAITING-OWNER" in a["why"], str(a))
+    a, _ = stop({**after, "specs/f/review-final.md": rnd.format("NOT READY"), "specs/f/bugs.md": bug.format("open")})
+    check("AC-005 the review at its cap stops even with a bug open", a and a["stop"] is True and "cap" in a["why"], str(a))
+    a, _ = stop({**after, "specs/f/spec.md": spec.replace("**Size**: M", "**Size**: M\n**Security**: high"), "specs/git-conventions.md": "compliance: baseline\n", "specs/f/review-final.md": rnd.format("READY")})
+    check("AC-005 a required approval missing: stop", a and a["stop"] is True and "Approved-by" in a["why"], str(a))
+    two = rnd.format("NOT READY") + "\n## Round 2 — d — review:codex · model: m\n\n**Verdict**: READY\n**Reviewed-commit**: def5678\n"
+    a, _ = stop({**after, "specs/git-conventions.md": "rigor: regulated\ncompliance: none\n", "specs/f/review-final.md": two, "specs/f/change-record.md": "# CR\n"})
+    check("AC-005 rigor regulated, a round past the cap without the owner's cap decision: stop", a and a["stop"] is True and "Cap-decision" in a["why"], str(a))
+    a, _ = stop({**after, "specs/f/review-final.md": rnd.format("READY"), "specs/f/bugs.md": bug.format("open")})
+    check("AC-005 an open bug: go on with the bugfix chain", a and a["stop"] is False and "bugfix" in a["next"], str(a))
+    a, _ = stop({**after, "specs/f/tasks.md": done + "- [ ] BF-001 fix Q1 — a.py\n", "specs/f/review-final.md": rnd.format("NOT READY").replace("review_max", "x"), "specs/merge-checklist.md": "test_freeze: off\nacceptance_run: after-review\n", "specs/f/bugs.md": bug.format("claimed")})
+    check("AC-005 an open bugfix task is implemented before any review", a and a["stop"] is False and a["skill"] == "spec-kit-implement" and a["tasks"] == ["BF-001"], str(a))
+    a, _ = stop({**after, "specs/f/tasks.md": done + "- [ ] BF-001 [BLOCKED: env] fix — a.py\n", "specs/f/bugs.md": bug.format("claimed")})
+    check("AC-005 every open bugfix task blocked on the environment: stop", a and a["stop"] is True and "BF-001" in a["why"], str(a))
+    a, _ = stop({**after, "specs/f/review-final.md": rnd.format("READY")})
+    check("AC-005 the review passed, no round yet: go on with the acceptance round", a and a["stop"] is False and a["skill"] == "spec-kit-test", str(a))
+    manual = "| AC-002 | FR-001 | manual | 👤 manual | — | — |\n"
+    a, _ = stop({**after, "specs/f/review-final.md": rnd.format("READY"), "specs/f/acceptance.md": acc + manual})
+    check("AC-005 the round waits only for the user's words on a manual criterion: stop", a and a["stop"] is True and "AC-002" in a["why"], str(a))
+    a, _ = stop({**after, "specs/f/review-final.md": rnd.format("READY"), "specs/f/acceptance.md": acc + manual + "| AC-003 | FR-001 | e2e | ⏸ deferred | — | — |\n"})
+    check("AC-005 a deferred criterion beside it: go on with the round", a and a["stop"] is False and a["skill"] == "spec-kit-test", str(a))
+    quoted = "| AC-002 | FR-001 | manual | 👤 manual | — | user: \"reads well\" |\n"
+    a, _ = stop({**after, "specs/f/review-final.md": rnd.format("READY"), "specs/f/acceptance.md": acc + quoted})
+    check("AC-005 the gate open: go on with the close", a and a["stop"] is False and a["skill"] == "spec-kit-summarize", str(a))
+    ci = {**after, "specs/git-conventions.md": "ci_before_pr: required\n", "specs/merge-checklist.md": "test_freeze: off\nacceptance_run: after-review\nreview_run: ci\n", "specs/f/review-final.md": rnd.format("READY"), "specs/f/acceptance.md": acc + quoted}
+    a, s = stop(ci)
+    check("AC-005 the gate shut only by the pipeline, no leave to push: stop", a and a["stop"] is True and "push" in a["why"], str(a))
+    a, _ = stop({**ci, "specs/git-conventions.md": "ci_before_pr: required\nalways_push: true\n"})
+    check("AC-005 … with always_push: go on and clear the gate", a and a["stop"] is False and "ci_before_pr" in a["next"], str(a))
+    with project({**after, "specs/f/review-final.md": rnd.format("READY"), "specs/f/acceptance.md": acc + quoted, "specs/f/close.md": "# Close\n\n## Architecture Decisions\nnone\n"}):
+        check("AC-005 a closed feature has no answer", state._stop_answer(state._derive("f")) is None)
+
+
 def test_cold_evidence():
     print("\n═══ cold evidence: what a close may list for removal — it changes nothing ═══")
     import tempfile
@@ -945,7 +1104,7 @@ def test_discovery_state():
 def main():
     print("═" * 55 + "\n  spec-kit — unit tests of the speckit package\n" + "═" * 55)
     for t in (test_package_shape, test_globs, test_settings_parser, test_freeze_digest, test_artifact_parsers, test_review_rounds, test_epic_files,
-              test_fail_closed_parsing, test_rigor_cannot_be_lowered_silently, test_close_gate, test_phase_holds_with_bugs, test_cold_evidence, test_scan_and_staleness, test_regulated_lint, test_tool_guard, test_test_integrity, test_existing_projects, test_project_checks, test_change_record_draft, test_lean_evidence_and_ui_acceptance, test_final_review_round, test_recheck_round, test_five_gaps, test_duplicate_adr_numbers, test_discovery_state):
+              test_fail_closed_parsing, test_rigor_cannot_be_lowered_silently, test_close_gate, test_phase_holds_with_bugs, test_blocked_and_stop, test_cold_evidence, test_scan_and_staleness, test_regulated_lint, test_tool_guard, test_test_integrity, test_existing_projects, test_project_checks, test_change_record_draft, test_lean_evidence_and_ui_acceptance, test_final_review_round, test_recheck_round, test_five_gaps, test_duplicate_adr_numbers, test_discovery_state):
         try:
             t()
         except Exception as e:                                   # a crash is a failure, with its trace

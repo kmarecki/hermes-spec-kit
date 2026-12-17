@@ -3,7 +3,7 @@
 import re
 from pathlib import Path
 
-from .artifacts import _assumptions, _implemented_by, _parse_acs, _parse_bugs, _parse_tasks, _task_mark
+from .artifacts import _assumptions, _implemented_by, _parse_acs, _parse_bugs, _parse_tasks, _task_label, _task_mark
 from .freeze import _freeze, _never_failed
 from .core import (
     ACCEPTANCE, CLOSE_DOCS, FINAL_REVIEW, PASSING_VERDICTS, VERIFIED_BY_RE, _ACC_COMMIT_RE, _ACC_RESULT_RE,
@@ -397,7 +397,7 @@ def _gate_problems(fd, fresh=True):
     a round — what stays true of a feature after it closed."""
     problems, unverified = [], []
     if (fd / "tasks.md").exists():
-        left = [t["id"] for t in _parse_tasks((fd / "tasks.md").read_text(errors="replace")) if not t["done"]]
+        left = [_task_label(t) for t in _parse_tasks((fd / "tasks.md").read_text(errors="replace")) if not t["done"]]
         if left:
             problems.append(f"tasks not done: {left} — finish them; a task that is dropped is marked [X] with 'dropped — D-###' naming its ruling in decisions.md (ids are never deleted)")
     if (fd / "bugs.md").exists():

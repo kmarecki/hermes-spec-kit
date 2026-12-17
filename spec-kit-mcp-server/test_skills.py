@@ -539,6 +539,28 @@ def test_skill_pointers_resolve():
         check(f"{name}: every bracketed section exists in its full procedure", not missing, f"missing: {missing}")
 
 
+def test_blocked_and_stop_rules_in_the_skills():
+    """Feature 002: the skills carry what the server reports — a blocked task in place of HALT,
+    the environment before the first end-to-end test, the pipeline in the tail, the scoped
+    question and the stop rule."""
+    print("\n═══ Blocked tasks, the scoped question and the stop rule in the skills ═══")
+    screen = (SKILLS_DIR / "spec-kit-implement.md").read_text()
+    ref = (REFERENCES_DIR / "skills" / "spec-kit-implement.md").read_text()
+    pre = (REFERENCES_DIR / "preflight.md").read_text()
+    for block in ("Environment", "Blocked tasks", "Pipeline"):
+        check(f"AC-006 the implement screen names [{block}] and its procedure has the block", f"[{block}]" in screen and re.search(rf"^##+ .*{block}", ref, re.M | re.I) is not None)
+    check("AC-006 the screen no longer halts on one task that cannot complete", "cannot complete → HALT" not in screen and "[BLOCKED: " in screen)
+    check("AC-006 the environment block names the project's two commands and the env tag", all(w in ref for w in ("acceptance_e2e_ready", "run_local", "[BLOCKED: env]", "-env.txt")))
+    check("AC-006 the blocked-task block names the three references, the drop and when to halt", all(w in ref for w in ("[BLOCKED: BUG-", "[BLOCKED: D-", "dropped — D-", "nothing unblocked")))
+    check("AC-006 the pipeline block names the keys and its evidence file", all(w in ref for w in ("ci_before_pr", "always_push", "ci_status", "tail-ci.txt")))
+    check("AC-006 the pre-action checks scope the blocking question to what depends on it", "`ask`" in pre and "[BLOCKED: D-" in pre and "everything else" in pre.lower())
+    check("AC-006 the pre-action checks hold the stop rule and keep every BLOCK / STOP / ASK", re.search(r"^7\. STOP", pre, re.M) is not None and "`stop`" in pre and "never a reason to stop" in pre and "overrides no" in pre)
+    check("AC-006 the task template shows the tag", "[BLOCKED: " in (TEMPLATES_DIR / "tasks-template.md").read_text())
+    check("AC-006 the decisions template names the ask kind and how it is answered", all(w in (TEMPLATES_DIR / "decisions-template.md").read_text() for w in ("`ask`", "answered")))
+    wf = (REFERENCES_DIR / "skills" / "spec-kit-workflow.md").read_text() + (SKILLS_DIR / "spec-kit-workflow.md").read_text()
+    check("AC-006 the workflow skill routes by the server's stop answer", "`stop`" in wf)
+
+
 def test_claude_edition_parity():
     """Generate the Claude Code edition into a temp dir and compare it with the Hermes sources."""
     import subprocess, tempfile
@@ -605,6 +627,7 @@ def main():
         test_hermes_paths_resolve,
         test_profile_keys_in_sync,
         test_skill_pointers_resolve,
+        test_blocked_and_stop_rules_in_the_skills,
         test_claude_edition_parity,
     ]
 

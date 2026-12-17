@@ -683,6 +683,28 @@ implementation files, run, `git stash pop`). `acceptance_freeze(red_results=…)
 AC; it refuses a run in which no acceptance test of the feature fails ("not a failing run"), and
 a test that passed in the failing run blocks the close.
 
+**A task that cannot complete** does not stop the feature. The agent tags the open task with
+what it waits on and goes on with every other task:
+
+| Tag | It waits on | What happens |
+|---|---|---|
+| `[BLOCKED: BUG-NNN]` | a bug's fix (the bug is logged first, never fixed inline) | the bugfix chain runs once the other planned tasks are done — the agent does not stop |
+| `[BLOCKED: D-###]` | your answer to a blocking question, recorded as an `ask` row in `decisions.md` | everything that does not depend on the answer proceeds; you answer once |
+| `[BLOCKED: env]` | an environment that would not start (`acceptance_e2e_ready`, then `run_local`; output saved) | the tasks that need no running product proceed |
+
+The agent stops only when nothing unblocked is left, and then reports each task with what it
+waits on. The implement phase holds until then — no tail, review or acceptance round runs for
+half a feature. You resolve a blocked task by answering the question, bringing the environment
+up, or dropping the task by a ruling (`[X] … dropped — D-###`). With the MCP server,
+`get_next_actions` → `stop` gives the same answer at every step: go on, with the next step and
+its skill, or stop, with the reason.
+
+**The environment and the pipeline**: before the feature's first end-to-end test the agent checks
+`acceptance_e2e_ready` and, if the product is not running, starts it with `run_local` — that key in
+the merge checklist is your permission. With `ci_before_pr: required` the tail pushes the branch
+(`always_push: true`) and reads the pipeline of the head commit, so a red pipeline is met before the
+review.
+
 **Test-after / TDD bypass**: with Principle 1 = C (or TDD bypassed) the code comes first and
 there is no RED file; the failing run can still be taken by revert.
 
@@ -1085,7 +1107,7 @@ The server uses the official [mcp Python SDK](https://pypi.org/project/mcp/) (`F
 |------|---------|
 | `mcp_spec_kit_init_feature` | Create `specs/<feature>/` (a history.md header only with `history: always`) |
 | `mcp_spec_kit_get_feature_state` | Derived phase, artifacts, task/bug counts, phase card |
-| `mcp_spec_kit_get_next_actions` | Available actions + the phase card |
+| `mcp_spec_kit_get_next_actions` | Available actions + the phase card; `stop` (go on with which step, or stop and why) and `waiting` (what each blocked task and open question waits on) |
 | `mcp_spec_kit_advance_phase` | Validate a transition against the files (writes nothing) |
 | `mcp_spec_kit_project_status` | Constitution present? and what it answers (principles, rigor), the rigor's profile keys and which are unset, epics with open follow-ups, hints |
 | `mcp_spec_kit_project_set_constitution` | Confirm `specs/constitution.md` exists |

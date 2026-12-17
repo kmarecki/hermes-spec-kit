@@ -1,0 +1,11 @@
+{
+ "success": true,
+ "base": "origin/feat/001-phase-holds-with-bugs",
+ "merge_base": "e0d85335d624",
+ "behind_base": 0,
+ "files_changed": 34,
+ "errors": 0,
+ "warnings": 0,
+ "findings": [],
+ "scanned_at": "2026-12-12T00:37:18+00:00"
+}

@@ -10,6 +10,7 @@ in context; open `spec-kit/references/skills/<skill>.md` only for the step you a
             `blocked_branches: none` (rigor mvp, trunk) → commits on main are allowed
 2. MODE     specs/[feature]/bugs.md has Status: open | in-progress
             → bugfix mode: code only through 'bugfix [feature]' (plan → tasks → implement)
+            planned tasks open (phase 4) → those first; one needing the fix: [BLOCKED: BUG-NNN]
 3. LOG BEFORE FIX   the user reports a bug with no BUG-NNN entry
             → BLOCK, route spec-kit-test, HALT
 4. CONVENTIONS      specs/git-conventions.md missing → create from
@@ -30,6 +31,16 @@ in context; open `spec-kit/references/skills/<skill>.md` only for the step you a
             review's owner round. No human at an ASK → an `assumption`, never an invented
             "ruling"; a human answer → `ruling` quoting them. Process logistics are never asked;
             a design choice inside the plan's remit is plan.md content, not an assumption.
+            A BLOCKING question holds only what depends on it: ask ONCE, record it as kind
+            `ask` in decisions.md, tag the tasks that depend on it or read what it may change
+            [BLOCKED: D-###]; everything else goes on. What it is about is NOT done meanwhile;
+            nothing depends on it → "blocks: nothing" in the row. Answered → a `ruling` row,
+            the ask's last cell "answered D-###".
+7. STOP     finishing a step is never a reason to stop. After every commit
+            mcp_spec_kit_get_next_actions → `stop`: false → do `next` (load `skill`) ·
+            true → stop, report `why` and `waiting` · null → the skill's Next line. It
+            overrides no BLOCK / STOP / ASK / WAIT of checks 1–6 or of the skill in hand.
+            No MCP: an unblocked task, an open bug, a due review or round → go on.
 ```
 
 ## Commit procedure (every skill that writes artifacts)

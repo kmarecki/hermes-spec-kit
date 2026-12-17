@@ -5,8 +5,8 @@
 Routing only — never execute a phase here. "bugfix" → the Bugfix section, not specify.
 
 ## Bootstrap and phase detection — without the MCP server
-With the server the state is `get_next_actions`; this table is what it computes, for a session
-that has no server. Features never check the constitution again after the bootstrap.
+With the server the state is `get_next_actions` (and its `stop`); this
+table is what it computes, for a session that has no server. Features never check the constitution again after the bootstrap.
 
 | Artifacts | Phase |
 |-----------|-------|
