@@ -1,7 +1,7 @@
 # Epic: A leaner feature loop
 
 **Id**: 001-leaner-loop
-**Tracker**: none · **Status**: specified · **Owner**: Krzysztof Marecki · **Opened**: 2026-12-17
+**Tracker**: none · **Status**: broken-down · **Owner**: Krzysztof Marecki · **Opened**: 2026-12-17
 **Goal**: a feature goes from the end of implementation to a merge-ready state in fewer rounds, with fewer test lines and less written paperwork, while every confirmed defect is still fixed before the merge and no human has to check correctness.
 **Feature defaults**: size ≤ M
 
@@ -80,6 +80,8 @@ is measured on the consumer project's features that close after it installs this
 - **EAC-010** The skill set passes its size check, with the limit raised to 400,000 bytes, with every feature of the epic in place — Verify: command (`test_skills.py`)
 - **EAC-011** Both installed editions (Hermes, Claude Code) carry every change and stay in parity — Verify: command (`test_skills.py`)
 - **EAC-012** One feature of this repository, of size M or larger, is run through the changed workflow and closes with at most two final-review rounds and one acceptance round, or its close states why not — Verify: user, on that feature's close
+- **EAC-013** A new constitution proposes lanes, a formatter as a blocking phase check and reading acceptance results from the pipeline where the repository shows they apply, and the new settings of this epic at the rigor that asks for them — Verify: feature ACs of the project-defaults feature
+- **EAC-014** One command prints, for a project's closed features, the rounds, bugs, commits by kind, test and product lines and active time per stage that `## Evidence` holds — Verify: feature ACs of the loop-report feature, and the command run on this repository
 
 ## Cross-feature rules
 
