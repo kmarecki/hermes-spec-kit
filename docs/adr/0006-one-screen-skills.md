@@ -10,7 +10,7 @@ A skill stays in the agent's context for a whole phase. Long skills crowd out th
 
 ## Decision
 
-Each `src/skills/<skill>.md` is at most 60 lines: phase, persona, checks before writing, steps of one line each, done-when, next. A name in brackets on a step points at the section of `src/references/skills/<skill>.md` holding its detail, read when that step is reached. Neither file restates the other; a rule shared by several skills lives once in a shared reference. The whole pack stays under 350 KB.
+Each `src/skills/<skill>.md` is at most 60 lines: phase, persona, checks before writing, steps of one line each, done-when, next. A name in brackets on a step points at the section of `src/references/skills/<skill>.md` holding its detail, read when that step is reached. Neither file restates the other; a rule shared by several skills lives once in a shared reference. The whole pack stays under 400 KB (350 KB until 2026-12-18, raised by epic 001-leaner-loop, ED-001).
 
 ## Alternatives considered
 

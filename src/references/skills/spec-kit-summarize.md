@@ -159,7 +159,7 @@ so it is optional in close.md — the facts are the record. Rigor regulated: the
 `close_feature` then returns for close.md only a pointer and the gate's line — paste that.
 `mcp_spec_kit_close_feature` returns `facts` and `facts_md`: the CI runs the latest review and
 acceptance rounds cite, reviewer and model per review round, who verified each bug, findings the
-owner deferred, assumptions nobody confirmed. Paste `facts_md` into `close.md` unedited, once — including its last line `- Gate: passed …`,
+owner deferred, assumptions nobody confirmed, and the feature's commits by kind (read from git before the close commit — the record `mcp_spec_kit_loop_report` reads once a squash merge has removed the commits). Paste `facts_md` into `close.md` unedited, once — including its last line `- Gate: passed …`,
 which is what keeps the feature closed when the project's settings get stricter later (copy it
 exactly; it is your record that the gate passed, and `close_feature` re-checks whenever it is called) —
 "none" lines stay; the change record's rows point at that section instead of repeating it. An unconfirmed assumption is put to the owner now

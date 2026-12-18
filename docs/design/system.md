@@ -50,7 +50,7 @@ templates; the server lints them and, at the end, decides whether the feature ma
 
 | Seam | Kind | Contract | Owner |
 |------|------|----------|-------|
-| Agent ↔ server | MCP tools over stdio | 20 tools registered in `server.py`; every result is a JSON string, a failure is `{"error": …}` | [workflow-state](workflow-state.md), [integrity](integrity.md), [portfolio](portfolio.md) |
+| Agent ↔ server | MCP tools over stdio | 21 tools registered in `server.py`; every result is a JSON string, a failure is `{"error": …}` | [workflow-state](workflow-state.md), [integrity](integrity.md), [portfolio](portfolio.md) |
 | Agent ↔ skill pack | files the agent reads | one-screen `SKILL.md` + the full procedure it points into | [skills](skills.md), [process-rules](process-rules.md) |
 | Skill pack ↔ server | artifact formats | what the templates lay down is what the parsers read | [artifacts](artifacts.md), [core](core.md) |
 | Consumer config ↔ server | `key: value` lines | `specs/git-conventions.md`, `specs/merge-checklist.md` | [settings](settings.md) |

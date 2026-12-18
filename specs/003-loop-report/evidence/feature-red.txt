@@ -1,0 +1,16 @@
+# RED — 003-loop-report, the three suites before the implementation, 2026-12-18T23:01:44Z
+$ test_units.py
+ImportError: cannot import name 'loop' from 'speckit' (/home/krzys/projects/hermes-spec-kit/spec-kit-mcp-server/speckit/__init__.py)
+═══ loop report: kinds, the feature's commits, classes, the facts line, sizes ═══
+  ✗ test_loop_report crashed: cannot import name 'loop' from 'speckit' (/home/krzys/projects/hermes-spec-kit/spec-kit-mcp-server/speckit/__init__.py)  
+  FAILURES: 1 check(s) failed
+$ test_workflow.py
+═══ loop report: figures per closed feature, sources, the close facts line ═══
+  ✗ AC-003 the change-record draft of advance_phase(5 → 6) carries the commits-by-kind line  {"success": true, "from_phase": 5, "to_phase": 6, "change_record_md": "# Change Record: Spec\n\n> Drafted by the server from the feature's files; the `[FILL: \u2026]` fields are the author's. Pending fields are written as `pending`, never left blank.\n\n| Field | Value |\n|-------|-------|\n| **Feature / ticket** | specs/f2/ \u00b7 [FILL: tracker id / none] |\n| **Branch \u2192 base** | feat/f2 \u2192 main \u00b7 PR [FILL: link / pending] |\n| **Size / security level** | spec.md header (`**Size**:`, `**Security**:`) \u2014 not repeated here |\n| **What changed** | [FILL: 2\u20133 sentences; la
+  ✗ AC-003 close_feature: the facts carry the feature's commits by kind, before the close commit  {"success": true, "feature": "f2", "status": "closed", "facts": {"ci": [], "implemented_by": [], "rounds": [{"round": 1, "reviewer": "review:hermes", "model": "m-1", "verdict": "READY", "commit": "e1be5f1"}], "bugs_verified_by": {}, "claimed_unverified": [], "follow_ups": [], "unconfirmed_assumptions": [], "health": 100}, "facts_md": "## Facts\n\n- Implemented by: not recorded\n- CI: none cited\n- Review rounds: 1 review:hermes \u00b7 m-1 \u00b7 READY @ e1be5f1\n- Bugs verified by: no verified bug\n- Open follow-ups: none\n- Unconfirmed assumptions: none\n\n- Gate: passed 2026-12-18T23:02:02+00:00 at d6bb329", "claimed_unverified": [], "note": "all bugs verified or superseded"}
+  ✗ AC-003   the line sits inside the facts block, before the gate's line  ## Facts
+  ✗ test_loop_report crashed: unhandled errors in a TaskGroup (1 sub-exception)
+  FAILURES: 4 check(s) failed
+$ test_skills.py
+  ✗ AC-006 skills + references + templates stay under the 400,000 bytes AGENTS.md states  349,994 bytes; AGENTS.md states 350 KB
+  FAILURES: 1 check(s) failed

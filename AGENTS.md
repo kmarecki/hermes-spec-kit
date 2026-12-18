@@ -67,7 +67,7 @@ The system has three operational layers plus an optional MCP state layer:
 │  timeline that survives the squash-merge                     │
 ├──────────────────────────────────────────────────────────────┤
 │              MCP State Management Layer (optional)            │
-│  FastMCP stdio server — 20 tools, no stored state            │
+│  FastMCP stdio server — 21 tools, no stored state            │
 │  No stored state — derived from specs/<feature>/ per call     │
 │  Fallback: filesystem-based artifact detection               │
 │  All skills backward-compatible with or without MCP          │
@@ -256,9 +256,10 @@ outside its owning skill context.
 | `project_set_constitution` | Confirm `specs/constitution.md` exists (stores nothing) | In constitution skill |
 | `list_features` | Every feature's derived phase/status/bug counts | Status queries, diagnostics |
 | `reopen_feature` | Check closed-on-disk, return branch hint (writes nothing); `close-blocked` is refused — not a reopen | Reopen flow |
-| `close_feature` | Validate close: close doc with Architecture Decisions (+ change-record.md where required) and the close gate above — tasks done, no open bug, verified bugs have Verified-by, acceptance tests frozen, no test that passed in the failing run, acceptance round, final review, `ci_before_pr`, regulated: clean lint; lists claimed-unverified; returns `facts` + `facts_md`, which ends in `- Gate: passed <time> at <commit>` | Before the Phase 6 commit |
+| `close_feature` | Validate close: close doc with Architecture Decisions (+ change-record.md where required) and the close gate above — tasks done, no open bug, verified bugs have Verified-by, acceptance tests frozen, no test that passed in the failing run, acceptance round, final review, `ci_before_pr`, regulated: clean lint; lists claimed-unverified; returns `facts` + `facts_md`, which carries the feature's commits by kind (`- Commits by kind: …`, read from git before the close commit) and ends in `- Gate: passed <time> at <commit>` | Before the Phase 6 commit |
 | `update_artifact` | Confirm an artifact is on disk (or absent) | After writing an artifact file |
 | `auto_detect_features` | Derived state of every feature; flags a legacy state.json | First-use, diagnostics |
+| `loop_report` | Read-only: per closed feature (or one) and in total — final-review rounds (all, and those that reviewed code), acceptance rounds, bugs, commits by kind (git, else the close facts' `- Commits by kind:` line), lines by class (paperwork, workflow documentation, test, product) from the commit that landed the feature, the paperwork-to-product ratio, declared against measured size; each figure with its source or the reason it has none | What the loop costs; an epic's metrics at E6 |
 | `discovery_status` | A discovery (`discovery_dir`) derived from its files: cycle, stage D1…D6, what comes next, spike counts, next `SP-###` and next discovery number, lint (findings without an outcome, rulings not quoted, spikes without a write-up or a consequence, code in design.md), 1.0 scope against the brief's appetite (`scope`: must, could, cap), a cut round due from the third cycle, the hand-off's distillation (`design-history.md` beside a distilled `design.md`: rows lost, finding ids left, no checker, reversed rulings not under `## Superseded`), and after the hand-off what the epic left out (`DAC-##` criteria, `must` `SC-##` rows, deferred spikes) | `spec-kit-discovery`, before every stage and commit |
 | `next_id` | Next BUG-NNN / T### / BF-### / AC-### by scanning the files; next ADR number in the project's ADR dir, next EPIC number in `epics_dir` | Before adding an entry / an ADR |
 | `acceptance_freeze` | Checksum the `[TEST] [AC-###]` test files after their RED run; refuse silent changes (`test_freeze`: hash · diff · off). `red_results=<JUnit / TRX files or globs>` records the failing run per AC — taken before the implementation, or with it reverted; read at every `test_freeze` value. A run in which no acceptance test of the feature fails is refused ("not a failing run"); a test that passed in a real failing run is reported as `never_failed` and blocks the close | Implement, after each RED sub-phase (or after the revert run) |
@@ -450,7 +451,7 @@ rule. Modules import downwards only (`test_units.py` checks there is no cycle an
 ### Skill shape (one screen + full procedure)
 
 Each `src/skills/<skill>.md` is a one-screen checklist (≤ 60 lines, validated by
-`test_skills.py`; the whole skill set stays under ~86k tokens, 350 KB): phase, persona, purpose, before-writing checks, steps, done-when
+`test_skills.py`; the whole skill set stays under ~98k tokens, 400 KB): phase, persona, purpose, before-writing checks, steps, done-when
 gates, next. The complete procedure lives in `src/references/skills/<skill>.md`
 and is read on demand. Edit both when behaviour changes; the checklist is what
 the agent holds in context across a long phase, the reference is the detail.

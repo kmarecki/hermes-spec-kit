@@ -75,8 +75,9 @@ def _facts(fd, tasks, bugs):
             "health": _health(fd, tasks, bugs, _parse_acs(fd))}
 
 
-def _facts_md(facts):
-    """The facts as the `## Facts` block of close.md / change-record.md."""
+def _facts_md(facts, extra=""):
+    """The facts as the `## Facts` block of close.md / change-record.md; `extra`: the commits-by-kind
+    line close_feature reads from git (loop._close_line), never derived here."""
     rounds = "; ".join(f"{r['round']} {r['reviewer'] or 'unlabelled'} · {r['model'] or 'model not named'} · {r['verdict'] or '?'} @ {r['commit'] or '?'}" for r in facts["rounds"])
     return "\n".join([
         "## Facts",
@@ -88,7 +89,7 @@ def _facts_md(facts):
         + (f" · claimed, unverified: {', '.join(facts['claimed_unverified'])}" if facts["claimed_unverified"] else ""),
         f"- Open follow-ups: {'; '.join(facts['follow_ups']) or 'none'}",
         f"- Unconfirmed assumptions: {', '.join(facts['unconfirmed_assumptions']) or 'none'}",
-    ]) + "\n"
+    ] + ([extra] if extra else [])) + "\n"
 
 
 def _acceptance_round(fd):
