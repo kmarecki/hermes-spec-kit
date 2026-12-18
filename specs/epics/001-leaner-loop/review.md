@@ -206,3 +206,7 @@ preceded these. The owner, 2026-12-18: "drop 8 and 10 than 1. Build the certain 
 - **#1 and #3 stay** (the owner, 2026-12-18: "ok both stay"), last in order, with no exit condition recorded.
 
 Open rulings for the owner: none that blocks. The size guesses of #2 and #6 (ruling 3 of round 2) are left to each spec, which sets the size.
+
+### Amendment from feature 003 — 2026-12-18
+
+EAC-014 no longer asks for active time per stage. The pre-implement review of `003-loop-report` tested the commit-gap rule on this repository: feature 001 totalled 11 minutes, design read 0 wherever the design is one commit, and features worked in parallel were counted twice. The owner, 2026-12-18: "Drop active time" (feature ruling D-008). The share of time per stage in `## Evidence` stays as the hand measurement it was; the trial of EAC-012 compares rounds, bugs, commits and lines.
