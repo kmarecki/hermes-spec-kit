@@ -48,15 +48,15 @@ is measured on the consumer project's features that close after it installs this
 
 ## Scope
 
-- **Appetite**: eight features, all `must`, none larger than size M — six at first (the owner: "i want all 6 in epic"), eight after review round 1 split two rows, folded one and added one (the owner, 2026-12-17: "yes apply all") — a feature added later displaces a row or needs an `ED-###` that raises it
+- **Appetite**: seven features (the owner, 2026-12-18: row #8 and the measured-size rule dropped; the certain rows #6, #4, #2, #7, #9 first), all `must`, none larger than size M — six at first (the owner: "i want all 6 in epic"), eight after review round 1 split two rows, folded one and added one (the owner, 2026-12-17: "yes apply all") — a feature added later displaces a row or needs an `ED-###` that raises it
 
 - **In**
   - **Review loop.** Findings sorted by evidence; an unconfirmed finding outside the fix batch is not raised in a later round; an unconfirmed CRITICAL, HIGH or security finding is never deferred by default; a fix searches for siblings. (A later round already reads only the fix commits, and findings already go into one fix batch — review round 1, F3.)
-  - **Fix paperwork.** A bug from an acceptance failure or the user is recorded and committed with its fix in one step; every fix shows its test failing first.
+  - **Fix paperwork.** A bug from an acceptance failure or the user is recorded and committed with its fix in one step; every fix shows its test failing first; a review or acceptance record needs no commit of its own (EAC-023).
   - **Tests.** A case list per criterion; a fresh author by default; one failing run per feature where one is asked today (P2, P3); rules for where and how a test is written; a phase is done when its criteria pass.
-  - **Evidence and long checks.** A script captures a command's result without the model retelling it; a check timing that runs beside the first review. *(The review round as the only copy of the report was left out in review round 1.)*
+  - **Evidence and long checks.** A script captures a command's result without the model retelling it; *(the check timing that runs beside the first review is dropped — the owner, 2026-12-18)*; the review round is the only copy of the reviewer's report (EAC-022; left out in review round 1, put back by the owner, 2026-12-18).
   - **Defaults for a new project.** Folded into the features that add each setting (review round 1): the constitution already proposes a test author, a formatter check and lanes.
-  - **Ceremony follows the measured change.** Owner confirmations cost no review round; size is derived again from the diff at the end of implement; a shorter list of required artifacts and shorter templates for a small change; review depth follows risk, not size. *(The size and review-depth parts are open — review round 2, F2 to F5.)*
+  - **Ceremony follows the measured change.** Owner confirmations cost no review round; size is derived again from the diff at the end of implement; a shorter list of required artifacts and shorter templates for a small change; review depth follows risk, not size. *(The size and review-depth parts are dropped — the owner, 2026-12-18.)*
   - **A measurement report.** The figures of `## Evidence`, reproducible per project.
 - **Out (non-goals)**
   - What the first final-review round reads, the pre-implement review, and the close: measured as productive or small (`## Evidence`).
@@ -76,7 +76,7 @@ is measured on the consumer project's features that close after it installs this
 - **EAC-005** A plan for a feature with acceptance criteria holds a case list per criterion; lint reports a case that no test task names — Verify: feature ACs of the tests feature
 - **EAC-006** A feature at a process level that asks for a failing run today (P2, P3) closes with one failing-run record for the feature and the passing runs its level asks for today; P1 and test-after features are asked for nothing new — Verify: feature ACs of the tests feature
 - **EAC-007** A new constitution at rigor standard or regulated proposes a fresh test author — Verify: feature ACs of the tests feature
-- **EAC-008** A check with the timing `background`, started at the end of implement, shows as running in its own state, outside `waiting`, so the stop answer never stops on it (ED-011), lets the review proceed, keeps the close gate shut until it passes, and is reported stale after a commit that touches its paths; the check reader knows the running state and does not report it as an unreadable result, and a round's verdict is written only after every running background check has finished (review round 3, H3, H4) — Verify: feature ACs of the evidence feature
+- **EAC-008** *(withdrawn with row #8 — the owner, 2026-12-18: "drop 8 and 10")* A check with the timing `background`, started at the end of implement, shows as running in its own state, outside `waiting`, so the stop answer never stops on it (ED-011), lets the review proceed, keeps the close gate shut until it passes, and is reported stale after a commit that touches its paths; the check reader knows the running state and does not report it as an unreadable result, and a round's verdict is written only after every running background check has finished (review round 3, H3, H4) — Verify: feature ACs of the evidence feature
 - **EAC-009** An evidence file written by the capture script holds the result line, the commit and a summary of the command's output inside the evidence size limit, and the gate reads it as it reads a hand-written one — Verify: feature ACs of the evidence feature
 - **EAC-010** *(withdrawn in review round 1, F8 — raising the limit makes it pass by definition; the raise stays as ED-001)* The skill set passes its size check, with the limit raised to 400,000 bytes, with every feature of the epic in place
 - **EAC-011** Both installed editions (Hermes, Claude Code) carry every change and stay in parity — Verify: command (`test_skills.py`)
@@ -85,11 +85,13 @@ is measured on the consumer project's features that close after it installs this
 - **EAC-014** One read-only server tool reports, for a project's closed features, the rounds, bugs, commits by kind, test and product lines and active time per stage that `## Evidence` holds, and names the source of each figure: rounds, bugs and lines always (lines from the feature's merge or squash commit); the timeline where a history or change record was kept; commits by kind from the close document's facts (EAC-021) or from the feature's branch while it exists. A feature without a source for a figure is listed with "no timeline" or "branch gone", not left out (review round 3, H1) — Verify: feature ACs of the loop-report feature, and the command run on this repository
 - **EAC-015** The final-review procedure names the test-writing rules, and a round records a test that breaks one as a finding — Verify: feature ACs of the test-rules feature
 - **EAC-016** Where the latest final-review round is AWAITING-OWNER only for assumptions (`Confirm at: final-review` rows of `decisions.md`, which the server already parses), the gate accepts it once every row is settled there, without another round; a round that needs `Approved-by` or rules on a deviation is unchanged — Verify: feature ACs of the measured-ceremony feature
-- **EAC-017** At the end of implement the server reports the size the diff shows beside the size the spec declared, and the stages after it follow the one the diff shows; a change in a path the project marks as risky keeps the full first review round whatever its size *(open — review round 2, F2 to F5: the measure of size is not defined, the declared size governs through implement, and the risky paths are the existing `trigger_paths`; not specified before the owner rules)* — Verify: feature ACs of the measured-ceremony feature
+- **EAC-017** *(withdrawn — the owner, 2026-12-18: the measured-size rule is dropped, and review depth by risk with it)* At the end of implement the server reports the size the diff shows beside the size the spec declared, and the stages after it follow the one the diff shows; a change in a path the project marks as risky keeps the full first review round whatever its size *(open — review round 2, F2 to F5: the measure of size is not defined, the declared size governs through implement, and the risky paths are the existing `trigger_paths`; not specified before the owner rules)* — Verify: feature ACs of the measured-ceremony feature
 - **EAC-018** `src/references/sizing.md` names the artifacts a size S feature no longer needs, and such a feature closes without them; rigor regulated keeps its change record — Verify: feature ACs of the measured-ceremony feature
 - **EAC-019** A fix task records where the same defect was searched for elsewhere, and the fix procedure asks for that search — Verify: feature ACs of the review-loop feature
 - **EAC-020** A phase's done-when names the criteria that pass, and lint warns on a phase of one or two tasks — Verify: feature ACs of the test-rules feature
 - **EAC-021** The close writes the feature's commit counts by kind into the close document's facts, before a squash merge removes the commits, and the loop report reads them — Verify: feature ACs of the loop-report feature
+- **EAC-022** A final-review round is the one place the reviewer's report is written: the procedure asks for no second copy, and a round's evidence files hold command output only — Verify: feature ACs of the evidence feature
+- **EAC-023** A review round or an acceptance round is committed with the fix batch that follows it or with the close, not in a commit of its own, and the gate reads it the same — Verify: feature ACs of the fix-paperwork feature
 
 ## Cross-feature rules
 
@@ -102,7 +104,7 @@ Rules every feature in this epic must obey — the reviews check them like const
 - **The server runs no command and stores no state.** It reads files (`AGENTS.md`, *MCP Server Integration*).
 - **A new setting keeps today's behaviour when absent**, and is added the way `AGENTS.md` principle 6 describes.
 - **A skill gets one line per step**; the detail goes to its reference or to a script (`AGENTS.md` principle 8).
-- **`waiting` and `stop` are reused**, not replaced (`docs/adr/0011-blocked-tasks-and-the-stop-answer.md`). A running background check is not in `waiting`; it has its own state (ED-011).
+- **`waiting` and `stop` are reused**, not replaced (`docs/adr/0011-blocked-tasks-and-the-stop-answer.md`). *(Row #8 is dropped, so no feature of the epic touches them now.)*
 - **No feature adds a rule that requires or checks comments in code.**
 
 ## Security & Privacy at epic level *("None — because …" is valid; with `compliance: baseline` no answer may stay empty — ISO/IEC 27001 A.5.8)*
@@ -115,8 +117,8 @@ Rules every feature in this epic must obey — the reviews check them like const
 
 ## Assumptions and open questions
 
-- Assumption: a detached run behaves the same under Hermes and Claude Code — to be confirmed by a `[SEAM]` probe in the evidence feature.
-- Assumption: a project's local stack can serve a background check while the reviewer runs its own checks — to be confirmed by a probe in the consumer project; the fallback is a check command that triggers a pipeline run, whose evidence file then names its oracle as `ci:<run-id>` (review round 3, H7).
+- *(Moot — row #8 dropped, 2026-12-18.)* Assumption: a detached run behaves the same under Hermes and Claude Code — to be confirmed by a `[SEAM]` probe in the evidence feature.
+- *(Moot — row #8 dropped, 2026-12-18.)* Assumption: a project's local stack can serve a background check while the reviewer runs its own checks — to be confirmed by a probe in the consumer project; the fallback is a check command that triggers a pipeline run, whose evidence file then names its oracle as `ci:<run-id>` (review round 3, H7).
 - Ruled 2026-12-17 — the skill set is at 349,994 of 350,000 bytes: cut text elsewhere, or raise the limit? The owner chose "Raise the limit" (to 400,000 bytes).
 - Ruled 2026-12-17 — who runs a round after the first: the same reviewer, `final_review` as today, or a new project setting? The owner chose "As final_review says". A later round therefore reads less but is not run by a cheaper reviewer.
 - Ruled 2026-12-17 — the success targets: the owner chose "Directions only".

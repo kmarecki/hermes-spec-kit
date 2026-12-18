@@ -192,3 +192,16 @@ Changes applied to epic.md / plan.md / features.md:
 
 Open rulings for the owner: the four of round 2, unchanged. Row #6 now also touches the close, which adds weight to ruling 3 (its size).
 Not verified: how a detached run behaves under Hermes; the consumer project's figures beyond the merge shape of its base branch.
+
+### Rulings after round 3 — 2026-12-18
+
+A cost review of every row by the author (which rows remove work for certain, which add work first)
+preceded these. The owner, 2026-12-18: "drop 8 and 10 than 1. Build the certain rows first: #6, #4, #2,
+#7, #9. 2. Put the two dropped cuts back, into #4 and #2."
+
+- **Row #8 dropped**, with EAC-008 and ED-011. Ruling 4 of round 2 (the time limit) is moot.
+- **The measured-size rule dropped** (it was to become a row #10, never added), with EAC-017 and ED-014; review depth by risk goes with it. Rulings 1 and 2 of round 2 are settled. #9 keeps the owner confirmations and the shorter size S list and is no longer held.
+- **Order**: #6 → #4 → #2 → #7 → #9 → #1 → #3. The limit raise (ED-001) moves to #6; the trial of EAC-012 is the last row built, #3.
+- **Two cuts put back**: EAC-022 in #4 (the round is the only copy of the reviewer's report), EAC-023 in #2 (a round's record needs no commit of its own).
+
+Open rulings for the owner: none that blocks. The size guesses of #2 and #6 (ruling 3 of round 2) are left to each spec, which sets the size.
