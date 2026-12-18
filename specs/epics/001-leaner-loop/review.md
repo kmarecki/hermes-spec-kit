@@ -203,5 +203,6 @@ preceded these. The owner, 2026-12-18: "drop 8 and 10 than 1. Build the certain 
 - **The measured-size rule dropped** (it was to become a row #10, never added), with EAC-017 and ED-014; review depth by risk goes with it. Rulings 1 and 2 of round 2 are settled. #9 keeps the owner confirmations and the shorter size S list and is no longer held.
 - **Order**: #6 → #4 → #2 → #7 → #9 → #1 → #3. The limit raise (ED-001) moves to #6; the trial of EAC-012 is the last row built, #3.
 - **Two cuts put back**: EAC-022 in #4 (the round is the only copy of the reviewer's report), EAC-023 in #2 (a round's record needs no commit of its own).
+- **#1 and #3 stay** (the owner, 2026-12-18: "ok both stay"), last in order, with no exit condition recorded.
 
 Open rulings for the owner: none that blocks. The size guesses of #2 and #6 (ruling 3 of round 2) are left to each spec, which sets the size.
