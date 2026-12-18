@@ -159,3 +159,36 @@ Open rulings for the owner:
 4. **The time limit (F11).** Accept a state that depends on the clock, recorded in an ADR, or find another expiry.
 
 Not verified by the reviewer: the consumer project's figures; how a detached run behaves under Hermes; no test suite was run by the reviewer.
+
+## Round 3 — 2026-12-18 — E3.5 pre-build — findings supplied by the owner (source not named); verified by claude-fable-5-2
+
+**Verdict**: GO-WITH-CHANGES
+
+> Eight findings on rows #6, #4 and #8, pasted by the owner on 2026-12-18. The author checked every
+> cited line; all held (`speckit/gitstate.py:54-78`, `speckit/review.py:294-321`, `speckit/lint.py:96-133`,
+> `src/references/history-tracking.md:14-15`, `src/scripts/spec-kit-log.sh:1-23`; no `--numstat` in the
+> server). Two premises were checked apart: the consumer project's base branch is squash-merged
+> (193 of its last 200 commits have one parent) — the author's first answer doubted it and was wrong;
+> and `cold_evidence` proposes only result files and images, never text logs (H6, half right).
+> The owner, 2026-12-18: "yes add it to #6 and apply all as round 3".
+
+### 5. Findings
+| ID | Severity | Where | Finding | Fix |
+|----|----------|-------|---------|-----|
+| H1 | HIGH | #6, EAC-014 | Commits by kind and time per stage do not survive a squash merge; a timeline exists only where a history or change record was kept | applied — EAC-014 names the source of each figure and lists a feature without one; EAC-021: the close writes commit counts by kind into its facts |
+| H2 | HIGH | ED-011 | `_stale_since` works on lanes and knows no `paths=`; the reference is the run's start commit | applied — ED-011 names `_matching` (the error was the author's, in round 2) |
+| H3 | HIGH | #8, EAC-008 | An evidence file written at launch is read as unreadable and blocks the gate with a false message | applied — a seam row for the check reader; EAC-008 |
+| H4 | HIGH | #8 | A background check that fails after the review costs a delta round and an acceptance round | applied — a round's verdict waits for running checks; a plan risk |
+| H5 | MEDIUM | ED-006, epic Security | The scripts are bash, not POSIX shell; a detached run must fix the project root | applied — ED-006; the Security row corrected |
+| H6 | MEDIUM | #6 | The feature folder shrinks at close (result files, images, archived rounds) | applied — ED-012: lines are counted from commits. The ratio budget the finding mentions was withdrawn in round 1 |
+| H7 | MEDIUM | plan risk, #4 | A result fetched from a pipeline cannot be told from a local run | applied — the evidence form names the oracle `ci:<run-id>` |
+| H8 | LOW | #6, EAC-017 | The server has no line counter | applied — #6 adds it (ED-012), #9 reuses it |
+
+### 6. Outcome
+Changes applied to epic.md / plan.md / features.md:
+- **epic.md** — EAC-008 and EAC-014 extended; EAC-021 added; the Security row, one assumption and the note under `## Evidence` corrected.
+- **plan.md** — Current state (measurement); two seam rows added, one extended; ED-006, ED-011, ED-012 amended; one risk added, one extended.
+- **features.md** — rows #4, #6, #8 extended; coverage row for EAC-021.
+
+Open rulings for the owner: the four of round 2, unchanged. Row #6 now also touches the close, which adds weight to ruling 3 (its size).
+Not verified: how a detached run behaves under Hermes; the consumer project's figures beyond the merge shape of its base branch.
