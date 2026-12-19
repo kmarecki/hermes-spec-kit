@@ -1,0 +1,17 @@
+RESULT: PASS
+AC-007 — loop_report on this repository, 2026-12-18T23:05:26+00:00
+command: ~/.hermes-venv/bin/python3 <scratchpad>/sk.py loop_report '{}'  (server.py from source, repo root) → acceptance-r1-AC-007-report.json
+features listed: 001-phase-holds-with-bugs, 002-blocked-tasks-and-stop-rule; no figure without a source: True
+
+002 against the figures fixed in spec.md SC-001 before the code (2026-12-18):
+| figure | expected | report |
+|---|---|---|
+| commits (git) | 13 | 13 |
+| lines source | merge commit e7a8942 | merge commit e7a8942 |
+| files changed | 60 | 60 |
+| specs/ files | 24 | 24 |
+| specs/ added | 816 | 816 |
+| specs/ removed | 1 | 1 |
+| outside files | 36 | 36 |
+| outside added | 783 | 783 |
+| outside removed | 106 | 106 |

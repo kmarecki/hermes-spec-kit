@@ -1,0 +1,6 @@
+RESULT: FAIL
+no run — the pipeline did not start for the head commit 65d5cf927b4dd4c09eb1b1ff74e9d10c3697bcb4 (pushed 2026-12-18T23:06:42Z)
+reason: .github/workflows/mcp-tests.yml triggers on push to branches ["*"], which matches no branch name with a "/",
+        so on feat/003-loop-report only a pull request starts it (as for 001 and 002: their ci: runs are pull_request events)
+noted for the final review: ci_before_pr: required needs a ci:<run> on the reviewed commit — it comes with the PR
+local: the three suites pass on this commit (evidence/feature-green.txt)

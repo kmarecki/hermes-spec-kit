@@ -1,0 +1,14 @@
+RESULT: FAIL
+The fix batch of final review round 1 (BF-001, BF-003, BF-004) — the new checks before the fix, 2026-12-19T00:30:01Z, code at 8bf26a9
+
+== test_units.py ==
+  ✗ closed feature, a passing round followed by another: the report counts the rounds of every cycle that reviewed code (3); the review cap still counts its own cycle (1)  {'final_review': 3, 'reviewed_code': 1, 'acceptance': 0, 'source': 'files'}
+  ✗ closed feature, two passing rounds on different commits: the report counts the rounds of every cycle that reviewed code (2); the review cap still counts its own cycle (1)  {'final_review': 2, 'reviewed_code': 1, 'acceptance': 0, 'source': 'files'}
+  ✗ closed feature, a reopen: the report counts the rounds of every cycle that reviewed code (4); the review cap still counts its own cycle (2)  {'final_review': 4, 'reviewed_code': 2, 'acceptance': 0, 'source': 'files'}
+  ✗ the close facts' line of a reopen leaves out the squash commit that landed the first cycle, though its subject names the feature  - Commits by kind: design 0 · pre-implement review 0 · implement 1 · final review 0 · fix 1 · bug log 1 · acceptance 0 · close 0 · ruling 0 · other 0 (before the close commit)
+  FAILURES: 4 check(s) failed
+
+== test_workflow.py ==
+  ✗ a reopened feature: every cycle's review rounds count, also those before a passing round; archived acceptance rounds and bugs count  [{"final_review": 3, "reviewed_code": 1, "acceptance": 2, "source": "files"}, {"count": 2, "source": "files"}]
+  ✗ a reopened feature: both cycles' commits are counted  {"by_kind": {"design": 1, "pre-implement review": 1, "implement": 1, "final review": 2, "fix": 2, "bug log": 1, "acceptance": 2, "close": 1, "ruling": 1, "other": 1}, "total": 13, "source": "git"}
+  FAILURES: 2 check(s) failed

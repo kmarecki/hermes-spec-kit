@@ -8,6 +8,20 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — the loop report: what each closed feature cost
+- **`loop_report`**, a read-only server tool (21 tools). Per closed feature, or one, and in total: final-review rounds
+  (all, and those that reviewed code), acceptance rounds, bugs, commits by kind, lines by class — paperwork under
+  `specs/`, workflow documentation (ADRs, design docs, the agents file, the changelog), test, product — the
+  paperwork-to-product ratio, and the declared size against the size measured by changed product and test files.
+  Every figure names its source; a figure without one says why (`no git`, `branch gone`, `no commits found`).
+  Lines come from the commit that landed the feature, found by what it changes, so a squash commit whose message
+  names neither the feature nor its branch is still found.
+- **The close facts carry the feature's commits by kind** (`- Commits by kind: …`), read from git at the close, so a
+  project that squash-merges keeps them after the branch is deleted; under rigor regulated the line is in the
+  change record's facts.
+- **Skill-set size limit raised to 400 KB** (from 350 KB), for the rows of epic 001-leaner-loop that add text.
+- Active time per stage is not reported: measured from commit gaps it read 11 minutes for a whole feature.
+
 ### Added — a blocked task no longer stops a feature; the server says when the agent may stop
 - **`[BLOCKED: BUG-NNN | D-### | env]` on an open task.** The implement skill no longer halts on one task that cannot
   complete: the task is tagged with what it waits on — a bug's fix, an open question, the environment — and every other

@@ -1,0 +1,18 @@
+RESULT: PASS
+The fix batch of final review round 1 (BF-001 … BF-005) — all three suites after the fix, 2026-12-19T00:32:23Z
+
+test_units exit 0 · 360 passed · 0 failed
+test_workflow exit 0 · 434 passed · 0 failed
+test_skills exit 0 · 362 passed · 0 failed
+
+== the checks that failed in fix-r1-red.txt ==
+═══ loop report: figures per closed feature, sources, the close facts line ═══
+  ✓ a reopened feature: the report says how many closes it had
+  ✓ a reopened feature: every cycle's review rounds count, also those before a passing round; archived acceptance rounds and bugs count
+  ✓ a reopened feature: both cycles' commits are counted
+  ✓ a reopened feature: the commit that changed its close document is a second landing, and both landings' lines count
+  ✓ closed feature, a passing round followed by another: the report counts the rounds of every cycle that reviewed code (3); the review cap still counts its own cycle (1)
+  ✓ closed feature, two passing rounds on different commits: the report counts the rounds of every cycle that reviewed code (2); the review cap still counts its own cycle (1)
+  ✓ closed feature, a reopen: the report counts the rounds of every cycle that reviewed code (4); the review cap still counts its own cycle (2)
+  ✓ closed feature, an owner round on the same commit: the report counts the rounds of every cycle that reviewed code (2); the review cap still counts its own cycle (2)
+  ✓ the close facts' line of a reopen leaves out the squash commit that landed the first cycle, though its subject names the feature
