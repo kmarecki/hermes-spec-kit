@@ -1,6 +1,6 @@
 # workflow-state — design
 
-> **Status:** current · **Owner:** Krzysztof Marecki · **Last patched:** 2026-12-10 by design map
+> **Status:** current · **Owner:** Krzysztof Marecki · **Last patched:** 2026-12-19 by 003-loop-report
 > System view: [system.md](system.md) · module map: [README.md](README.md)
 
 ## Purpose and boundary
@@ -29,11 +29,11 @@ own the lint rules, the diff scan or the test freeze — it calls them ([integri
 | History | `server.py:718`, `server.py:755` | append one fixed-field entry with the real time; the before-commit guard |
 | Archive | `server.py:649` | moves history entries, closed bugs and earlier review rounds to `*-archive.md` |
 | Acceptance round | `review.py:94`, `review.py:126` | latest round's result, commit, staleness; why it does not open the gate |
-| Final review | `review.py:189`, `review.py:219` | latest verdict, reviewed commit, staleness, required approval, the review cap |
+| Final review | `review.py:163`, `review.py:190`, `review.py:220` | latest verdict, reviewed commit, staleness, required approval, the review cap; the rounds that reviewed code count this cycle for the cap, every cycle for the loop report (`every_cycle`) |
 | Close gate | `review.py:392` | `_gate_problems`: everything that keeps a feature from closing |
 | Gate stamp | `review.py:253` | a close that passed stays closed when settings change later |
 | Close documents | `review.py:325`, `review.py:434`, `review.py:444` | change-record draft; when one is required; what the close document lacks |
-| Facts and health | `review.py:52`, `review.py:456` | CI runs cited, reviewers, verifiers; a 0–100 figure from tasks, bugs and ACs |
+| Facts and health | `review.py:52`, `review.py:78`, `review.py:456` | CI runs cited, reviewers, verifiers; the commits-by-kind line `close_feature` and the change-record draft pass in from `loop._close_line` (`server.py:271`, `server.py:340`); a 0–100 figure from tasks, bugs and ACs |
 
 ## Data flow
 
@@ -111,3 +111,4 @@ record draft (`:499`).
 - 2026-12-10 design map — first version, recovered from the code.
 - 2026-12-12 001-phase-holds-with-bugs — an open planned task keeps the feature in phase 4 whether or not `bugs.md` exists; the advance to phase 5 checks the same.
 - 2026-12-12 002-blocked-tasks-and-stop-rule — the derived state lists open tasks as ready or blocked and what is waited on; `get_next_actions` returns `stop` and `waiting`; the open-task messages name a blocked task's reference.
+- 2026-12-19 003-loop-report — the close facts carry the commits by kind; the code-round counter can count every cycle.

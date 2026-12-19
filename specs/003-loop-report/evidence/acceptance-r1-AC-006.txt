@@ -1,0 +1,4 @@
+RESULT: PASS
+acceptance round 1, AC-006, code commit fa677d5, 2026-12-19T21:25:33Z
+$ cd spec-kit-mcp-server && python3 test_skills.py | grep 'AC-006 ' (the 400,000-byte check)   (suite exit 0; 1 passed, 0 failed)
+  ✓ AC-006 skills + references + templates stay under the 400,000 bytes AGENTS.md states

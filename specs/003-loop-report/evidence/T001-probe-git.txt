@@ -1,0 +1,41 @@
+# T001 probe — git output the loop report reads (read-only), 2026-12-18T22:58:16Z
+
+$ git log --first-parent --format=%H%x09%P initial-design -- specs/001-phase-holds-with-bugs/ specs/002-blocked-tasks-and-stop-rule/
+e7a89423fce3327e87b0645096ec9ef782c63007	97c2dac70f37a60b382e3b7ff8fce1e6edc7600c 66d717b59572282ad6821206bcb6998cf2258264
+97c2dac70f37a60b382e3b7ff8fce1e6edc7600c	b0993b8dea5806a4ceae4bafc357381d7b4b7760 e0d85335d6244db89179e26e98c559437aa99322
+
+$ git diff --name-status --no-renames e7a8942^1 e7a8942 -- specs/002-blocked-tasks-and-stop-rule/ | head
+A	specs/002-blocked-tasks-and-stop-rule/acceptance.md
+A	specs/002-blocked-tasks-and-stop-rule/change-record.md
+A	specs/002-blocked-tasks-and-stop-rule/close.md
+A	specs/002-blocked-tasks-and-stop-rule/context.md
+A	specs/002-blocked-tasks-and-stop-rule/decisions.md
+A	specs/002-blocked-tasks-and-stop-rule/evidence/acceptance-freeze.json
+A	specs/002-blocked-tasks-and-stop-rule/evidence/acceptance-r1-AC-001.txt
+A	specs/002-blocked-tasks-and-stop-rule/evidence/acceptance-r1-AC-002.txt
+A	specs/002-blocked-tasks-and-stop-rule/evidence/acceptance-r1-AC-003.txt
+A	specs/002-blocked-tasks-and-stop-rule/evidence/acceptance-r1-AC-004.txt
+
+$ git diff --numstat --no-renames 97c2dac^1 97c2dac | head -5
+4	3	AGENTS.md
+7	0	CHANGELOG.md
+10	8	docs/design/workflow-state.md
+2	2	spec-kit-mcp-server/README.md
+12	3	spec-kit-mcp-server/speckit/state.py
+
+$ binary in numstat: no binary file in this repository's history; git documents `-\t-\t<path>` for one
+
+$ git log --all --no-merges --format=%H%x09%at%x09%s | grep -E "\t[a-z]+(\([^)]*\))?: 001-phase-holds-with-bugs( |$)"
+e0d85335d6244db89179e26e98c559437aa99322	1797034809	spec(phase-6): 001-phase-holds-with-bugs close (health: 100%)
+942c794c2055996e5017fb3ef221b701d44bcc71	1797034776	spec(phase-5): 001-phase-holds-with-bugs acceptance round 1 (PASS 2/2)
+ae3e647ded88e5e30c76074ccd5e934b0cbceffd	1797034763	spec(review): 001-phase-holds-with-bugs final review (verdict: READY)
+ffe63a4e7a98da7749558661425fefd696ee6764	1797034670	fix: 001-phase-holds-with-bugs BF-001 - the user guide's phase table states the new rule
+7321c4fbe8f0345905a250d1ff735cb93e901793	1797034670	spec(review): 001-phase-holds-with-bugs final review (verdict: NOT READY)
+12694743d3af10f3daaac22c31864f105898b942	1797034326	feat: 001-phase-holds-with-bugs - an open planned task keeps the feature in phase 4
+48c5d6fb1dc66f21f2878547d730be0e337edea4	1797034159	spec(phase-1-3): 001-phase-holds-with-bugs spec, plan, tasks
+
+# squash landing as a squash-merging host writes it (the consumer project, read 2026-12-18; content not copied):
+#   one parent; subject `Merged PR <n>: <PR title>`; body = the PR description. Neither the subject nor the
+#   branch line names the feature folder, so a landing is found by what its diff changes.
+
+# shape: tab-separated; numstat "-" marks a binary; a merge has two parents; squash subject names neither the feature folder nor the branch

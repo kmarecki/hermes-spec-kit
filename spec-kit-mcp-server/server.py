@@ -47,6 +47,7 @@ from speckit.core import (
 )
 from speckit.freeze import _changed_since_red, _digest, _freeze, _frozen_changed, _frozen_drift, _never_failed, _red_outcomes
 from speckit.lint import cold_evidence, run_lint
+from speckit.loop import _close_line, loop_report as _loop_report
 from speckit.project import project_report
 from speckit.review import _acceptance_problem, _change_record_md, _change_record_required, _close_doc_problems, _facts, _facts_md, _final_review_problem, _gate_problems
 from speckit.scan import run_scan
@@ -267,7 +268,7 @@ def advance_phase(feature: str, from_phase: int, artifacts_created: list[str] = 
     after = _derive(feature)
     draft = {}
     if to_phase == 6 and not (fd / "change-record.md").exists() and (_change_record_required(fd) or _process(fd) >= 2):   # where the gate or lint asks for one
-        draft = {"change_record_md": _change_record_md(fd, _facts_md(after["facts"] or _facts(fd, [], []))),
+        draft = {"change_record_md": _change_record_md(fd, _facts_md(after["facts"] or _facts(fd, [], []), _close_line(feature))),
                  "change_record_note": "write it to change-record.md and fill the [FILL: …] fields — the rest is read from the feature's files"}
     return _json({"success": True, "from_phase": from_phase, "to_phase": to_phase, **draft,
                   "phase_name": PHASES[to_phase]["name"], "artifacts_verified": artifacts_created,
@@ -336,20 +337,40 @@ def close_feature(feature: str) -> str:
     gate, unverified = _gate_problems(fd)
     problems = _close_doc_problems(fd) + gate + _regulated_lint_problems(state)
     facts = state["facts"] or _facts(fd, [], [])
-    draft = {} if (fd / "change-record.md").exists() else {"change_record_md": _change_record_md(fd, _facts_md(facts))}   # paste it, fill the [FILL: …] fields
+    commits_line = _close_line(feature)
+    draft = {} if (fd / "change-record.md").exists() else {"change_record_md": _change_record_md(fd, _facts_md(facts, commits_line))}   # paste it, fill the [FILL: …] fields
     stamp = f"- Gate: passed {_now()} at {_git('rev-parse', '--short', 'HEAD')[1].strip() or 'no commit'}"
     record = fd / "change-record.md"
     if state["rigor"]["level"] == "regulated" and record.exists() and "## Facts" in record.read_text(errors="replace"):
         # the facts have one home: under regulated that is the change record, the auditor's one page
         facts_block = "## Facts\n\nIn `change-record.md` § Facts (the auditor's page).\n" + stamp
     else:
-        facts_block = _facts_md(facts) + "\n" + stamp
+        facts_block = _facts_md(facts, commits_line) + "\n" + stamp
     if problems:
         return _json({"error": "Cannot close: " + "; ".join(problems), "facts": facts, **draft})
     return _json({"success": True, "feature": feature, "status": "closed",
                   "facts": facts, "facts_md": facts_block,
                   "claimed_unverified": unverified,
                   "note": "list claimed_unverified bugs in the close document" if unverified else "all bugs verified or superseded"})
+
+
+@tool(name="loop_report")
+def loop_report(feature: str = None) -> str:
+    """What the feature loop cost, per closed feature (a close document under specs/) or for the one
+    named, with totals: final-review rounds (all, and those that reviewed code), acceptance rounds,
+    bugs, commits by kind (from git, else the close facts' `- Commits by kind:` line), lines by class
+    — paperwork (specs/), documentation (adr_dir, design_dir, agents_file, changelog), test, product —
+    from the commit that landed the feature (else its branch against the merge base), the
+    paperwork-to-product ratio, and declared against measured size. Every figure names its source; a
+    figure without one carries the reason ("no git", "branch gone", "no commits found"). Reads the
+    files and git; writes nothing.
+
+    Args:
+        feature: Feature ID (optional — omit for every closed feature)
+    """
+    if feature and not _feature_dir(feature).is_dir():
+        return _not_found(feature)
+    return _json(_loop_report(feature))
 
 
 @tool(name="update_artifact")
