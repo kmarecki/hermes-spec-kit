@@ -26,6 +26,11 @@
 - [X] T012 The tool in every list of tools and the close facts' new line where they are described: tool table and count (21), the umbrella skill's tool list, the server README, the epic close's metrics, the changelog — AGENTS.md, README.md, docs/design/system.md, src/skills/spec-kit/SKILL.md, spec-kit-mcp-server/README.md, src/references/skills/spec-kit-epic.md, src/references/skills/spec-kit-summarize.md, CHANGELOG.md
 - [X] T013 Run the report on this repository and compare 002 with the expected figures of SC-001 (AC-007) — specs/003-loop-report/evidence/acceptance-r1-AC-007-report.json, specs/003-loop-report/evidence/acceptance-r1-AC-007.txt
 
+## Final-review findings (round 1)
+
+- [ ] BF-001 fix Q1 — spec-kit-mcp-server/speckit/loop.py, spec-kit-mcp-server/test_units.py
+- [ ] BF-002 fix Q2 — user-guide.md, AGENTS.md
+
 ## Dependencies & Execution Order
 
 - T001 before T002–T005 (the fixtures follow the probed shapes). Phase 1 is RED before Phase 2; T009 before T010.

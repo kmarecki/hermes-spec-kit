@@ -1,0 +1,38 @@
+RESULT: PASS
+# final review round 1 — 003-loop-report @ 8193ca7, 2026-12-19, local run (~/.hermes-venv/bin/python3), from spec-kit-mcp-server/
+
+$ test_units.py — passed 352 · failed 0 · exit 0
+  ✓ AC-004 an open question is listed with the tasks blocked on it
+  ✓ AC-005 the measured tier by file count follows the sizing table
+  ✓ AC-005 declared S, 30 product and test files changed: measured L; paperwork and documentation not counted
+  ✓ AC-005 the report changes no phase, gate or lint result
+═══════════════════════════════════════════════════════
+  All unit tests passed!
+═══════════════════════════════════════════════════════
+
+$ test_workflow.py — passed 425 · failed 0 · exit 0
+  ✓ AC-003 rigor regulated: the change-record draft of advance_phase(5 → 6) carries the commits-by-kind line in its facts
+  ✓ AC-003 close_feature: the facts carry the feature's commits by kind, before the close commit
+  ✓ AC-003   the line sits inside the facts block, before the gate's line
+  ✓ AC-001 f1: final-review rounds (all and those that reviewed code), acceptance rounds and bugs from the files
+  ✓ AC-001 f1: commits by kind from git; a commit naming f1 after its first word is not f1's
+  ✓ AC-001 f1: lines by class — paperwork, workflow documentation (ADR, agents file, changelog), test (by [TEST] task and by name), product (docs/notes.md included)
+  ✓ AC-001 f1: the paperwork-to-product ratio
+  ✓ AC-001 totals across the listed features
+  ✓ AC-001 the report changes no file of the project
+  ✓ AC-002 f1's lines come from its merge commit, f2's from its squash commit, and the source says which
+  ✓ AC-002 the squash commit is not counted as a commit of the feature
+  ✓ AC-004 branch deleted, close facts with the line: commits read from them, the source says so
+  ✓ AC-004 the line kept in change-record.md is read too
+  ✓ AC-004 branch deleted, no line: listed with 'branch gone'
+  ✓ AC-004 its rounds, bugs and lines are still reported
+  ✓ AC-002 a closed feature never merged: lines from its branch against the merge base
+═══════════════════════════════════════════════════════
+  All tests passed!
+═══════════════════════════════════════════════════════
+
+$ test_skills.py — passed 362 · failed 0 · exit 0
+  ✓ AC-006 skills + references + templates stay under the 400,000 bytes AGENTS.md states
+═══════════════════════════════════════════════════════
+  All checks passed!
+═══════════════════════════════════════════════════════
