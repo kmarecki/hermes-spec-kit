@@ -4,6 +4,8 @@
 > appended, never edited. The close reads the LATEST round's Verdict and Reviewed-commit; a
 > code commit after that sha makes the round stale. **Exceptions only**: the full AC → test
 > matrix is in acceptance.md, the FR → task map in tasks.md — do not repeat them here.
+> The round is the only copy of the reviewer's report: no report or notes file beside it; a round's
+> evidence files hold command output only (captured — `spec-kit/references/evidence.md`).
 
 > Who reviews: the `final_review` row of `spec-kit/references/rigor.md`. **Process level P1**: ≤ 30 lines — Verdict, Reviewed-commit, one line per section, §5 results, the oracle (test output or the user's quoted words), §4 inline. P2 ≤ 80 lines, later rounds the delta only; P3 ≤ 150.
 

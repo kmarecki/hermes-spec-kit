@@ -313,11 +313,12 @@ def _check_findings(fd, scoped_to=None):
     for name, c in _keys()["checks"].items():
         runs = _check_runs(fd, name)
         target = f"evidence/final-check-{name}.txt" if set(c["when"]) & {"tail", "review"} else f"evidence/<the phase's name>-check-{name}.txt (e.g. phase-2-check-{name}.txt)"
-        how = f"run `{c['command']}` and save a summary of its output (command, exit code, what failed) as {target}, first line 'RESULT: PASS' or 'RESULT: FAIL'"
+        how = (f"run it through the capture script — spec-kit-capture.sh {fd.name} {target.split('/', 1)[1]} -- '{c['command']}' "
+               f"(references/evidence.md) — which writes {target} with 'RESULT: PASS' or 'RESULT: FAIL' on its first line")
         bad = [(f, r) for f, r in runs if r != "PASS"]
         if bad:
             said = "; ".join(f"{f} says {r if r != '?' else 'neither RESULT: PASS nor RESULT: FAIL on its first line'}" for f, r in bad)
-            out.append((name, c["level"], f"check '{name}' did not pass — {said}: fix what it reports, run `{c['command']}` again and OVERWRITE {', '.join('evidence/' + f for f, _ in bad)} (first line 'RESULT: PASS' or 'RESULT: FAIL'); a failed file blocks until it is replaced"))
+            out.append((name, c["level"], f"check '{name}' did not pass — {said}: fix what it reports, run `{c['command']}` again through spec-kit-capture.sh (references/evidence.md), which OVERWRITES {', '.join('evidence/' + f for f, _ in bad)} (first line 'RESULT: PASS' or 'RESULT: FAIL'); a failed file blocks until it is replaced"))
         elif not runs and (not c["paths"] if scoped_to is None else name in scoped_to):
             out.append((name, c["level"], f"check '{name}' ({', '.join(c['when'])}) was never run — {how}"))
     return out

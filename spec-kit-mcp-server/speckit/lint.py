@@ -82,6 +82,16 @@ _RED_NOTE_RE = re.compile(r"(?i:\bcharacteri[sz]ation\b|\bguard\b.*\bby design\b
 
 _RED_POINTER_RE = re.compile(r"[\w.-]+-red[\w.-]*\.(?:txt|log|xml|trx)")
 
+# the header the capture script writes (src/scripts/spec-kit-capture.sh, references/evidence.md): result, command,
+# exit line, then the output below '---' — or the stub of a run that did not finish
+_CAPTURED_RE = re.compile(r"RESULT: (PASS|FAIL)\n\$ .*?\n(exit: \d+[^\n]* · commit: [^\n]*|interrupted — the run did not finish)\n(?:---\n)?", re.S)
+
+
+def _captured(raw):
+    """(result, exit line, output) of a file the capture script wrote; None for a hand-written one."""
+    m = _CAPTURED_RE.match(raw)
+    return (m.group(1), m.group(2), raw[m.end():]) if m else None
+
 _RED_NAME_RE = re.compile(r"(?:^|[-_.])red(?:[-_.]|$)", re.I)
 
 
@@ -241,7 +251,16 @@ def _rule_tasks(c):
             if _is_red_file(name) and name.endswith((".txt", ".log")):
                 raw = (fd / "evidence" / name).read_text(errors="replace")
                 points_elsewhere = any(n != name and n in evidence for n in _RED_POINTER_RE.findall(raw))   # another existing RED file, not its own tee target
-                if not _FAIL_SIGNAL_RE.search(_ZERO_FAIL_RE.sub("", raw)) and not points_elsewhere and not _RED_NOTE_RE.search(raw):
+                cap = _captured(raw)
+                if cap:   # judged by the run, never by the words of its own header (RESULT: FAIL, exit: 1)
+                    result, exit_line, output = cap
+                    why = ("its command passed (RESULT: PASS)" if result == "PASS" else "its command could not run" if "could not run" in exit_line
+                           else "the run did not finish" if exit_line.startswith("interrupted") else None)
+                    if why is None and not _FAIL_SIGNAL_RE.search(_ZERO_FAIL_RE.sub("", output)) and not points_elsewhere and not _RED_NOTE_RE.search(output):
+                        why = "its output shows no failing test"
+                    if why:
+                        findings.append({"file": f"evidence/{name}", "severity": red_sev, "msg": f"the RED file was written by the capture script and {why} — it must show the tests failing because the behaviour is missing (run them before the implementation, or with it reverted)"})
+                elif not _FAIL_SIGNAL_RE.search(_ZERO_FAIL_RE.sub("", raw)) and not points_elsewhere and not _RED_NOTE_RE.search(raw):
                     findings.append({"file": f"evidence/{name}", "severity": red_sev, "msg": "the RED file shows no failing test — it must show the tests failing because the behaviour is missing (run them before the implementation, or with it reverted); a characterisation test that is green by design says so in the file, and a file that only points at the run names that file"})
         for ac in _never_failed(fd):
             findings.append({"file": FREEZE_FILE, "severity": "error", "msg": f"{ac}: its tests passed in the failing run (without the implementation) — a test that cannot fail proves nothing; fix the test and record the run again"})

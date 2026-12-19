@@ -1,0 +1,18 @@
+{
+  "files": {
+    "spec-kit-mcp-server/test_skills.py": "ws:6c0eedbc2c581c5d927560b07c5c347fa40753e9c9c71e2b93ce8a0dc9b41730",
+    "spec-kit-mcp-server/test_workflow.py": "ws:fdbb5343c1845bb44db980e8b4f6c6a2b8d25dcafb22eb6b554659fecbe35c21"
+  },
+  "history": [
+    {
+      "at": "2026-12-19T23:34:35+00:00",
+      "commit": "a74749c",
+      "added": [
+        "spec-kit-mcp-server/test_skills.py",
+        "spec-kit-mcp-server/test_workflow.py"
+      ],
+      "refrozen": [],
+      "reason": null
+    }
+  ]
+}

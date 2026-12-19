@@ -38,7 +38,8 @@ authorization / tenant row has a negative `[TEST] [SEC]` (another tenant's id, a
 ## 5. Gates
 
 - **Scans**: the merge checklist `security_*` commands run in every final review, whatever the
-  level — they are mechanical, not an assessment (`evidence/final-security_<check>.txt`). Exit 126 /
+  level — they are mechanical, not an assessment (captured by `spec-kit-capture.sh` — `evidence.md` —
+  as `evidence/final-security_<check>.txt`). Exit 126 /
   127 or a missing tool / network = **could not run**: ❌ not run, ASK — never a finding, never a bug.
 - **Approval** (high): the final round needs `**Approved-by**: <human> — "<quoted words>"`;
   missing → `AWAITING-OWNER`. An agent's review is evidence, never approval.

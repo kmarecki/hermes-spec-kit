@@ -7,7 +7,7 @@
 Phase N (Setup → Foundational → stories → Polish; S: the one flat list is one phase)
 ═══ RED ═══   for each [TEST] task: write it (one behaviour per test; real code, not mocks,
               unless unavoidable; behaviour, not implementation) → run it → it FAILS because
-              the feature is missing (not a typo). tee → evidence/<phase>-red.txt when the
+              the feature is missing (not a typo). Capture (the capture script, evidence.md) → evidence/<phase>-red.txt when the
               RED evidence row of rigor.md asks for it at this level (a [TEST] [SEC] always:
               compliance.md §6). Test-after (tasks.md header): no RED — code, then the tests,
               freeze after GREEN.
@@ -27,12 +27,12 @@ THE FAILING RUN, EITHER WAY  what is proven is that the test can fail, not the o
               restore — `git stash push --include-untracked -- <implementation paths>` (already
               committed: `git checkout <phase base> -- <paths>`, afterwards `git checkout HEAD -- <paths>`)
               → run the phase's tests →
-              save the output as evidence/<phase>-red.txt (and pass the result file as
+              capture the run as evidence/<phase>-red.txt (and pass the result file as
               red_results) → `git stash pop`. Lint reads the file: it must show a failing test.
               test_freeze: off freezes no test file, but red_results is still read and recorded
               (acceptance-freeze.json then holds only the failing run).
 ═══ SEAMS ═══ for each [SEAM] task: read-only probe of the real system/data FIRST
-              → evidence/<TASK>-probe-<seam>.txt (command + result); the fixture has the SAME
+              → evidence/<TASK>-probe-<seam>.txt (a command: captured); the fixture has the SAME
               shape (columns, rows per key, types) and NAMES its probe file — "_probe":
               "specs/<feature>/evidence/<TASK>-probe-<seam>.txt" in the fixture, a comment line,
               or "(probe:evidence/…)" on the task line. A hand-built fixture without a probe is
@@ -54,19 +54,18 @@ THE FAILING RUN, EITHER WAY  what is proven is that the test can fail, not the o
               demo_walk: e2e (merge-checklist) → the walk is a machine's: write an e2e spec that
               drives the slice through the real UI the way the user story reads (no mocked
               backend, no calling component methods), start the app, run it with acceptance_e2e,
-              save evidence/<TASK>-demo-e2e.txt — "RESULT: PASS|FAIL" first, then command, UTC time, output.
+              capture it as evidence/<TASK>-demo-e2e.txt (evidence.md).
               FAIL → fix before the next phase. Nobody saw the slice, so assumptions marked
               "Confirm at: demo" are re-marked final-review and manual ACs still wait for the
               user's words. The user may always ask for the human walk instead.
 ═══ GREEN ═══ for each code task: the simplest code that passes (hardcode now, refactor in
-              Polish). Then run ONLY this phase's tests (→ evidence/<phase>-green.*: the result
+              Polish). Then run ONLY this phase's tests (captured → evidence/<phase>-green.*: the result
               file when the runner writes one, else a summary; sizes S / M: one feature-green
               and one feature-red for the whole feature — evidence.md, the three rules);
               run the build — TypeScript MUST compile (Vitest/Jest swallow type errors).
 ═══ CHECKS ══ the project's `phase` checks (merge-checklist `checks:`; the phase card names
-              them; with paths= only when this phase touched them): run each command, save
-              the output as evidence/<phase>-check-<name>.txt with "RESULT: PASS" or
-              "RESULT: FAIL" as its FIRST line (the exit code decides, never your reading of
+              them; with paths= only when this phase touched them): capture each command as
+              evidence/<phase>-check-<name>.txt (the exit code decides, never your reading of
               the output). FAIL on a `block` check → fix now, re-run, overwrite the file; on a
               `warn` check → fix or leave the FAIL file for the review. No `checks:` → skip.
 ═══ CLOSE ═══ tasks [X] · fixed bugs → claimed + Evidence · history ON: entry
@@ -83,7 +82,7 @@ THE FAILING RUN, EITHER WAY  what is proven is that the test can fail, not the o
 - TDD bypassed (`tasks.md` header): implement and verify manually per task; the acceptance tests
   are written after the code and frozen by accept mode before its first round (`acceptance.md` §4).
 - Legacy code without tests, or a pure refactor: characterisation test first — it passes on the
-  old code (`evidence/<TASK>-characterisation.txt`), stays green through the change, and proves
+  old code (captured, `evidence/<TASK>-characterisation.txt`), stays green through the change, and proves
   it can fail by the failing run with the change reverted to a deliberately broken value. Untestable (visual, race, external) → note beside the task; the close flags it.
 - Re-run: find the first incomplete phase, resume at its RED; keep earlier `[X]` marks.
 - After compaction or at every sub-phase start: `mcp_spec_kit_get_next_actions` (the phase card).
@@ -92,7 +91,7 @@ THE FAILING RUN, EITHER WAY  what is proven is that the test can fail, not the o
 ```
 READY  acceptance_e2e_ready exits 0, or e2e_env: preview (the pipeline's) → go on
 START  else run_local (the key is the permission to run it), check again
-DOWN   still down, or no run_local → the output in evidence/<TASK>-env.txt,
+DOWN   still down, or no run_local → the readiness check captured as evidence/<TASK>-env.txt,
        each e2e task tagged [BLOCKED: env]; the rest go on
 ```
 
@@ -117,8 +116,8 @@ by the delta round (fix commit, Verified by). The findings of one round are fixe
 0. READ  — the code of the bug area; cross-check the bugs.md Plan Ref against what the code
            really does. Contradiction → STOP, flag it. (Never fix from the report alone.)
 1. RED   — a test that reproduces the bug; run → fails
-2. GREEN — minimal fix; run → passes; evidence/BF-###-green.txt (all sizes — it is the claim);
-           probe per seam touched → evidence/BF-###-probe-<seam>.txt
+2. GREEN — minimal fix; run → passes; captured as evidence/BF-###-green.txt (all sizes — it is the claim);
+           probe per seam touched → evidence/BF-###-probe-<seam>.txt (captured)
 3. CLAIM — bugs.md Status: claimed + Evidence: … (never verified)
 4. HISTORY entry when on (phase "BF-###") → guard → COMMIT (commits.md)
 ```
@@ -136,10 +135,10 @@ SYNC   sync_before_review (git-conventions): none → skip · merge → git fetc
        no bugfix chain: drift is not a defect of the feature.
 REGEN  regen: (merge-checklist) → run it (generated clients, snapshots, lock files); commit the
        result with the sync or as "chore: [feature] regenerate".
-CHECKS the project's `tail` checks → evidence/final-check-<name>.txt, the same first line.
+CHECKS the project's `tail` checks, captured → evidence/final-check-<name>.txt.
 LANES  lanes: set → the commands of the lanes whose paths the branch changed, nothing else ·
        unset → build, test, lint.  Always format_check — a format failure found by CI costs a
-       review round. Output → evidence/tail-<lane>.txt. Red → fix, re-run that lane.
+       review round. Each lane captured → evidence/tail-<lane>.txt. Red → fix, re-run that lane.
 ```
 
 ### Pipeline — `ci_before_pr: required`
@@ -160,7 +159,7 @@ give shared libraries and build files a lane. A glob without a slash matches at 
   `spec-kit/references/commits.md`), the DRAFT PR is opened here.
 - Routing after the tail follows `acceptance_run` (`spec-kit/references/acceptance.md` §6); at P1
   the accept is ONE recorded round, no loop — failures → bugs, the user decides.
-- Legacy spec without ACs → full suite → `evidence/regression-<date>.txt` + `ci:<run-id>` when a
+- Legacy spec without ACs → full suite, captured → `evidence/regression-<date>.txt` + `ci:<run-id>` when a
   pipeline exists (no pipeline → "unverified claim"); failures → classify NEW vs PRE-EXISTING,
   one umbrella `BF-REGRESSION-001` task, fix, re-run, commit (commits.md).
 

@@ -710,7 +710,10 @@ there is no RED file; the failing run can still be taken by revert.
 
 **Evidence stays small**: sizes S and M keep one failing and one passing run for the whole
 feature (size L: per phase); a text evidence file is a summary — command, exit code, totals,
-failing tests — not the log; result files are read by the server, not committed.
+failing tests — not the log; result files are read by the server, not committed. A command's
+output is saved by the capture script, not retold by the agent: `spec-kit-capture.sh <feature> <name> -- '<command>'`
+runs it and writes `evidence/<name>.txt` — the result from the exit code, the command, the commit and
+start time, and the output cut to fit (`src/references/evidence.md`).
 
 **External seams**: a `[SEAM]` task starts with a read-only probe of the real system. For an
 HTTP / JSON seam the sanitised probe capture is itself the fixture (no personal or production
@@ -841,7 +844,7 @@ key is optional: an absent key keeps the value in the **Absent** column of the k
 | `test_freeze` | `hash` (whitespace ignored) · `diff` (the reviewer reads the change) · `off` |
 | `test_author` | optional at every rigor, asked once: `fresh` / `other-agent` — the acceptance and security tests are written by an agent that sees the spec and the contracts, not the implementation; tasks.md names it in `**Tests-by**:` (absent: `self`) |
 | `ui_acceptance` | optional; `manual` when absent. `e2e`: UI acceptance criteria are run by the project's e2e platform (`acceptance_e2e`, e.g. Playwright) instead of walked by a person — no per-criterion reason, no limit of two; `manual` stays for what no tool can judge |
-| `checks` | optional block: the project's own quality commands in any language — `name: phase \| tail \| review → command [→ block \| warn] [→ paths=…]`. The output is saved as `evidence/<phase \| final>-check-<name>.txt` with `RESULT: PASS \| FAIL` first; a failed or never-run `block` check keeps the close gate shut, `warn` is a lint warning |
+| `checks` | optional block: the project's own quality commands in any language — `name: phase \| tail \| review → command [→ block \| warn] [→ paths=…]`. The run is captured by `spec-kit-capture.sh` as `evidence/<phase \| final>-check-<name>.txt` with `RESULT: PASS \| FAIL` first; a failed or never-run `block` check keeps the close gate shut, `warn` is a lint warning |
 | `demo_walk` | `e2e`: the project's e2e platform (Playwright, Cypress) walks the slice at the `[DEMO]` task instead of a person |
 | `demo_checkpoint` | a `[DEMO]` task ends the first implement phase; assumptions marked `Confirm at: demo` are confirmed there |
 | `lanes` | name → paths → commands; a commit re-runs and stales only the lanes it touches; docs never stale a round |
