@@ -1,0 +1,6 @@
+RESULT: PASS
+gh run view 50554864591 --json databaseId,headSha,status,conclusion,jobs
+2026-12-19T23:40:20Z
+ci:50554864591 · source commit 2ebbddb (the implement commit) · completed / success
+job test: success
+The run starts with the pull request (draft PR #16); a pipeline summary, written by hand (evidence.md).
