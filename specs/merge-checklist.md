@@ -1,5 +1,5 @@
 # Merge Checklist
-# Checklist version: 1
+# Checklist version: 2
 
 Set by the constitution (2026-12-10). The final review runs each command (`review_run`), saves
 the output as `evidence/final-<check>.txt` and judges every item; a failing **blocking** item →
@@ -34,6 +34,13 @@ premerge_findings:  tasks
 test_freeze:        diff
 demo_checkpoint:    ui
 evidence_images:    external
+
+# Lanes — one lane holds everything that runs or is installed (the server, the skills and their
+# references, the scripts, CI). A commit outside every lane that changes only documents
+# (AGENTS.md, README.md, CHANGELOG.md, user-guide.md, docs/) stales no review or acceptance round.
+# Set 2026-12-19 by the owner (003-loop-report D-011).
+lanes:
+  toolkit:  spec-kit-mcp-server/**, src/**, scripts/**, .github/**  →  cd spec-kit-mcp-server && ~/.hermes-venv/bin/python3 test_units.py && ~/.hermes-venv/bin/python3 test_workflow.py && ~/.hermes-venv/bin/python3 test_skills.py
 ```
 
 ## Generic gate
