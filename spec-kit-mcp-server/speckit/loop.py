@@ -27,7 +27,9 @@ _KIND_RULES = (
 RULES = ("commits: the subject's first word after the prefix names the feature; kind by the prefix (references/commits.md), "
          "'other' for the rest · lines: the commit that landed the feature (it adds spec.md or a close document), else the branch "
          "against its merge base · classes: paperwork under specs/, documentation = adr_dir, design_dir, agents_file, changelog, "
-         "test = files a [TEST] task names or test naming, product = the rest · measured size: product and test files")
+         "test = files a [TEST] task names or test naming, product = the rest · measured size: product and test files · "
+         "a known limit: every commit on the base that changes the feature's close document counts as a landing with its whole diff — "
+         "a later edit of that document, or one merge that carries several features, adds lines that are not the feature's")
 
 _FACTS_LINE_RE = re.compile(r"^- Commits by kind: (.+?)(?: \(before the close commit\))?[ \t]*$", re.M)
 
@@ -91,12 +93,15 @@ def _facts_counts(text):
 
 
 def _close_line(feature):
-    """The close facts' line: the feature's commits on HEAD by kind; '' outside git or without one."""
+    """The close facts' line: the feature's commits on HEAD by kind, without a commit that landed an
+    earlier cycle on the base (a squash commit may name the feature); '' outside git or without one."""
     if _git("rev-parse", "--git-dir")[0] != 0:
         return ""
     rc, out = _git("log", "HEAD", "--no-merges", "--format=%H%x09%at%x09%s")
     rows = [l.split("\t", 2) for l in out.splitlines() if l.count("\t") >= 2] if rc == 0 else []
-    mine = _dedup([(s, int(a), subj) for s, a, subj in rows if _names_feature(subj, feature)])
+    base = _base_ref(_conventions(), _refs())
+    landed = {sha for sha, _ in _landings(feature, base, closing_only=True)} if base else set()
+    mine = _dedup([(s, int(a), subj) for s, a, subj in rows if s not in landed and _names_feature(subj, feature)])
     return _facts_line(_counts(mine)) if mine else ""
 
 
@@ -141,9 +146,10 @@ def _base_ref(conv, refs):
     return base if f"refs/heads/{base}" in refs else None
 
 
-def _landings(feature, base):
+def _landings(feature, base, closing_only=False):
     """The base's first-parent commits that landed the feature: they add its spec.md, or add or change a
-    close document — found by what they change, never by the message. [(sha, how)]."""
+    close document — found by what they change, never by the message. [(sha, how)]. `closing_only`:
+    those that carry a close document — a cycle that ended."""
     folder = f"{SPECS_DIR.as_posix()}/{feature}/"
     rc, out = _git("log", "--first-parent", "--format=%H%x09%P", base, "--", folder)
     found = []
@@ -156,7 +162,7 @@ def _landings(feature, base):
         rows = [l.split("\t") for l in changed.splitlines() if "\t" in l] if rc2 == 0 else []
         adds_spec = any(st == "A" and p == folder + "spec.md" for st, p in rows)
         closes = any(st in ("A", "M") and p in {folder + c for c in CLOSE_DOCS} for st, p in rows)
-        if adds_spec or closes:
+        if closes or (adds_spec and not closing_only):
             how = "merge commit" if len(parents) > 1 else "squash commit" if adds_spec and closes else "direct commit"
             found.append((sha, how))
     return found
@@ -234,7 +240,7 @@ def _from_files(fd):
     acc = sum(len(_ROUND_RE.findall((fd / n).read_text(errors="replace"))) for n in (ACCEPTANCE, "acceptance-archive.md") if (fd / n).exists())
     bugs = sum(len(_parse_bugs((fd / n).read_text(errors="replace"))) for n in ("bugs.md", "bugs-archive.md") if (fd / n).exists())
     stamps = sum(len(re.findall(r"^- Gate: passed ", (fd / c).read_text(errors="replace"), re.M)) for c in CLOSE_DOCS if (fd / c).exists())
-    return ({"final_review": len(_round_facts(fd)), "reviewed_code": _code_rounds(fd), "acceptance": acc, "source": "files"},
+    return ({"final_review": len(_round_facts(fd)), "reviewed_code": _code_rounds(fd, every_cycle=True), "acceptance": acc, "source": "files"},
             {"count": bugs, "source": "files"}, max(stamps, 1))
 
 

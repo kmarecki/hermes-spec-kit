@@ -374,6 +374,7 @@ hermes-spec-kit/
 │   │   ├── settings.py               #   git-conventions / merge-checklist / constitution: rigor, keys, profile, delivery
 │   │   ├── artifacts.py              #   parsers of bugs, tasks, ACs, decisions, test results
 │   │   ├── epics.py · gitstate.py · freeze.py · review.py · state.py · project.py · discovery.py
+│   │   ├── loop.py                   #   the loop report: commits by kind, landing commits, lines by class; on top of review, imported by server.py only
 │   │   ├── lint.py                   #   one function per rule + the RULES registry (add a rule = add a function)
 │   │   └── scan.py                   #   one function per diff check + the CHECKS registry
 │   ├── test_units.py                 # unit tests of speckit, < 1 s; its tool-level checks need the Python with the mcp SDK

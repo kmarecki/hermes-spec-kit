@@ -28,8 +28,11 @@
 
 ## Final-review findings (round 1)
 
-- [ ] BF-001 fix Q1 — spec-kit-mcp-server/speckit/loop.py, spec-kit-mcp-server/test_units.py
-- [ ] BF-002 fix Q2 — user-guide.md, AGENTS.md
+- [X] BF-001 fix Q1 — spec-kit-mcp-server/speckit/loop.py, spec-kit-mcp-server/test_units.py
+- [X] BF-002 fix Q2 — user-guide.md, AGENTS.md
+- [X] BF-003 fix Q3 — spec-kit-mcp-server/test_workflow.py, spec-kit-mcp-server/test_units.py
+- [X] BF-004 fix Q6 — spec-kit-mcp-server/speckit/loop.py, spec-kit-mcp-server/test_units.py
+- [X] BF-005 document Q4 (D-009: the behaviour stays) — spec-kit-mcp-server/speckit/loop.py, specs/003-loop-report/spec.md, user-guide.md
 
 ## Dependencies & Execution Order
 

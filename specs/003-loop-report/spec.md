@@ -46,6 +46,7 @@ The epic's later rows add text to skills and references, which are within six by
 - No git, a shallow clone or a base branch that does not exist: the figures read from git carry the reason ("no git", "no commits found"), the figures read from the files are still reported.
 - A project that merges by rebase: not supported; its commits may be counted from the base branch only, and the source says so.
 - A commit that matches no kind: counted as "other", never dropped.
+- A known limit (final review Q4, D-009 — documented, not changed): every commit on the base that changes the feature's close document counts as a landing with its whole diff. A later edit of that document together with other files, or one merge that carries several features, adds lines that are not the feature's. The report's rules text and the user guide say so.
 - No closed feature: an empty list and zero totals, not an error.
 
 ## Requirements *(mandatory)*

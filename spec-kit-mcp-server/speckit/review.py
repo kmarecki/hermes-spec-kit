@@ -160,11 +160,11 @@ def _approval_required(fd):
 _CAP_DECISION_RE = re.compile(r"^\*\*Cap-decision(?::\*\*|\*\*:)[ \t]*" + _NOT_A_VALUE + r"\S", re.M | re.I)
 
 
-def _code_rounds(fd):
+def _code_rounds(fd, every_cycle=False):
     """How many final-review rounds reviewed new code: rounds of review-archive.md + review-final.md
     whose Reviewed-commit differs from the round before. A specs-only round (the owner's answers on
     the same commit) does not count toward `review_max_rounds`; after a close only the rounds of
-    the current cycle count."""
+    the current cycle count — unless `every_cycle` (the loop report counts them all)."""
     shas, verdicts = [], []
     for name in ("review-archive.md", FINAL_REVIEW):
         f = fd / name
@@ -179,7 +179,7 @@ def _code_rounds(fd):
             shas.append(cm.group(1) if cm else None)
             verdicts.append(vm.group(1) if vm else None)
     start = 0
-    if any((fd / c).exists() for c in CLOSE_DOCS):
+    if not every_cycle and any((fd / c).exists() for c in CLOSE_DOCS):
         # a closed feature that is reviewed again (reopen): the cap counts this cycle only —
         # the rounds after the last passing round that has a later round
         closing = [i for i, v in enumerate(verdicts[:-1]) if v in PASSING_VERDICTS]
