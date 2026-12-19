@@ -827,6 +827,13 @@ compliance, the security level):
   normal level (P2); size L at the full one (P3: history.md, RED / GREEN per phase, the full gap
   table). A Security level of medium or high brings the full pre-implement review at any size.
 
+**Waivers.** When a rule cannot be met truthfully in one feature and you accept the gap, say so: the
+agent records a `waiver` row in that feature's `decisions.md` — the rule's id (`rule: test_author ·
+AC-001`) and your words quoted (`user (2026-12-19): "…"`). That rule's errors become warnings naming
+the row, at every rigor; the close lists every waiver in its facts and the change record. It never
+lifts what says the record itself is wrong, conflicts, secrets or the close gate's own checks, and
+it changes nothing for the project or other features (`references/rigor.md`, Waivers).
+
 **Profile keys.** The constitution writes a set of keys for the chosen rigor into
 `specs/merge-checklist.md` and `specs/git-conventions.md`, after showing them as one table. Every
 key is optional: an absent key keeps the value in the **Absent** column of the keys table in

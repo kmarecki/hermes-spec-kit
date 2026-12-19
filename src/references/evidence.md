@@ -113,4 +113,4 @@ when a round labelled `review:<agent>` names an implementing agent.
 | Final review | round with Verdict + Reviewed-commit; `output:` of diff_scan, build, test, lint; `ci:` when a pipeline exists |
 | Close | final review READY / READY-WITH-FOLLOWUPS, fresh; no open bug — a `claimed` bug may close, listed as unverified; change record where `rigor.md` asks for it; every task done |
 
-A gate without evidence is **unverified**, never done.
+A gate without evidence is **unverified**, never done. A `waiver` (`rigor.md`) is a ruling, not evidence.

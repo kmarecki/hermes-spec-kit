@@ -7,7 +7,7 @@ fires: a `[SEAM]` task → a probe; with `compliance: baseline` the `**Security*
 `decisions.md` that names Rigor and quotes the owner — without one the server keeps the project's
 level and lint errors. Under `regulated` a key written weaker than the regulated value
 (`final_review` below `other-model`, `ci_before_pr` with a pipeline, `test_freeze: off` — `diff` and `hash`, `other-model` and `other-agent` are each allowed) is a lint error, an absent
-`final_review` still means another agent, every size needs `change-record.md`, and a lint error blocks the close (`close_feature` refuses). `lean` and `strict` in older files read as `mvp` and `regulated`. `regulated`
+`final_review` still means another agent, every size needs `change-record.md`, and a lint error blocks the close (`close_feature` refuses) unless waived (Waivers, below). `lean` and `strict` in older files read as `mvp` and `regulated`. `regulated`
 carries `compliance: baseline` unless the project writes `compliance: none` — the owner's choice to keep
 regulated change control (change record, another agent's review, clean lint) without the security
 profile; `project_status` and the phase card say so, so it is never silent.
@@ -107,6 +107,15 @@ the implementing models are tasks.md's `**Implemented-models**:` and the commits
 trailers · `other-agent` — an agent that did not implement. When the row asks for `fresh`,
 `other-model` or `other-agent` (written, or by level when the key is absent) and no such reviewer is
 available: STOP and ASK the owner — a self-review is never relabelled.
+
+## Waivers — the owner lifts one rule for one feature
+
+A rule that cannot be met truthfully, its gap accepted by the owner: a `waiver` row in that feature's
+`decisions.md` — Taken `rule: <id>[ · <subject>]` (a finding's `rule` or diff_scan `check`; an id
+subject narrows to findings naming one of its kind), Source `user (<date>): "<words>"`. Its errors
+become warnings naming the row, at every rigor; the close lists it in its facts and change record.
+Never a false record instead. Not waivable: `waivable: false` findings (the record itself is wrong),
+conflicts, secrets, forbidden files, the close gate's own checks.
 
 ## Floor — never below, at any rigor
 

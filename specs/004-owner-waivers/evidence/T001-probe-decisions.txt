@@ -1,0 +1,17 @@
+# T001 probe — decisions.md seam (read-only)
+UTC: 2026-12-19T22:43:10Z
+Source: oesgpoint specs/273-v2-collect-iv/decisions.md, copied to a scratch dir; parsed with speckit.artifacts._decisions
+
+header keys: ['id', 'date (utc)', 'kind', 'phase', 'question', 'taken', 'alternative not taken', 'source', 'confirm at']
+confirm-at column: True
+{
+ "id": "D-008",
+ "date (utc)": "2026-12-19T00:19:34Z",
+ "kind": "ruling",
+ "phase": "Phase 6 (close)",
+ "question": "test_author: fresh — AC-001's test (grid-bundle.spec.ts) was written by Michal Pešta's agent with the fix, not by a fresh-context author. Write an independent AC test with a fresh agent, or accept the gap?",
+ "taken": "The gap is accepted: no new test; **Tests-by** names the true author (michal-pesta, not fresh). The reopen is closed with this rule waived for AC-001 only.",
+ "alternative not taken": "A fresh-context Sonnet sub-agent writing an independent AC-001 Vitest spec (a new file, the web-v2 lane and CI again).",
+ "source": "user (2026-12-19): \"i allowe so close reopen\"",
+ "confirm at": "—"
+}

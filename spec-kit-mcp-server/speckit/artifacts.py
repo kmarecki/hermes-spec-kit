@@ -331,6 +331,55 @@ def _decisions(fd):
     return rows, bool(header and "confirm at" in header)
 
 
+_WAIVER_RULE_RE = re.compile(r"rule:\s*`?([A-Za-z0-9_-]+)`?(?:\s*·\s*`?([A-Za-z0-9_./-]+)`?)?")
+_QUOTED_RE = re.compile(r"\"([^\"]+)\"|“([^”]+)”")
+
+
+def _waivers(fd):
+    """decisions.md rows of kind `waiver`: the rule (and subject) named in Taken as
+    `rule: <id>[ · <subject>]`, and the human's quoted words in Source (`user …: "<words>"`).
+    A row without a rule, from an agent or without quoted words is listed but not valid."""
+    out = []
+    for row in _decisions(fd)[0]:
+        if row.get("kind", "").strip("`* ").lower() != "waiver":
+            continue
+        m = _WAIVER_RULE_RE.search(row.get("taken", ""))
+        source = row.get("source", "").strip("`* ")
+        q = _QUOTED_RE.search(source)
+        why = ("names no rule (Taken: 'rule: <id>[ · <subject>]')" if not m else
+               "is not a human's (Source must be user: \"<quoted words>\")" if not source.lower().startswith("user") else
+               "quotes no words (Source: user: \"<quoted words>\")" if not q else None)
+        out.append({"id": row["id"], "rule": m.group(1) if m else None, "subject": m.group(2) if m else None,
+                    "words": (q.group(1) or q.group(2)) if q and not why else None, "valid": why is None, "why": why})
+    return out
+
+
+def _subject_covers(subject, finding):
+    """A waiver's subject narrows it to the findings that name it. An id subject (AC-001, T004)
+    leaves a finding that names no id of its kind covered — it is feature-wide."""
+    if not subject:
+        return True
+    text = f"{finding.get('file') or ''} {finding.get('msg', '')}"
+    m = re.fullmatch(r"([A-Z]+)(-?)\d+", subject)
+    if m:
+        named = re.findall(rf"\b{m.group(1)}{m.group(2)}\d+\b", text)
+        return not named or subject in named
+    return subject in text
+
+
+def _apply_waivers(findings, waivers, key, not_waivable=()):
+    """Turn each error a valid waiver names (finding[key] = its rule) into a warning naming the
+    row. Findings marked waivable False, and ids in not_waivable, keep their severity."""
+    valid = [w for w in waivers if w["valid"] and w["rule"] not in not_waivable]
+    for f in findings:
+        if f["severity"] != "error" or f.get("waivable") is False:
+            continue
+        w = next((w for w in valid if w["rule"] == f.get(key) and _subject_covers(w["subject"], f)), None)
+        if w:
+            f.update(severity="warning", waived_by=w["id"], msg=f"waived by {w['id']} (user: \"{w['words']}\") — {f['msg']}")
+    return findings
+
+
 def _assumptions(fd):
     """Assumptions still waiting for a human, by the checkpoint that confirms them
     (decisions.md `Confirm at`: demo | final-review; `confirmed …` / `reversed …` = settled)."""

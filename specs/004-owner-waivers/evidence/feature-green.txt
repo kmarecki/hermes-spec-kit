@@ -1,0 +1,41 @@
+RESULT: PASS
+# 004-owner-waivers — the passing run (GREEN), all three suites, after the sync with initial-design
+UTC: 2026-12-19T23:18:14Z · base: 4259cf4 (sync merge) + the implementation as committed with this file
+
+Command: ~/.hermes-venv/bin/python3 test_units.py
+exit: 0 · checks: 376 passed, 0 failed
+═══ waivers: the owner lifts one lint rule for one feature ═══
+  ✓ AC-001 every lint finding names its rule
+  ✓ AC-001 regulated + test_author: fresh + Tests-by = implementer → an error of rule test_author
+  ✓ AC-001 a waiver quoting the user (the brief's form, subject AC-001) turns it into a warning naming D-001
+  ✓ AC-001   one error fewer, nothing else changed
+  ✓ AC-001   the regulated close no longer counts it
+  ✓ AC-001 an agent: source lifts nothing
+  ✓ AC-001   and lint warns about the row
+  ✓ AC-001 no quoted words lifts nothing
+  ✓ AC-001   and lint warns about the row
+  ✓ AC-001 a ruling row is not a waiver
+  ✓ AC-001 duplicate ids are not waivable
+  ✓ AC-001 a waiver naming a non-waivable or an unknown rule → a warning about the row
+  ✓ AC-001 a subject narrows the waiver: T009 does not lift the finding about T001
+  ✓ AC-001   …T001 does
+  ✓ AC-001 another feature of the same project keeps the error
+  ✓ AC-001 the parser reads rule, subject, words and validity
+  All unit tests passed!
+
+Command: ~/.hermes-venv/bin/python3 test_workflow.py
+exit: 0 · checks: 442 passed, 0 failed
+═══ waivers: one rule lifted for one feature, never silently ═══
+  ✓ AC-001 regulated: missed-trigger and private-key are errors
+  ✓ AC-001 a missed-trigger waiver makes it a warning naming D-001
+  ✓ AC-001   a private-key waiver lifts nothing
+  ✓ AC-002 without a waiver the regulated close is refused on the test_author lint error
+  ✓ AC-002 with the waiver the close succeeds
+  ✓ AC-002   facts.waivers names the row, rule, subject and words
+  ✓ AC-002   facts_md carries the Waivers line
+  ✓ AC-002   the drafted change record has a Waivers row
+  All tests passed!
+
+Command: ~/.hermes-venv/bin/python3 test_skills.py
+exit: 0 · checks: 362 passed, 0 failed
+  All checks passed!
