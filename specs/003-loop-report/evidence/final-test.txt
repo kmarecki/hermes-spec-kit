@@ -1,31 +1,118 @@
 RESULT: PASS
-# final review round 1 — 003-loop-report @ 8193ca7, 2026-12-19, local run (~/.hermes-venv/bin/python3), from spec-kit-mcp-server/
+# final review round 2 — 003-loop-report @ deca818, 2026-12-19T00:39:15+00:00, local run (~/.hermes-venv/bin/python3), from spec-kit-mcp-server/
 
-$ test_units.py — passed 352 · failed 0 · exit 0
+$ test_units.py — passed 360 · failed 0 · exit 0
+  ✓ a specs-only round (same commit) is not a code round
+  ✓ open feature: the archive counts too
+  ✓ after a close only the rounds of the current cycle count
+  ✓ AC-001 an open planned task and a bugs.md → phase 4
+  ✓ AC-001 the advance to 5 is refused and names the open task
+  ✓ AC-001 an open bugfix task is not what holds the phase
+  ✓ AC-002 planned tasks done, an open bug and an open bugfix task → phase 5
+  ✓ AC-002 the advance to 5 passes for it
+  ✓ AC-002 a tasks.md with no task and a bugs.md → phase 5, as before
+  ✓ AC-001 the tag is parsed from an open task
+  ✓ AC-001 a done task is not blocked, and a tag quoted in backticks is not a tag
+  ✓ AC-001 the state counts the blocked task and lists what it waits on
+  ✓ AC-001 the card's task line says how many are blocked and keeps its place
+  ✓ AC-001 context.md says what is waited on
+  ✓ AC-001 the gate's message names what a blocked task waits on
+  ✓ AC-001 without a tag the card and the lists are as before
+  ✓ AC-002 a reference to a bug that does not exist is an error
+  ✓ AC-002 a reference to a decisions row that does not exist is an error
+  ✓ AC-002 a malformed tag is an error: [BLOCKED: stack down]
+  ✓ AC-002 a malformed tag is an error: [blocked: env]
+  ✓ AC-002 a malformed tag is an error: [BLOCKED env]
+  ✓ AC-002 a malformed tag is an error: [BLOCKED: env] [BLOCKED: BUG-003]
+  ✓ AC-002 a tag on a line that is not read as a task is an error
+  ✓ AC-002 the tag left on a done task is a warning
+  ✓ AC-002 a reference to a bug that is no longer open is a warning
+  ✓ AC-002 a bug only in the archive is settled, and ids compare by number
+  ✓ AC-002 env without the saved output of the readiness check is a warning
+  ✓ AC-002 env with its evidence file, and a tag quoted in backticks, lint clean
+  ✓ AC-002 a task that only quotes the tag is not linted as blocked
+  ✓ AC-003 no task done yet: no answer
+  ✓ AC-003 an unblocked task open: go on, implement it, the blocked one left out
+  ✓ AC-003 every open task waits on a question or the environment: stop, each with its reason
+  ✓ AC-003 blocked on an open bug: go on with the bugfix chain, never stop
+  ✓ AC-003 blocked on a bug already fixed: go on, take the task up
+  ✓ AC-003 blocked on an answered question: go on, take the task up
+  ✓ AC-003 planned tasks come before the bugfix chain
+  ✓ AC-003 a bug an open question names is not for the bugfix chain: stop, task and bug listed
+  ✓ AC-003 … while another open bug still goes to the bugfix chain
+  ✓ AC-003 … and a held bug alone, every task done, is still a stop
+  ✓ AC-003 the question answered: the bug goes to the bugfix chain
   ✓ AC-004 an open question is listed with the tasks blocked on it
+  ✓ AC-004 … and is not warned about
+  ✓ AC-004 an open question no task is blocked on is a warning
+  ✓ AC-004 … an error under rigor regulated
+  ✓ AC-004 … unless the row says it blocks nothing
+  ✓ AC-004 an answered question is neither listed nor warned about (answered D)
+  ✓ AC-004 an answered question is neither listed nor warned about (`Answered`)
+  ✓ AC-004 a table without the Confirm-at column still closes a question (the last cell)
+  ✓ AC-004 'answered' without a ruling row closes nothing: the task stays blocked, lint says why
+  ✓ AC-004 'answered — see chat' without a ruling row closes nothing: the task stays blocked, lint says why
+  ✓ AC-004 'answered D-099' without a ruling row closes nothing: the task stays blocked, lint says why
+  ✓ AC-004 'answered D-004' without a ruling row closes nothing: the task stays blocked, lint says why
+  ✓ AC-004 an ask row with more cells than the header is a warning
+  ✓ AC-005 after-review, no review yet: go on with the final review
+  ✓ AC-005 default order, no round yet: go on with the acceptance round
+  ✓ AC-005 the review awaits the owner: stop
+  ✓ AC-005 the review at its cap stops even with a bug open
+  ✓ AC-005 a required approval missing: stop
+  ✓ AC-005 rigor regulated, a round past the cap without the owner's cap decision: stop
+  ✓ AC-005 an open bug: go on with the bugfix chain
+  ✓ AC-005 an open bugfix task is implemented before any review
+  ✓ AC-005 every open bugfix task blocked on the environment: stop
+  ✓ AC-005 the review passed, no round yet: go on with the acceptance round
+  ✓ AC-005 the round waits only for the user's words on a manual criterion: stop
+  ✓ AC-005 a deferred criterion beside it: go on with the round
+  ✓ AC-005 the gate open: go on with the close
+  ✓ AC-005 the gate shut only by the pipeline, no leave to push: stop
+  ✓ AC-005 … with always_push: go on and clear the gate
+  ✓ AC-005 a closed feature has no answer
   ✓ AC-005 the measured tier by file count follows the sizing table
   ✓ AC-005 declared S, 30 product and test files changed: measured L; paperwork and documentation not counted
   ✓ AC-005 the report changes no phase, gate or lint result
+  ✓ closed feature, a passing round followed by another: the report counts the rounds of every cycle that reviewed code (3); the review cap still counts its own cycle (1)
+  ✓ closed feature, two passing rounds on different commits: the report counts the rounds of every cycle that reviewed code (2); the review cap still counts its own cycle (1)
+  ✓ closed feature, a reopen: the report counts the rounds of every cycle that reviewed code (4); the review cap still counts its own cycle (2)
+  ✓ closed feature, an owner round on the same commit: the report counts the rounds of every cycle that reviewed code (2); the review cap still counts its own cycle (2)
+  ✓ the base is the remote's branch when the clone has it, else the local one, else none
+  ✓ the feature's branch: by the feature or bugfix prefix, with the reopen suffix, locally or on the push remote
+  ✓ the close facts' line of a reopen leaves out the squash commit that landed the first cycle, though its subject names the feature
+  ✓ a feature committed on the base itself: the commit that adds its spec stays in the line
 ═══════════════════════════════════════════════════════
   All unit tests passed!
 ═══════════════════════════════════════════════════════
 
-$ test_workflow.py — passed 425 · failed 0 · exit 0
+$ test_workflow.py — passed 434 · failed 0 · exit 0
   ✓ AC-003 rigor regulated: the change-record draft of advance_phase(5 → 6) carries the commits-by-kind line in its facts
   ✓ AC-003 close_feature: the facts carry the feature's commits by kind, before the close commit
   ✓ AC-003   the line sits inside the facts block, before the gate's line
+  ✓ AC-001 called without a feature: every closed feature is listed, nothing else
   ✓ AC-001 f1: final-review rounds (all and those that reviewed code), acceptance rounds and bugs from the files
   ✓ AC-001 f1: commits by kind from git; a commit naming f1 after its first word is not f1's
   ✓ AC-001 f1: lines by class — paperwork, workflow documentation (ADR, agents file, changelog), test (by [TEST] task and by name), product (docs/notes.md included)
   ✓ AC-001 f1: the paperwork-to-product ratio
-  ✓ AC-001 totals across the listed features
+  ✓ AC-001 totals across the listed features: rounds, bugs and how many features each sum counts
+  ✓ AC-001 totals: commits by kind are the sum over the features that have them
+  ✓ AC-001 totals: lines by class are the sum over the features, and the ratio is paperwork over product
   ✓ AC-001 the report changes no file of the project
   ✓ AC-002 f1's lines come from its merge commit, f2's from its squash commit, and the source says which
+  ✓ AC-002 a later commit that edits another file of the folder is no landing
   ✓ AC-002 the squash commit is not counted as a commit of the feature
+  ✓ AC-002 a squash commit whose subject names the feature is not counted either
+  ✓ AC-002 a squash commit that adds the spec and the close document is labelled squash
+  ✓ AC-004 a squash landing whose close facts count more than git still finds: the facts win
   ✓ AC-004 branch deleted, close facts with the line: commits read from them, the source says so
   ✓ AC-004 the line kept in change-record.md is read too
   ✓ AC-004 branch deleted, no line: listed with 'branch gone'
   ✓ AC-004 its rounds, bugs and lines are still reported
+  ✓ a reopened feature: the report says how many closes it had
+  ✓ a reopened feature: every cycle's review rounds count, also those before a passing round; archived acceptance rounds and bugs count
+  ✓ a reopened feature: both cycles' commits are counted
+  ✓ a reopened feature: the commit that changed its close document is a second landing, and both landings' lines count
   ✓ AC-002 a closed feature never merged: lines from its branch against the merge base
 ═══════════════════════════════════════════════════════
   All tests passed!
@@ -33,6 +120,19 @@ $ test_workflow.py — passed 425 · failed 0 · exit 0
 
 $ test_skills.py — passed 362 · failed 0 · exit 0
   ✓ AC-006 skills + references + templates stay under the 400,000 bytes AGENTS.md states
+  ✓ AC-006 the implement screen names [Environment] and its procedure has the block
+  ✓ AC-006 the implement screen names [Blocked tasks] and its procedure has the block
+  ✓ AC-006 the implement screen names [Pipeline] and its procedure has the block
+  ✓ AC-006 the screen no longer halts on one task that cannot complete
+  ✓ AC-006 the environment block names the project's two commands and the env tag
+  ✓ AC-006 the blocked-task block names the three references, the drop and when to halt
+  ✓ AC-006 the pipeline block names the keys and its evidence file
+  ✓ AC-006 the pre-action checks scope the blocking question to what depends on it
+  ✓ AC-006 the pre-action checks hold the stop rule and keep every BLOCK / STOP / ASK
+  ✓ AC-006 the task template shows the tag
+  ✓ AC-006 the decisions template names the ask kind and how it is answered
+  ✓ AC-006 the workflow skill routes by the server's stop answer
 ═══════════════════════════════════════════════════════
   All checks passed!
 ═══════════════════════════════════════════════════════
+
