@@ -1,0 +1,9 @@
+RESULT: PASS
+acceptance round 1, AC-002, code commit fa677d5, 2026-12-19T21:25:33Z
+$ cd spec-kit-mcp-server && python3 test_workflow.py | grep 'AC-002 ' in the section 'loop report …'   (suite exit 0; 6 passed, 0 failed)
+  ✓ AC-002 f1's lines come from its merge commit, f2's from its squash commit, and the source says which
+  ✓ AC-002 a later commit that edits another file of the folder is no landing
+  ✓ AC-002 the squash commit is not counted as a commit of the feature
+  ✓ AC-002 a squash commit whose subject names the feature is not counted either
+  ✓ AC-002 a squash commit that adds the spec and the close document is labelled squash
+  ✓ AC-002 a closed feature never merged: lines from its branch against the merge base

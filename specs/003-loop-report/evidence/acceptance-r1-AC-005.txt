@@ -1,0 +1,6 @@
+RESULT: PASS
+acceptance round 1, AC-005, code commit fa677d5, 2026-12-19T21:25:33Z
+$ cd spec-kit-mcp-server && python3 test_units.py | grep 'AC-005 ' in the section 'loop report …'   (suite exit 0; 3 passed, 0 failed)
+  ✓ AC-005 the measured tier by file count follows the sizing table
+  ✓ AC-005 declared S, 30 product and test files changed: measured L; paperwork and documentation not counted
+  ✓ AC-005 the report changes no phase, gate or lint result

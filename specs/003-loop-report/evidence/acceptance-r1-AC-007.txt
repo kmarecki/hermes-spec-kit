@@ -1,5 +1,5 @@
 RESULT: PASS
-AC-007 — loop_report on this repository, 2026-12-18T23:05:26+00:00
+AC-007 — loop_report on this repository, acceptance round 1, code commit fa677d5, 2026-12-19T21:26:11Z
 command: ~/.hermes-venv/bin/python3 <scratchpad>/sk.py loop_report '{}'  (server.py from source, repo root) → acceptance-r1-AC-007-report.json
 features listed: 001-phase-holds-with-bugs, 002-blocked-tasks-and-stop-rule; no figure without a source: True
 
@@ -15,3 +15,7 @@ features listed: 001-phase-holds-with-bugs, 002-blocked-tasks-and-stop-rule; no 
 | outside files | 36 | 36 |
 | outside added | 783 | 783 |
 | outside removed | 106 | 106 |
+
+Every figure, both features:
+- 001-phase-holds-with-bugs: closes 1 · size {'declared': 'S', 'measured': 'S', 'files': 6, 'source': 'merge commit 97c2dac'} · rounds {'final_review': 2, 'reviewed_code': 2, 'acceptance': 1, 'source': 'files'} · bugs {'count': 0, 'source': 'files'} · commits 7 (git) · lines merge commit 97c2dac, ratio 17.71
+- 002-blocked-tasks-and-stop-rule: closes 1 · size {'declared': 'M', 'measured': 'M', 'files': 18, 'source': 'merge commit e7a8942'} · rounds {'final_review': 4, 'reviewed_code': 3, 'acceptance': 1, 'source': 'files'} · bugs {'count': 0, 'source': 'files'} · commits 13 (git) · lines merge commit e7a8942, ratio 2.1

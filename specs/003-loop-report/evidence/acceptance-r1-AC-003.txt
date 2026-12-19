@@ -1,0 +1,6 @@
+RESULT: PASS
+acceptance round 1, AC-003, code commit fa677d5, 2026-12-19T21:25:33Z
+$ cd spec-kit-mcp-server && python3 test_workflow.py | grep 'AC-003 ' in the section 'loop report …'   (suite exit 0; 3 passed, 0 failed)
+  ✓ AC-003 rigor regulated: the change-record draft of advance_phase(5 → 6) carries the commits-by-kind line in its facts
+  ✓ AC-003 close_feature: the facts carry the feature's commits by kind, before the close commit
+  ✓ AC-003   the line sits inside the facts block, before the gate's line

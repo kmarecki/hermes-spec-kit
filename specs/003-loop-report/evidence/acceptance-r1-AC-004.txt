@@ -1,0 +1,8 @@
+RESULT: PASS
+acceptance round 1, AC-004, code commit fa677d5, 2026-12-19T21:25:33Z
+$ cd spec-kit-mcp-server && python3 test_workflow.py | grep 'AC-004 ' in the section 'loop report …'   (suite exit 0; 5 passed, 0 failed)
+  ✓ AC-004 a squash landing whose close facts count more than git still finds: the facts win
+  ✓ AC-004 branch deleted, close facts with the line: commits read from them, the source says so
+  ✓ AC-004 the line kept in change-record.md is read too
+  ✓ AC-004 branch deleted, no line: listed with 'branch gone'
+  ✓ AC-004 its rounds, bugs and lines are still reported
