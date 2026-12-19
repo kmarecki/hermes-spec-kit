@@ -56,7 +56,7 @@ scripts/
   install.sh             # Installs to ~/.hermes/skills/ + MCP config
   uninstall.sh           # Full clean uninstall (skills, MCP, config)
 spec-kit-mcp-server/
-  server.py              # MCP server — 21 tools, Python + mcp SDK (<2)
+  server.py              # MCP server — 22 tools, Python + mcp SDK (<2)
   speckit/               # The logic behind the tools (settings, lint, scan, review, state)
   README.md              # MCP server docs
   test_server.py         # Runs test_units.py + test_workflow.py
@@ -167,7 +167,7 @@ An MCP server (`spec-kit-mcp-server/server.py`) is a **derive-and-enforce** serv
 keeps no state, derives every feature's phase from the files under `specs/<feature>/` on
 each call, and does the things an agent does badly — id allocation, artifact lint, real
 timestamps, the acceptance matrix, the merge-readiness diff scan, and a ten-line phase card to
-re-read after context compaction. 21 tools exposed as `mcp_spec_kit_*` in Hermes (`mcp__spec-kit__*` in
+re-read after context compaction. 22 tools exposed as `mcp_spec_kit_*` in Hermes (`mcp__spec-kit__*` in
 Claude Code).
 
 **Tools:**

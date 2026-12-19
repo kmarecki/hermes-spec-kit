@@ -33,6 +33,7 @@
 - [X] BF-003 fix Q3 — spec-kit-mcp-server/test_workflow.py, spec-kit-mcp-server/test_units.py
 - [X] BF-004 fix Q6 — spec-kit-mcp-server/speckit/loop.py, spec-kit-mcp-server/test_units.py
 - [X] BF-005 document Q4 (D-009: the behaviour stays) — spec-kit-mcp-server/speckit/loop.py, specs/003-loop-report/spec.md, user-guide.md
+- [X] BF-006 fix Q7 (D-010) — AGENTS.md, README.md, CHANGELOG.md, docs/design/system.md
 
 ## Dependencies & Execution Order
 

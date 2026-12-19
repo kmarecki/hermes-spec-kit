@@ -9,7 +9,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added — the loop report: what each closed feature cost
-- **`loop_report`**, a read-only server tool (21 tools). Per closed feature, or one, and in total: final-review rounds
+- **`loop_report`**, a read-only server tool (22 tools). Per closed feature, or one, and in total: final-review rounds
   (all, and those that reviewed code), acceptance rounds, bugs, commits by kind, lines by class — paperwork under
   `specs/`, workflow documentation (ADRs, design docs, the agents file, the changelog), test, product — the
   paperwork-to-product ratio, and the declared size against the size measured by changed product and test files.

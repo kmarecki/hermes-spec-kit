@@ -67,7 +67,7 @@ The system has three operational layers plus an optional MCP state layer:
 │  timeline that survives the squash-merge                     │
 ├──────────────────────────────────────────────────────────────┤
 │              MCP State Management Layer (optional)            │
-│  FastMCP stdio server — 21 tools, no stored state            │
+│  FastMCP stdio server — 22 tools, no stored state            │
 │  No stored state — derived from specs/<feature>/ per call     │
 │  Fallback: filesystem-based artifact detection               │
 │  All skills backward-compatible with or without MCP          │
