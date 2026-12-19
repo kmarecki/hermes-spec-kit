@@ -1,6 +1,6 @@
 # skills — design
 
-> **Status:** current · **Owner:** Krzysztof Marecki · **Last patched:** 2026-12-10 by design map
+> **Status:** current · **Owner:** Krzysztof Marecki · **Last patched:** 2026-12-19 by 003-loop-report
 > System view: [system.md](system.md) · module map: [README.md](README.md)
 
 ## Purpose and boundary
@@ -92,3 +92,4 @@ agent through a skill.
 ## Change log
 
 - 2026-12-10 design map — first version, recovered from the code.
+- 2026-12-19 003-loop-report — the skill set's limit is 400 KB; the epic close reads its metrics from `loop_report`.

@@ -9,7 +9,16 @@ A new read-only tool, `loop_report`, lists every closed feature (or one) with it
 
 ## Current Design
 
-Not yet built — see the sections below.
+`speckit/loop.py` answers the read-only tool `loop_report(feature=None)`: every folder under `specs/` with a close document (or the one named), its figures and the totals, plus a `rules` text saying how each figure is read. It sits on top of the package — only `server.py` imports it — and writes nothing.
+
+- **Rounds and bugs** come from the files: final-review rounds (all, and those whose reviewed commit differs from the round before, across every cycle), acceptance rounds and bugs, archives included; `closes` counts the gate stamps.
+- **Commits by kind** come from git: every non-merge commit of every ref, once per (author time, subject), whose subject is `<type>[(<scope>)]: <feature> …`, sorted by the subject's prefix into design, pre-implement review, implement, final review, fix, bug log, acceptance, close, ruling, other. A commit that landed the feature is not counted. When git holds none of them, or a squash landing left fewer than the close facts record, the figure comes from the close facts' `- Commits by kind:` lines (close document or change record), summed over the closes.
+- **Lines by class** come from the commits that landed the feature: the base's first-parent commits (the push remote's base branch when present) that add the feature's `spec.md` or add or change a close document, labelled merge, squash or direct by their parents and what they add. A feature never merged is read from its branch (feature or bugfix prefix, with or without the reopen suffix, local or remote) against the merge base. `diff --numstat --no-renames` rows are sorted into paperwork (`specs/`), workflow documentation (`adr_dir`, `design_dir`, the agents file, the changelog), test (files a `[TEST]` task names, or test naming) and product; the ratio is paperwork over product lines added.
+- **Size**: declared (`**Size**:`) beside measured — product and test files, ≤ 6 S, 7–25 M, more L.
+- **No source** → the figure is replaced by its reason: `no git`, `branch gone`, `no commits found`.
+- **Known limits**: every base commit that changes the close document counts as a landing with its whole diff; fast-forward or rebase landings and shallow clones give figures without saying so.
+
+The close: `loop._close_line(feature)` counts the feature's commits on HEAD by kind, leaving out a commit that landed an earlier cycle (one that carries a close document), and `close_feature` and the change-record draft of `advance_phase` add the line to the `## Facts` block before the gate's line (under rigor regulated the facts live in the change record).
 
 ## Technical Context
 

@@ -1,6 +1,6 @@
 # Feature Specification: Loop report
 
-**Feature Branch**: feat/003-loop-report · **Created**: 2026-12-18 · **Status**: Draft
+**Feature Branch**: feat/003-loop-report · **Created**: 2026-12-18 · **Status**: Closed (2026-12-19)
 **Size**: M — two layers (a new read-only server tool with a line counter; the close facts and the skill and documentation text), one additive contract (the tool's output), about 12–15 files
 **Epic**: 001-leaner-loop
 **Input**: "spec-kit specify for #6" — row #6 of epic `001-leaner-loop`: a read-only server tool that reports, per closed feature and in total, rounds, bugs, commits by kind, test, product and paperwork lines and active time per stage, each figure with its source; the close writes commit counts by kind into its facts (EAC-014, EAC-021); the skill-set size limit raised to 400,000 bytes (ED-001); declared against measured size as a report figure only.
@@ -43,8 +43,8 @@ The epic's later rows add text to skills and references, which are within six by
 - A closed feature never merged (the PR is open): lines come from the branch against its merge base, and the source says "branch, not merged".
 - A reopened feature: every cycle's rounds, bugs and commits are counted; the report says how many closes it had.
 - A directory under `specs/` with a close document but no commit naming it: listed with "no commits found", not an error. A directory without a close document (`bug-life`, `reopen-test` here) is not a closed feature and is not listed.
-- No git, a shallow clone or a base branch that does not exist: the figures read from git carry the reason ("no git", "no commits found"), the figures read from the files are still reported.
-- A project that merges by rebase: not supported; its commits may be counted from the base branch only, and the source says so.
+- No git, a shallow clone or a base branch that does not exist: the figures read from git carry the reason ("no git", "no commits found"), the figures read from the files are still reported. *(Updated at close) Not met for a shallow clone deeper than one commit: its figures read as "git" and the source does not say the history is cut — final review Q5, deferred by the owner (D-009).*
+- A project that merges by rebase: not supported; its commits may be counted from the base branch only, and the source says so. *(Updated at close) Not met: a fast-forward or rebase landing reads as "direct commit …" and the source does not say the history is unsupported — final review Q5, deferred by the owner (D-009).*
 - A commit that matches no kind: counted as "other", never dropped.
 - A known limit (final review Q4, D-009 — documented, not changed): every commit on the base that changes the feature's close document counts as a landing with its whole diff. A later edit of that document together with other files, or one merge that carries several features, adds lines that are not the feature's. The report's rules text and the user guide say so.
 - No closed feature: an empty list and zero totals, not an error.
