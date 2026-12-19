@@ -1,0 +1,12 @@
+RESULT: PASS
+acceptance round 1, AC-001, code commit fa677d5, 2026-12-19T21:25:33Z
+$ cd spec-kit-mcp-server && python3 test_workflow.py | grep 'AC-001 ' in the section 'loop report …'   (suite exit 0; 9 passed, 0 failed)
+  ✓ AC-001 called without a feature: every closed feature is listed, nothing else
+  ✓ AC-001 f1: final-review rounds (all and those that reviewed code), acceptance rounds and bugs from the files
+  ✓ AC-001 f1: commits by kind from git; a commit naming f1 after its first word is not f1's
+  ✓ AC-001 f1: lines by class — paperwork, workflow documentation (ADR, agents file, changelog), test (by [TEST] task and by name), product (docs/notes.md included)
+  ✓ AC-001 f1: the paperwork-to-product ratio
+  ✓ AC-001 totals across the listed features: rounds, bugs and how many features each sum counts
+  ✓ AC-001 totals: commits by kind are the sum over the features that have them
+  ✓ AC-001 totals: lines by class are the sum over the features, and the ratio is paperwork over product
+  ✓ AC-001 the report changes no file of the project

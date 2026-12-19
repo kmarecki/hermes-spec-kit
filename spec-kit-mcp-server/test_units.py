@@ -1101,10 +1101,131 @@ def test_discovery_state():
     check("the tool rejects a path as an id", "error" in json.loads(server.discovery_status("../x")))
 
 
+def _g(*args):
+    import subprocess
+    subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", *args], check=True, capture_output=True)
+
+
+def _closed_feature_commit(f, size="S", extra=None, msg=None):
+    files = {f"specs/{f}/spec.md": f"# Spec\n\n**Size**: {size} — x\n", f"specs/{f}/close.md": "# Close\n\n## Architecture Decisions\n\nnone\n", **(extra or {})}
+    for path, text in files.items():
+        p = Path(path); p.parent.mkdir(parents=True, exist_ok=True); p.write_text(text)
+    _g("add", "-A"); _g("commit", "-q", "-m", msg or f"feat: {f} - all of it")
+
+
+def test_loop_report():
+    print("\n═══ loop report: kinds, the feature's commits, classes, the facts line, sizes ═══")
+    import re, time
+    from speckit import loop, state
+    cases = [("spec(phase-1-3): f spec, plan, tasks", "design"), ("spec(phase-1): f spec", "design"), ("spec(phase-1.5): f clarifications", "design"),
+             ("spec(phase-2): f plan", "design"), ("spec(phase-3): f tasks", "design"),
+             ("spec(phase-2): f bugfix plan (BUG-001)", "fix"), ("spec(phase-3): f bugfix tasks (BUG-001)", "fix"),
+             ("spec(review): f review findings", "pre-implement review"), ("spec(review): f final review (verdict: READY)", "final review"),
+             ("feat: f Phase 1 - x", "implement"), ("fix: f BF-001 - x", "fix"), ("spec(phase-5): f acceptance round 2 (PASS 3/3)", "acceptance"),
+             ("spec(phase-5): f bug log", "bug log"), ("spec(phase-5): f the owner confirms D-002", "ruling"), ("spec(phase-6): f close (health: 100%)", "close"),
+             ("chore: f sync with main", "other"), ("spec(refresh): f reconcile artifacts", "other"), ("docs: f x", "other")]
+    bad = [(s, k, loop._kind(s)) for s, k in cases if loop._kind(s) != k]
+    check("kinds by subject prefix: every row of the plan's table, bugfix plan / tasks as fix, other for the rest", not bad, str(bad))
+    n = loop._names_feature
+    check("a commit is the feature's when the feature is the first word after the prefix's colon",
+          n("feat: 001-x - y", "001-x") and n("spec(phase-6): 001-x close", "001-x") and n("fix: [001-x] BF-1", "001-x")
+          and not n("chore: 002-y sync with feat/001-x", "001-x") and not n("spec(epic): 001-x-epic plan", "001-x")
+          and not n("feat: 001-xy - z", "001-x") and not n("Merge pull request #1 from a/feat/001-x", "001-x"))
+    check("a copy of a commit on another ref (same author time and subject) is counted once",
+          len(loop._dedup([("a", 1, "feat: f - x"), ("b", 1, "feat: f - x"), ("c", 2, "fix: f - y")])) == 2)
+    conv = {"adr_dir": "docs/adr", "design_dir": "docs/design", "changelog": "CHANGELOG.md"}
+    want = {"specs/f/spec.md": "paperwork", "specs/epics/e/plan.md": "paperwork", "docs/adr/0001-x.md": "documentation", "docs/design/m.md": "documentation",
+            "AGENTS.md": "documentation", "CHANGELOG.md": "documentation", "sub/AGENTS.md": "product", "README.md": "product", "docs/notes.md": "product",
+            "checks/probe.py": "test", "tests/a.py": "test", "test/a.py": "test", "Tests/a.cs": "test", "src/Foo.Tests/Bar.cs": "test", "src/UnitTests/A.cs": "test",
+            "test_x.py": "test", "src/x_test.go": "test", "web/a.test.ts": "test", "web/a.spec.ts": "test", "src/FooTest.java": "test", "src/BarTests.cs": "test",
+            "src/contest.py": "product", "src/latest.py": "product", "src/attest/a.py": "product"}
+    got = {p: loop._path_class(p, conv, {"checks/probe.py"}) for p in want}
+    check("classes: paperwork, workflow documentation by the conventions' keys (agents file default AGENTS.md), test by [TEST] task and by name, product",
+          got == want, str({p: (got[p], want[p]) for p in want if got[p] != want[p]}))
+    got = {p: loop._path_class(p, {}, set()) for p in ("CHANGELOG.md", "docs/design/m.md", "docs/adr/1.md", "AGENTS.md")}
+    check("a documentation key that is not set names nothing (the agents file keeps its default)",
+          got == {"CHANGELOG.md": "product", "docs/design/m.md": "product", "docs/adr/1.md": "product", "AGENTS.md": "documentation"}, str(got))
+    counts = {k: 0 for k in loop.KINDS}; counts.update({"design": 1, "implement": 2, "fix": 3})
+    line = loop._facts_line(counts)
+    check("the facts line reads back, and one line per close is summed",
+          line.startswith("- Commits by kind: design 1 · pre-implement review 0 · implement 2") and line.endswith("(before the close commit)")
+          and loop._facts_counts(line + "\n") == counts and loop._facts_counts(f"x\n{line}\n\n{line}\n")["fix"] == 6 and loop._facts_counts("no line\n") is None, line)
+    check("AC-005 the measured tier by file count follows the sizing table",
+          [loop._measured_tier(n) for n in (0, 6, 7, 25, 26)] == ["S", "S", "M", "M", "L"])
+
+    with project({"specs/git-conventions.md": "branch_source: main\nadr_dir: docs/adr\n"}):
+        _g("init", "-q", "-b", "main"); _g("add", "-A"); _g("commit", "-q", "-m", "base")
+        _g("checkout", "-q", "-b", "feat/fx")
+        _closed_feature_commit("fx", "S", {**{f"src/m{i}.py": "x\n" for i in range(28)}, "tests/t1.py": "t\n", "web/a.spec.ts": "t\n",
+                                           "AGENTS.md": "a\n", "docs/adr/0001-x.md": "d\n"})
+        _g("checkout", "-q", "main"); _g("merge", "-q", "--no-ff", "feat/fx", "-m", "Merge feat/fx")
+        sha = __import__("subprocess").run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
+        st0 = {k: v for k, v in state._derive("fx").items() if k != "derived_at"}
+        lint0 = lint.run_lint("fx", state._derive("fx"))
+        r = loop.loop_report("fx")["features"][0]
+        st1 = {k: v for k, v in state._derive("fx").items() if k != "derived_at"}
+        check("AC-005 declared S, 30 product and test files changed: measured L; paperwork and documentation not counted",
+              r["size"] == {"declared": "S", "measured": "L", "files": 30, "source": f"merge commit {sha}"}, str(r["size"]))
+        check("AC-005 the report changes no phase, gate or lint result", st0 == st1 and lint0 == lint.run_lint("fx", state._derive("fx")))
+        (Path("specs/git-conventions.md")).write_text("branch_source: nope\n")
+        r = loop.loop_report("fx")["features"][0]
+        check("a base branch that does not exist: lines 'no commits found', commits still read from git",
+              r["lines"] == {"missing": "no commits found"} and r["commits"]["source"] == "git", str(r))
+        _g("checkout", "-q", "-b", "trunk")
+        Path("specs/git-conventions.md").write_text("branch_source: trunk\n")
+        for i in range(30):
+            _closed_feature_commit(f"p{i:02}", "M", {f"src/p{i}.py": "x\n"})
+        t0 = time.time(); rep = loop.loop_report(); took = time.time() - t0
+        check("31 closed features reported in under 10 s", len(rep["features"]) == 31 and took < 10, f"{took:.1f} s, {len(rep['features'])}")
+    rnd = "\n## Round {n} — 2026-10-26 — review:hermes · model: m-1\n\n**Verdict**: {v}\n**Reviewed-commit**: {c}\n"
+    for label, rows, want_all, want_cap in (
+            ("a passing round followed by another", [("NOT READY", "a"), ("READY-WITH-FOLLOWUPS", "b"), ("READY", "c")], 3, 1),
+            ("two passing rounds on different commits", [("READY", "a"), ("READY", "b")], 2, 1),
+            ("a reopen", [("NOT READY", "a"), ("READY", "b"), ("NOT READY", "c"), ("READY", "d")], 4, 2),
+            ("an owner round on the same commit", [("NOT READY", "a"), ("AWAITING-OWNER", "b"), ("READY", "b")], 2, 2)):
+        text = "# Final review\n" + "".join(rnd.format(n=i + 1, v=v, c=c * 7) for i, (v, c) in enumerate(rows))
+        with project({"specs/fr/spec.md": "# Spec\n", "specs/fr/close.md": "# Close\n", "specs/fr/review-final.md": text}):
+            got = loop.loop_report("fr")["features"][0]["rounds"]
+            check(f"closed feature, {label}: the report counts the rounds of every cycle that reviewed code ({want_all}); the review cap still counts its own cycle ({want_cap})",
+                  got["final_review"] == len(rows) and got["reviewed_code"] == want_all and review._code_rounds(Path("specs/fr")) == want_cap, str(got))
+    check("the base is the remote's branch when the clone has it, else the local one, else none",
+          [loop._base_ref({"branch_source": "main"}, refs) for refs in ({"refs/remotes/origin/main", "refs/heads/main"}, {"refs/heads/main"}, set())] == ["origin/main", "main", None]
+          and loop._base_ref({"branch_source": "dev", "push_remote": "up"}, {"refs/remotes/up/dev"}) == "up/dev")
+    check("the feature's branch: by the feature or bugfix prefix, with the reopen suffix, locally or on the push remote",
+          [loop._branch("f", {}, refs) for refs in ({"refs/heads/feat/f"}, {"refs/heads/bug/f"}, {"refs/heads/feat/f-bugfixing"}, {"refs/remotes/origin/feat/f"}, {"refs/heads/feat/fx"})]
+          == ["feat/f", "bug/f", "feat/f-bugfixing", "origin/feat/f", None]
+          and loop._branch("f", {"feature_prefix": "feature", "reopen_suffix": "-again", "push_remote": "up"}, {"refs/remotes/up/feature/f-again"}) == "up/feature/f-again")
+    with project({"specs/git-conventions.md": "branch_source: main\n"}):
+        _g("init", "-q", "-b", "main"); _g("add", "-A"); _g("commit", "-q", "-m", "base")
+        _closed_feature_commit("fz", msg="feat: fz the work (#1)")
+        _g("checkout", "-q", "-b", "feat/fz-bugfixing")
+        for msg in ("spec(phase-5): fz bug log", "fix: fz BF-001 - x"):
+            Path("src/fz.py").parent.mkdir(exist_ok=True); Path("src/fz.py").write_text(msg); _g("add", "-A"); _g("commit", "-q", "-m", msg)
+        counts = {k: 0 for k in loop.KINDS}; counts.update({"bug log": 1, "fix": 1})
+        check("the close facts' line of a reopen leaves out the squash commit that landed the first cycle, though its subject names the feature",
+              loop._close_line("fz") == loop._facts_line(counts), loop._close_line("fz"))
+        _g("checkout", "-q", "main")
+        for msg in ("spec(phase-1-3): fd spec", "feat: fd - code"):
+            Path("specs/fd").mkdir(exist_ok=True); Path("specs/fd/spec.md").write_text(msg); _g("add", "-A"); _g("commit", "-q", "-m", msg)
+        counts = {k: 0 for k in loop.KINDS}; counts.update({"design": 1, "implement": 1})
+        check("a feature committed on the base itself: the commit that adds its spec stays in the line", loop._close_line("fd") == loop._facts_line(counts), loop._close_line("fd"))
+    with project({"specs/fy/spec.md": "# Spec\n", "specs/fy/close.md": "# Close\n", "specs/open/spec.md": "# Spec\n"}):
+        rep = loop.loop_report()
+        r = rep["features"][0] if rep["features"] else {}
+        check("no git: only closed features are listed; the figures read from git carry 'no git', those from the files are reported",
+              [x["feature"] for x in rep["features"]] == ["fy"] and r["commits"] == {"missing": "no git"} and r["lines"] == {"missing": "no git"} and r["bugs"]["count"] == 0, str(rep))
+    with project():
+        check("no closed feature: an empty list and zero totals", loop.loop_report() == {"features": [], "totals": loop.loop_report()["totals"], "rules": loop.RULES}
+              and loop.loop_report()["totals"]["features"] == 0)
+    importers = [f.name for f in (HERE / "speckit").glob("*.py") if f.stem != "loop" and re.search(r"\bloop\b", "".join(re.findall(r"^\s*(?:from|import) [^\n]+", f.read_text(), re.M)))]
+    check("loop sits on top: no speckit module imports it (review stays git-free), the tools file does",
+          not importers and "from speckit.loop import" in (HERE / "server.py").read_text(), str(importers))
+
+
 def main():
     print("═" * 55 + "\n  spec-kit — unit tests of the speckit package\n" + "═" * 55)
     for t in (test_package_shape, test_globs, test_settings_parser, test_freeze_digest, test_artifact_parsers, test_review_rounds, test_epic_files,
-              test_fail_closed_parsing, test_rigor_cannot_be_lowered_silently, test_close_gate, test_phase_holds_with_bugs, test_blocked_and_stop, test_cold_evidence, test_scan_and_staleness, test_regulated_lint, test_tool_guard, test_test_integrity, test_existing_projects, test_project_checks, test_change_record_draft, test_lean_evidence_and_ui_acceptance, test_final_review_round, test_recheck_round, test_five_gaps, test_duplicate_adr_numbers, test_discovery_state):
+              test_fail_closed_parsing, test_rigor_cannot_be_lowered_silently, test_close_gate, test_phase_holds_with_bugs, test_blocked_and_stop, test_cold_evidence, test_scan_and_staleness, test_regulated_lint, test_tool_guard, test_test_integrity, test_existing_projects, test_project_checks, test_change_record_draft, test_lean_evidence_and_ui_acceptance, test_final_review_round, test_recheck_round, test_five_gaps, test_duplicate_adr_numbers, test_discovery_state, test_loop_report):
         try:
             t()
         except Exception as e:                                   # a crash is a failure, with its trace

@@ -56,7 +56,7 @@ scripts/
   install.sh             # Installs to ~/.hermes/skills/ + MCP config
   uninstall.sh           # Full clean uninstall (skills, MCP, config)
 spec-kit-mcp-server/
-  server.py              # MCP server — 20 tools, Python + mcp SDK (<2)
+  server.py              # MCP server — 22 tools, Python + mcp SDK (<2)
   speckit/               # The logic behind the tools (settings, lint, scan, review, state)
   README.md              # MCP server docs
   test_server.py         # Runs test_units.py + test_workflow.py
@@ -167,7 +167,7 @@ An MCP server (`spec-kit-mcp-server/server.py`) is a **derive-and-enforce** serv
 keeps no state, derives every feature's phase from the files under `specs/<feature>/` on
 each call, and does the things an agent does badly — id allocation, artifact lint, real
 timestamps, the acceptance matrix, the merge-readiness diff scan, and a ten-line phase card to
-re-read after context compaction. 20 tools exposed as `mcp_spec_kit_*` in Hermes (`mcp__spec-kit__*` in
+re-read after context compaction. 22 tools exposed as `mcp_spec_kit_*` in Hermes (`mcp__spec-kit__*` in
 Claude Code).
 
 **Tools:**
@@ -185,6 +185,7 @@ Claude Code).
 | `close_feature` | Validate the close — the close document, then the close gate above; lists claimed-unverified bugs; returns the `## Facts` block ending in `- Gate: passed <time> at <commit>` |
 | `update_artifact` | Confirm an artifact is on disk |
 | `auto_detect_features` | Derived state of all features |
+| `loop_report` | What the loop cost per closed feature and in total: rounds, bugs, commits by kind, lines by class, declared against measured size — each figure with its source |
 | `discovery_status` | A discovery derived from its files: cycle, stage D1–D6, what comes next, next spike and ids, lint, and after the hand-off what the epic left out |
 | `next_id` | Next BUG / T / BF / AC id, ADR or EPIC number, by scanning the files |
 | `lint_artifacts` | Schema lint of bugs.md, tasks.md, spec ACs, acceptance.md, review-final.md (size-aware) |

@@ -1,6 +1,6 @@
 # skills — design
 
-> **Status:** current · **Owner:** Krzysztof Marecki · **Last patched:** 2026-12-10 by design map
+> **Status:** current · **Owner:** Krzysztof Marecki · **Last patched:** 2026-12-19 by 003-loop-report
 > System view: [system.md](system.md) · module map: [README.md](README.md)
 
 ## Purpose and boundary
@@ -48,7 +48,7 @@ dispatches (`src/skills/spec-kit-workflow.md:25`).
 ## Invariants and security
 
 - **One screen.** A skill file is at most 60 lines (`test_skills.py:368`); the whole pack —
-  skills, references, templates — stays under 350 KB (`test_skills.py:372`).
+  skills, references, templates — stays under 400 KB (`test_skills.py:378`).
 - **A skill is the delta.** The one-screen file lists the steps, the reference holds only their
   detail; neither restates the other, and a rule shared by several skills lives once in a
   shared reference.
@@ -92,3 +92,4 @@ agent through a skill.
 ## Change log
 
 - 2026-12-10 design map — first version, recovered from the code.
+- 2026-12-19 003-loop-report — the skill set's limit is 400 KB; the epic close reads its metrics from `loop_report`.

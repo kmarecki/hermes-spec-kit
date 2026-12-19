@@ -1684,6 +1684,188 @@ async def test_delivery(s, root):
     check("unknown e2e_env / deploy values → lint warnings", "e2e_env: cloud" in msgs and "deploy: sometimes" in msgs, msgs)
 
 
+def _on_branch(root, branch, commits, base="main"):
+    """Create `branch` from `base` with one commit per (message, {path: text})."""
+    git(root, "checkout", "-q", "-b", branch, base)
+    for msg, files in commits:
+        for path, text in files.items():
+            p = Path(root) / path; p.parent.mkdir(parents=True, exist_ok=True); p.write_text(text)
+        git(root, "add", "-A"); git(root, "commit", "-q", "-m", msg)
+
+
+def _added(root, paths):
+    return sum(len((Path(root) / p).read_text().splitlines()) for p in paths)
+
+
+async def test_loop_report(s, root):
+    print("\n═══ loop report: figures per closed feature, sources, the close facts line ═══")
+    git(root, "init", "-q", "-b", "main")
+    conv = "branch_source: main\nadr_dir: docs/adr\nchangelog: CHANGELOG.md\n"
+    (Path(root) / "specs/git-conventions.md").write_text(conv)
+    (Path(root) / "README.md").write_text("x\n")
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", "base")
+    close = "# Close\n\n## Architecture Decisions\n\nnone met the ADR bar\n"
+    rounds = FINAL.format(n=1, v="NOT READY", c="aaaaaaa") + FINAL.format(n=2, v="READY", c="bbbbbbb")
+    f1 = {
+        "spec": {"specs/f1/spec.md": "# Spec\n\n**Size**: S — x\n", "specs/f1/plan.md": "# Plan\n",
+                 "specs/f1/tasks.md": "# Tasks\n\n- [x] T001 [TEST] [AC-001] t — checks/probe_a.py\n- [x] T002 code — src/a.py\n"},
+        "code": {"src/a.py": "a = 1\nb = 2\nc = 3\n", "checks/probe_a.py": "assert a\nassert b\n", "tests/test_b.py": "x\n",
+                 "docs/adr/0001-x.md": "# ADR\n", "AGENTS.md": "agents\n", "CHANGELOG.md": "- f1\n", "docs/notes.md": "not workflow documentation\n"},
+    }
+    _on_branch(root, "feat/f1", [
+        ("spec(phase-1-3): f1 spec, plan, tasks", f1["spec"]),
+        ("spec(review): f1 review findings", {"specs/f1/plan.md": "# Plan\n\nreviewed\n"}),
+        ("feat: f1 Phase 1 - the code", f1["code"]),
+        ("spec(review): f1 final review (verdict: NOT READY)", {"specs/f1/review-final.md": "# Final review\n" + FINAL.format(n=1, v="NOT READY", c="aaaaaaa")}),
+        ("spec(phase-5): f1 bug log", {"specs/f1/bugs.md": "# Bugs\n\n### BUG-001: a\n- **Status**: verified\n- **Verified-by**: ci:1\n"}),
+        ("fix: f1 BF-001 - the fix", {"src/a.py": "a = 1\nb = 2\nc = 3\nd = 4\n"}),
+        ("chore: f1 sync with main", {"src/sync.txt": "s\n"}),
+        ("spec(review): f1 final review (verdict: READY)", {"specs/f1/review-final.md": "# Final review\n" + rounds}),
+        ("spec(phase-5): f1 the owner confirms D-001", {"specs/f1/decisions.md": "# Decisions\n"}),
+        ("spec(phase-5): f1 acceptance round 1 (PASS 1/1)", {"specs/f1/acceptance.md": "# Acceptance\n\n## Round 1 — x\n\n**Result**: PASS\n**Commit**: bbbbbbb\n"}),
+        ("spec(phase-6): f1 close (health: 100%)", {"specs/f1/close.md": close}),
+    ])
+    f1_paper = sorted(str(p.relative_to(root)) for p in (Path(root) / "specs/f1").rglob("*") if p.is_file())
+    git(root, "checkout", "-q", "main")
+    git(root, "merge", "-q", "--no-ff", "feat/f1", "-m", "Merge pull request #1 from someone/feat/f1")
+    merge1 = head_of(root)
+    code_commit(root, "src/other.py", "o\n", "chore: f9 sync with feat/f1, not a commit of f1")
+    code_commit(root, "specs/f1/notes.md", "a later note\n", "docs: a note on f1 after the merge")
+
+    # f2: squash-merged; its close facts carry the commits line written by close_feature
+    _on_branch(root, "feat/f2", [
+        ("spec(phase-1-3): f2 spec, plan, tasks", {"specs/f2/spec.md": "# Spec\n\n**Size**: M — x\n**Security**: none — a test fixture\n", "specs/f2/plan.md": "# Plan\n",
+                                                   "specs/f2/tasks.md": "# Tasks\n\n- [x] T001 code — src/f2.py\n"}),
+        ("feat: f2 Phase 1 - code", {"src/f2.py": "f2\n"}),
+        ("fix: f2 BF-001 - fix", {"src/f2.py": "f2\nfixed\n"}),
+    ])
+    head2 = head_of(root)
+    write(root, "f2", "review-final.md", "# Final review\n" + FINAL.format(n=1, v="READY", c=head2))
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", "spec(review): f2 final review (verdict: READY)")
+    (Path(root) / "specs/git-conventions.md").write_text(conv + "rigor: regulated\n")   # the facts live in the change record
+    d = await call(s, "advance_phase", {"feature": "f2", "from_phase": 5})
+    (Path(root) / "specs/git-conventions.md").write_text(conv)
+    draft = d.get("change_record_md", "")
+    check("AC-003 rigor regulated: the change-record draft of advance_phase(5 → 6) carries the commits-by-kind line in its facts",
+          "- Commits by kind: design 1 · pre-implement review 0 · implement 1 · final review 1 · fix 1" in draft, json.dumps(d)[:600])
+    write(root, "f2", "close.md", close)
+    d = await call(s, "close_feature", {"feature": "f2"})
+    fm = d.get("facts_md", "")
+    check("AC-003 close_feature: the facts carry the feature's commits by kind, before the close commit",
+          d.get("success") and "- Commits by kind: design 1 · pre-implement review 0 · implement 1 · final review 1 · fix 1 · bug log 0 · acceptance 0 · close 0 · ruling 0 · other 0 (before the close commit)" in fm, json.dumps(d)[:800])
+    check("AC-003   the line sits inside the facts block, before the gate's line", fm.index("Commits by kind") < fm.index("- Gate: passed") if "Commits by kind" in fm and "- Gate: passed" in fm else False, fm)
+    write(root, "f2", "close.md", "# Close\n\n" + fm + "\n## Architecture Decisions\n\nnone met the ADR bar\n")
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", "spec(phase-6): f2 close (health: 100%)")
+    git(root, "checkout", "-q", "main")
+    git(root, "merge", "-q", "--squash", "feat/f2"); git(root, "commit", "-q", "-m", "Merged PR 2: a title that names no folder")
+    squash2 = head_of(root)
+
+    # f3: squash-merged, close facts without the line · f5: the line only in change-record.md
+    for f, record in (("f3", None), ("f5", "# Change Record\n\n## Facts\n\n- Commits by kind: design 1 · pre-implement review 0 · implement 3 · final review 2 · fix 1 · bug log 0 · acceptance 1 · close 0 · ruling 0 · other 0 (before the close commit)\n")):
+        files = {f"specs/{f}/spec.md": "# Spec\n\n**Size**: S — x\n", f"specs/{f}/close.md": close, f"src/{f}.py": "x\n"}
+        if record:
+            files[f"specs/{f}/change-record.md"] = record
+        _on_branch(root, f"feat/{f}", [(f"spec(phase-1-3): {f} spec", {k: v for k, v in files.items() if k.endswith("spec.md")}),
+                                       (f"feat: {f} - code", files)])
+        git(root, "checkout", "-q", "main"); git(root, "merge", "-q", "--squash", f"feat/{f}"); git(root, "commit", "-q", "-m", "feat: f3 the work (#3)" if f == "f3" else f"Merged PR: {f.upper()} work")
+    code_commit(root, "src/f5_later.py", "n\n", "chore: f5 a follow-up after the merge")
+
+    before = subprocess.run(["git", "status", "--porcelain"], cwd=root, capture_output=True, text=True).stdout
+    d = await call(s, "loop_report")
+    after = subprocess.run(["git", "status", "--porcelain"], cwd=root, capture_output=True, text=True).stdout
+    feats = {x["feature"]: x for x in d.get("features", [])}
+    check("AC-001 called without a feature: every closed feature is listed, nothing else", sorted(feats) == ["f1", "f2", "f3", "f5"], json.dumps(d)[:800])
+    r1 = feats.get("f1", {})
+    check("AC-001 f1: final-review rounds (all and those that reviewed code), acceptance rounds and bugs from the files",
+          r1.get("rounds") == {"final_review": 2, "reviewed_code": 2, "acceptance": 1, "source": "files"} and r1.get("bugs") == {"count": 1, "source": "files"}, json.dumps(r1))
+    check("AC-001 f1: commits by kind from git; a commit naming f1 after its first word is not f1's",
+          r1.get("commits", {}).get("by_kind") == {"design": 1, "pre-implement review": 1, "implement": 1, "final review": 2, "fix": 1, "bug log": 1, "acceptance": 1, "close": 1, "ruling": 1, "other": 1}
+          and r1["commits"].get("total") == 11 and r1["commits"].get("source") == "git", json.dumps(r1.get("commits")))
+    lines = r1.get("lines", {}).get("by_class", {})
+    want = {"paperwork": {"files": len(f1_paper), "added": _added(root, f1_paper), "removed": 0},
+            "documentation": {"files": 3, "added": 3, "removed": 0},
+            "test": {"files": 2, "added": 3, "removed": 0},
+            "product": {"files": 3, "added": 6, "removed": 0}}
+    check("AC-001 f1: lines by class — paperwork, workflow documentation (ADR, agents file, changelog), test (by [TEST] task and by name), product (docs/notes.md included)",
+          lines == want, json.dumps(lines) + " want " + json.dumps(want))
+    check("AC-001 f1: the paperwork-to-product ratio", r1.get("lines", {}).get("paperwork_to_product") == round(want["paperwork"]["added"] / 6, 2), json.dumps(r1.get("lines")))
+    tot, fl = d.get("totals", {}), list(feats.values())
+    kinds = ["design", "pre-implement review", "implement", "final review", "fix", "bug log", "acceptance", "close", "ruling", "other"]
+    classes = {c: {k: sum(x["lines"]["by_class"][c][k] for x in fl if "by_class" in x.get("lines", {})) for k in ("files", "added", "removed")}
+               for c in ("paperwork", "documentation", "test", "product")}
+    check("AC-001 totals across the listed features: rounds, bugs and how many features each sum counts",
+          tot.get("features") == 4 and tot.get("counted") == {"commits": 4, "lines": 4} and tot.get("final_review_rounds") == 3
+          and tot.get("reviewed_code_rounds") == 3 and tot.get("acceptance_rounds") == 1 and tot.get("bugs") == 1, json.dumps(tot))
+    check("AC-001 totals: commits by kind are the sum over the features that have them",
+          tot.get("commits") == {k: sum(x["commits"]["by_kind"][k] for x in fl if "by_kind" in x.get("commits", {})) for k in kinds}
+          and tot.get("commits", {}).get("design") == 4 and tot["commits"].get("implement") == 6, json.dumps(tot.get("commits")))
+    check("AC-001 totals: lines by class are the sum over the features, and the ratio is paperwork over product",
+          tot.get("lines") == classes and classes["product"]["added"] == 10
+          and tot.get("paperwork_to_product") == round(classes["paperwork"]["added"] / 10, 2), json.dumps(tot.get("lines")) + " want " + json.dumps(classes))
+    check("AC-001 the report changes no file of the project", before == after == "", repr(after))
+    check("AC-002 f1's lines come from its merge commit, f2's from its squash commit, and the source says which",
+          r1.get("lines", {}).get("source") == f"merge commit {merge1}" and feats.get("f2", {}).get("lines", {}).get("source") == f"squash commit {squash2}",
+          json.dumps([r1.get("lines", {}).get("source"), feats.get("f2", {}).get("lines", {}).get("source"), merge1, squash2]))
+    check("AC-002 a later commit that edits another file of the folder is no landing", "," not in (r1.get("lines", {}).get("source") or ","), r1.get("lines", {}).get("source"))
+    check("AC-002 the squash commit is not counted as a commit of the feature", feats.get("f2", {}).get("commits", {}).get("total") == 5, json.dumps(feats.get("f2", {}).get("commits")))
+    c3 = feats.get("f3", {}).get("commits", {})
+    check("AC-002 a squash commit whose subject names the feature is not counted either",
+          c3.get("total") == 2 and c3.get("by_kind", {}).get("implement") == 1 and c3.get("source") == "git", json.dumps(c3))
+    check("AC-002 a squash commit that adds the spec and the close document is labelled squash",
+          (feats.get("f3", {}).get("lines", {}).get("source") or "").startswith("squash commit "), json.dumps(feats.get("f3", {}).get("lines")))
+    c5 = feats.get("f5", {}).get("commits", {})
+    check("AC-004 a squash landing whose close facts count more than git still finds: the facts win",
+          c5.get("source") == "close facts (before the close commit)" and c5.get("total") == 8, json.dumps(c5))
+
+    for f in ("f2", "f3", "f5"):
+        git(root, "branch", "-q", "-D", f"feat/{f}")
+    d = await call(s, "loop_report")
+    feats = {x["feature"]: x for x in d.get("features", [])}
+    c2, c3, c5 = (feats.get(f, {}).get("commits", {}) for f in ("f2", "f3", "f5"))
+    check("AC-004 branch deleted, close facts with the line: commits read from them, the source says so",
+          c2.get("source") == "close facts (before the close commit)" and c2.get("total") == 4 and c2.get("by_kind", {}).get("fix") == 1, json.dumps(c2))
+    check("AC-004 the line kept in change-record.md is read too", c5.get("source") == "close facts (before the close commit)" and c5.get("total") == 8, json.dumps(c5))
+    check("AC-004 branch deleted, no line: listed with 'branch gone'", c3 == {"missing": "branch gone"}, json.dumps(c3))
+    r3 = feats.get("f3", {})
+    check("AC-004 its rounds, bugs and lines are still reported", r3.get("rounds", {}).get("source") == "files" and r3.get("bugs", {}).get("count") == 0
+          and r3.get("lines", {}).get("by_class", {}).get("product", {}).get("added") == 1, json.dumps(r3))
+
+    # f1 reopened: a second cycle on the reopen branch, landed by a second merge commit
+    bug = "### BUG-00{n}: a\n- **Status**: verified\n- **Verified-by**: ci:1\n"
+    acc = "## Round {n} — x\n\n**Result**: PASS\n**Commit**: {c}\n"
+    _on_branch(root, "feat/f1-bugfixing", [
+        ("spec(phase-5): f1 bug log (BUG-002)", {"specs/f1/bugs-archive.md": "# Bugs (archive)\n\n" + bug.format(n=1), "specs/f1/bugs.md": "# Bugs\n\n" + bug.format(n=2)}),
+        ("fix: f1 BF-002 - the second fix", {"src/a.py": "a = 1\nb = 2\nc = 3\nd = 4\ne = 5\n"}),
+        ("spec(review): f1 final review, the reopen (verdict: READY)", {"specs/f1/review-final.md": "# Final review\n" + rounds + FINAL.format(n=3, v="READY", c="ccccccc")}),
+        ("spec(phase-5): f1 acceptance round 2 (PASS 1/1)", {"specs/f1/acceptance-archive.md": "# Acceptance (archive)\n\n" + acc.format(n=1, c="bbbbbbb"),
+                                                             "specs/f1/acceptance.md": "# Acceptance\n\n" + acc.format(n=2, c="ccccccc")}),
+        ("spec(phase-6): f1 close after the reopen (health: 100%)", {"specs/f1/close.md": "# Close\n\n## Facts\n\n- Gate: passed 2026-10-26T10:00:00Z at bbbbbbb\n- Gate: passed 2026-10-27T10:00:00Z at ccccccc\n\n## Architecture Decisions\n\nnone met the ADR bar\n"}),
+    ])
+    git(root, "checkout", "-q", "main")
+    git(root, "merge", "-q", "--no-ff", "feat/f1-bugfixing", "-m", "Merge pull request #9 from someone/feat/f1-bugfixing")
+    merge9 = head_of(root)
+    d = await call(s, "loop_report", {"feature": "f1"})
+    r1 = (d.get("features") or [{}])[0]
+    check("a reopened feature: the report says how many closes it had", r1.get("closes") == 2, json.dumps(r1)[:300])
+    check("a reopened feature: every cycle's review rounds count, also those before a passing round; archived acceptance rounds and bugs count",
+          r1.get("rounds") == {"final_review": 3, "reviewed_code": 3, "acceptance": 2, "source": "files"} and r1.get("bugs", {}).get("count") == 2, json.dumps([r1.get("rounds"), r1.get("bugs")]))
+    check("a reopened feature: both cycles' commits are counted",
+          r1.get("commits", {}).get("total") == 16 and r1["commits"].get("by_kind", {}).get("fix") == 2 and r1["commits"]["by_kind"].get("close") == 2, json.dumps(r1.get("commits")))
+    src = r1.get("lines", {}).get("source") or ""
+    check("a reopened feature: the commit that changed its close document is a second landing, and both landings' lines count",
+          sorted(src.split(", ")) == sorted([f"merge commit {merge1}", f"merge commit {merge9}"])
+          and r1["lines"]["by_class"]["product"] == {"files": 4, "added": 7, "removed": 0}, json.dumps(r1.get("lines")))
+
+    _on_branch(root, "feat/f4", [("spec(phase-1-3): f4 spec", {"specs/f4/spec.md": "# Spec\n\n**Size**: S — x\n"}),
+                                 ("spec(phase-6): f4 close", {"specs/f4/close.md": close, "src/f4.py": "a\nb\n"})])
+    d = await call(s, "loop_report", {"feature": "f4"})
+    r4 = (d.get("features") or [{}])[0]
+    check("AC-002 a closed feature never merged: lines from its branch against the merge base",
+          r4.get("lines", {}).get("source") == "branch feat/f4, not merged" and r4["lines"]["by_class"]["product"]["added"] == 2, json.dumps(r4))
+    d = await call(s, "loop_report", {"feature": "nope"})
+    check("a feature that does not exist → the not-found error", "not found" in d.get("error", ""), json.dumps(d))
+
+
 async def test_derived_views(s, root):
     print("\n═══ derived, not hand-kept: epic progress; a bugs.md without a Summary table ═══")
     (Path(root) / "specs/git-conventions.md").write_text("epics_dir: specs/epics\nepics_index: off\n")
@@ -1730,7 +1912,8 @@ async def main():
               test_tail_acceptance_after_review, test_tail_review_cap, test_tail_lanes, test_tail_findings_and_sync,
               test_framing_review_by_risk_and_chain, test_missed_triggers, test_questions_demo_fixtures,
               test_freeze_modes, test_reviewer_ci_evidence, test_close_facts_and_pr_gate,
-              test_epic_alignment, test_constitution_status, test_review_fixes, test_single_source, test_demo_walk_e2e, test_delivery, test_derived_views]:
+              test_epic_alignment, test_constitution_status, test_review_fixes, test_single_source, test_demo_walk_e2e, test_delivery, test_derived_views,
+              test_loop_report]:
         try:
             await run_in_tmp(t)
         except Exception as e:

@@ -375,7 +375,10 @@ def test_no_loose_reference_files():
     budget = sum(p.stat().st_size for p in SKILLS_DIR.rglob("*.md")) + sum(p.stat().st_size for p in REFERENCES_DIR.rglob("*.md")) + sum(p.stat().st_size for p in TEMPLATES_DIR.glob("*.md"))
     mc = (TEMPLATES_DIR / "merge-checklist-template.md").read_text()
     check("merge-checklist default review_run is local; ci keys present", re.search(r"^review_run:\s+local\b", mc, re.M) is not None and all(k in mc for k in ("ci_jobs:", "ci_queue:", "ci_status:")))
-    check("skills + references + templates stay under ~86k tokens (350 KB)", budget <= 350_000, f"{budget // 1024} KB")
+    limit = 400_000
+    stated = re.search(r"skill set stays under ~\d+k tokens, (\d+) KB", (SKILLS_DIR.parent.parent / "AGENTS.md").read_text())
+    check(f"AC-006 skills + references + templates stay under the {limit:,} bytes AGENTS.md states", bool(stated) and int(stated.group(1)) * 1000 == limit and budget <= limit,
+          f"{budget:,} bytes; AGENTS.md states {stated.group(1) + ' KB' if stated else 'no limit'}")
 
 
 def test_workflow_diagram_phases():
