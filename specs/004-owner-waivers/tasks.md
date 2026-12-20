@@ -18,6 +18,10 @@
 - [X] T010 Documents the change makes wrong (P5): decisions kinds, lint/diff_scan output, `close_feature` facts — AGENTS.md, README.md, user-guide.md, CHANGELOG.md, spec-kit-mcp-server/README.md, src/skills/spec-kit/SKILL.md
 - [X] T011 Generate the Claude Code edition and check parity (P4: test_skills.py runs install-claude.sh into a temp dir); run the three suites, save the GREEN summary; the live reinstall of both editions follows the merge (the brief) — scripts/install.sh, scripts/install-claude.sh, specs/004-owner-waivers/evidence/feature-green.txt
 
+- [ ] BF-001 fix Q1 — the waiver guards each covered by a test: an agent: source with quoted words, every waivable: false finding (BUG ids, never-failed, frozen changed, unknown rigor) and the three wholly non-waivable rules, invalid rows absent from facts.waivers, every diff_scan check id in CHECK_IDS — spec-kit-mcp-server/test_units.py
+- [ ] BF-002 fix Q2 — a Taken cell with text after `rule: <id>[ · <subject>]` is not a valid waiver: it lifts nothing and lint warns — spec-kit-mcp-server/speckit/artifacts.py, spec-kit-mcp-server/test_units.py
+- [ ] BF-003 fix Q3 — `check-failed` in CHECK_IDS — spec-kit-mcp-server/speckit/scan.py
+
 ## Dependencies & Execution Order
 
 - T001 before T002–T004 (the fixture row takes the probed shape); T002–T004 RED before T005–T008.
