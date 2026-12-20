@@ -713,7 +713,7 @@ feature (size L: per phase); a text evidence file is a summary — command, exit
 failing tests — not the log; result files are read by the server, not committed. A command's
 output is saved by the capture script, not retold by the agent: `spec-kit-capture.sh <feature> <name> -- '<command>'`
 runs it and writes `evidence/<name>.txt` — the result from the exit code, the command, the commit and
-start time, and the output cut to fit (`src/references/evidence.md`).
+start time, and the output, cut to fit — see `src/references/evidence.md`.
 
 **External seams**: a `[SEAM]` task starts with a read-only probe of the real system. For an
 HTTP / JSON seam the sanitised probe capture is itself the fixture (no personal or production

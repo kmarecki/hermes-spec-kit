@@ -2029,6 +2029,69 @@ async def test_evidence_capture(s, root):
     check("AC-008 the old hand-written failing run still reads as before", "evidence/old-red.txt" not in red, json.dumps(red))
 
 
+
+async def test_evidence_capture_round1(s, root):
+    print("\n═══ evidence capture: the fixes of final review round 1 ═══")
+    import re, stat
+    R = Path(root); git(root, "init", "-q", "-b", "main")
+    write(root, "ec", "spec.md", "# Spec\n\n**Size**: M — x\n")
+    write(root, "ec", "tasks.md", "# Tasks\n\n**Implemented-by**: claude\n\n- [x] T001 code — src/a.py\n")
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", "base")
+    ev = R / "specs/ec/evidence"
+    read = lambda name: (ev / name).read_text(errors="replace") if (ev / name).exists() else ""
+    def accounted(text, total):
+        body = text.split("\n---\n", 1)[1].rstrip("\n").split("\n") if "\n---\n" in text else []
+        gaps = [int(m.group(1)) for l in body for m in [re.match(r"^\[… (\d+) (?:more )?lines left out …\]$", l)] if m]
+        return len(body) - len(gaps) + sum(gaps) == total
+    for width in (200, 250):
+        (R / "wide.py").write_text(f"for i in range(3000):\n    print('FAILED tests/test_x.py::test_y' if i == 1500 else f'{{i}} ' + 'y' * {width})\n")
+        capture(root, "ec", f"wide{width}", "--", f"{sys.executable} wide.py")
+        f = read(f"wide{width}.txt")
+        check(f"AC-002 lines {width} wide over the budget: the failing line from the middle is kept", "FAILED tests/test_x.py::test_y" in f and len(f.encode()) < 20000, str(len(f.encode())))
+        check(f"AC-002 lines {width} wide: the kept lines and the left-out counts add up to the whole output", accounted(f, 3000), f[-300:])
+
+    mono = Path(tempfile.mkdtemp(prefix="spec-kit-mono-"))
+    (mono / "pkg/specs/f").mkdir(parents=True); (mono / "other").mkdir(); (mono / "other/a").write_text("a\n")
+    git(mono, "init", "-q"); git(mono, "add", "-A"); git(mono, "commit", "-q", "-m", "base")
+    (mono / "other/a").write_text("changed\n")
+    capture(mono / "pkg", "f", "x", "--", "true")
+    g = (mono / "pkg/specs/f/evidence/x.txt").read_text() if (mono / "pkg/specs/f/evidence/x.txt").exists() else ""
+    check("AC-004 specs/ in a package of a monorepo: a change elsewhere in the repository is counted", "+ 1 uncommitted path" in g, g[:200])
+    shutil.rmtree(mono, ignore_errors=True)
+
+    for name, cmd in (("hdr-red", "echo 'all good'; exit 1  # raises ValueError"), ("pass-red", "echo 'FAILED tests/test_a.py::test_one'"),
+                      ("cnr-red", "echo 'FAILED tests/test_a.py::test_one'; exit 127")):
+        capture(root, "ec", name, "--", cmd)
+    d = await call(s, "lint_artifacts", {"feature": "ec"}); red = {m["file"]: m["msg"] for m in d["findings"] if "-red" in m["file"]}
+    check("AC-008 a captured failing run is judged by its output: words in its header (exit 1, ValueError) do not make it a failing run", "evidence/hdr-red.txt" in red, json.dumps(red))
+    check("AC-008 a captured failing run whose command passed is reported even when its output prints FAILED", "evidence/pass-red.txt" in red and "passed" in red.get("evidence/pass-red.txt", ""), json.dumps(red))
+    check("AC-008 a captured failing run whose command could not run is reported even when its output prints FAILED", "evidence/cnr-red.txt" in red and "could not run" in red.get("evidence/cnr-red.txt", ""), json.dumps(red))
+
+    nopy = Path(tempfile.mkdtemp(prefix="spec-kit-nopy-"))
+    for tool in ("bash", "sh", "git", "date", "mktemp", "dirname", "sed", "wc", "tr", "cat", "head", "tail", "cut", "rm", "mkdir", "mv", "cp", "printf", "env", "awk", "sleep", "seq"):
+        w = shutil.which(tool)
+        if w:
+            (nopy / tool).symlink_to(w)
+    (R / "colour.sh").write_text("printf '\\033[31mred\\033[0m\\n'; for i in $(seq 1 3000); do echo \"line $i\"; done\n")
+    r = subprocess.run(["bash", str(CAPTURE), "ec", "nopy", "--", "bash colour.sh"], cwd=root, capture_output=True, text=True, env={"PATH": str(nopy), "HOME": os.environ.get("HOME", "")})
+    f = read("nopy.txt")
+    check("AC-002 without python3: the file starts at a line, keeps the start and the end, counts what it left out and holds no colour codes",
+          f.startswith("RESULT: PASS") and "\nred\n" in f and "line 3000" in f and "\x1b" not in f and re.search(r"\[… \d+ lines left out", f) is not None, f[:300] + " … " + r.stderr[-200:])
+    badpy = Path(tempfile.mkdtemp(prefix="spec-kit-badpy-")); (badpy / "python3").write_text("#!/bin/sh\nexit 1\n"); (badpy / "python3").chmod(0o755)
+    r = subprocess.run(["bash", str(CAPTURE), "ec", "badpy", "--", "echo hi"], cwd=root, capture_output=True, text=True, env={**os.environ, "PATH": f"{badpy}:{os.environ['PATH']}"})
+    f = read("badpy.txt")
+    check("AC-008 a python3 that fails: the file still records the run (not the interrupted stub), and what the script prints matches the file",
+          f.startswith("RESULT: PASS") and "interrupted" not in f and "hi" in f and r.stdout.startswith(f.splitlines()[0] if f else "?"), f[:200] + " | " + r.stdout)
+    shutil.rmtree(nopy, ignore_errors=True); shutil.rmtree(badpy, ignore_errors=True)
+
+    capture(root, "ec", "atomic", "--", "echo one")
+    ino = (ev / "atomic.txt").stat().st_ino
+    (ev / ".atomic.txt.part").write_text("left from a killed run\n")
+    capture(root, "ec", "atomic", "--", "echo two")
+    check("AC-008 the finished file replaces the stub by a rename (a new file, not one rewritten in place); a leftover partial file is removed",
+          (ev / "atomic.txt").stat().st_ino != ino and "two" in read("atomic.txt") and not (ev / ".atomic.txt.part").exists() and not [p for p in ev.iterdir() if p.name.startswith(".")],
+          str([p.name for p in ev.iterdir()]))
+
 async def run_in_tmp(test_fn):
     root = tempfile.mkdtemp(prefix="spec-kit-test-")
     try:
@@ -2054,7 +2117,7 @@ async def main():
               test_framing_review_by_risk_and_chain, test_missed_triggers, test_questions_demo_fixtures,
               test_freeze_modes, test_reviewer_ci_evidence, test_close_facts_and_pr_gate,
               test_epic_alignment, test_constitution_status, test_review_fixes, test_single_source, test_demo_walk_e2e, test_delivery, test_derived_views,
-              test_loop_report, test_evidence_capture]:
+              test_loop_report, test_evidence_capture, test_evidence_capture_round1]:
         try:
             await run_in_tmp(t)
         except Exception as e:

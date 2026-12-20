@@ -34,8 +34,11 @@
 
 ## Final review findings (premerge_findings: tasks)
 
-- [ ] BF-001 fix Q1 — src/scripts/spec-kit-capture.sh
-- [ ] BF-002 fix Q2 — src/scripts/spec-kit-capture.sh
+- [X] BF-001 fix Q1 — src/scripts/spec-kit-capture.sh
+- [X] BF-002 fix Q2 — src/scripts/spec-kit-capture.sh
+- [X] BF-003 fix Q3 — spec-kit-mcp-server/test_workflow.py
+- [X] BF-004 fix Q4 — src/scripts/spec-kit-capture.sh
+- [X] BF-005 fix Q5 — src/scripts/spec-kit-capture.sh
 
 ## Dependencies & Execution Order
 

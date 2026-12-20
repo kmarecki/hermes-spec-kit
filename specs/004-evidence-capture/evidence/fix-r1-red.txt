@@ -1,0 +1,141 @@
+RESULT: FAIL
+$ cd spec-kit-mcp-server && ~/.hermes-venv/bin/python3 test_workflow.py
+exit: 1 · commit: fc7f967 + 1 uncommitted path · started: 2026-12-20T00:45:32Z · took: 21s
+---
+Processing request of type CallToolRequest
+Processing request of type ListToolsRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type ListToolsRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type ListToolsRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type ListToolsRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+[… 189 lines left out …]
+  ✓ history on, no history.md → not ok
+  ✓ entry for other phase → not ok
+  ✓ entry older than last commit → not ok
+[… 57 lines left out …]
+  ✓ status: result FAIL
+[… 1 lines left out …]
+  ✓ status: an untagged failing test is a regression → FAIL
+[… 1 lines left out …]
+  ✓   flaky that names nothing → still FAIL
+[… 1 lines left out …]
+  ✓   …but a foreign failing test is still a regression → FAIL
+[… 126 lines left out …]
+  ✓ 5→6 blocked by a FAIL round
+[… 385 lines left out …]
+  ✓ 3: a feature closed before the rule is not failed for a missing final-ci.txt
+[… 121 lines left out …]
+  ✓ AC-001   the output below the --- line
+  ✓ AC-001   the script prints one line back, naming the file, never the file
+  ✓ AC-001 a command that exits non-zero: RESULT: FAIL and its exit code
+  ✓ AC-001 a pipe fails when its first command fails
+  ✓ AC-001 called from a subdirectory: the file lands in the feature's evidence folder; the command ran where it was called
+  ✓ AC-001 a command that cannot run (exit 127) says so
+  ✓ AC-001 refused, nothing written: a missing feature, a name with / or .., a name starting with -, several words after --, no --, feature '.'
+  ✓ AC-008 the feature id '..' is refused (specs/.. exists), nothing written outside the feature
+  ✓ AC-008 a command that reads input ends instead of waiting
+  ✓ AC-008 a re-run killed before it ends leaves the interrupted stub, not the earlier PASS
+  ✓ AC-002 output over the budget: the file stays under 20,000 bytes
+  ✓ AC-002   the beginning and the end are kept
+  ✓ AC-002   failing lines of several runners from the middle are kept
+  ✓ AC-002   it says how many lines were left out
+  ✓ AC-002 colour codes, carriage returns, NUL and invalid bytes do not reach the file; the text does
+  ✓ AC-002 the script keeps the lines lint's failure pattern reads: the same pattern
+  ✓ AC-004 new evidence under the feature's folder does not make the tree dirty
+  ✓ AC-004 an uncommitted change outside specs/: the commit line counts it
+  ✓ AC-004 no git: the commit line says so, the file is still written
+  ✓ AC-004 no commit: the commit line says so, the file is still written
+  ✓ AC-003 a passing check and command criterion: the gate, lint and acceptance_status answer the same for the script's files as for hand-written ones
+  ✓ AC-003 a failing check and command criterion: the same answers, and they fail
+  ✓ AC-003 a demo run written by the script reads as a hand-written one
+  ✓ AC-003 old-form hand-written files (no header) read as before
+  ✓ AC-008 a script-written failing run that shows failing tests is accepted
+  ✓ AC-008 a failing-run file whose command passed is reported, whatever words its command line holds
+  ✓ AC-008 a failing-run file whose command could not run is reported
+  ✓ AC-008 the old hand-written failing run still reads as before
+
+═══ evidence capture: the fixes of final review round 1 ═══
+  ✗ AC-002 lines 200 wide over the budget: the failing line from the middle is kept  16170
+  ✗ AC-002 lines 200 wide: the kept lines and the left-out counts add up to the whole output  yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+2999 yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+
+  ✗ AC-002 lines 250 wide over the budget: the failing line from the middle is kept  15990
+  ✗ AC-002 lines 250 wide: the kept lines and the left-out counts add up to the whole output  yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+2999 yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+Processing request of type CallToolRequest
+Processing request of type ListToolsRequest
+
+  ✗ AC-004 specs/ in a package of a monorepo: a change elsewhere in the repository is counted  RESULT: PASS
+$ true
+exit: 0 · commit: bf3c618 · started: 2026-12-20T00:45:53Z · took: 0s
+---
+
+  ✓ AC-008 a captured failing run is judged by its output: words in its header (exit 1, ValueError) do not make it a failing run
+  ✓ AC-008 a captured failing run whose command passed is reported even when its output prints FAILED
+  ✓ AC-008 a captured failing run whose command could not run is reported even when its output prints FAILED
+  ✗ AC-002 without python3: the file starts at a line, keeps the start and the end, counts what it left out and holds no colour codes  RESULT: PASS
+$ bash colour.sh
+exit: 0 · commit: f1343a5 + 2 uncommitted paths · started: 2026-12-20T00:45:53Z · took: 0s
+---
+line 1401
+line 1402
+line 1403
+line 1404
+line 1405
+line 1406
+line 1407
+line 1408
+line 1409
+line 1410
+line 1411
+line 1412
+line 1413
+line 1414
+line 1415
+line 1416
+line 1417
+line  … 
+  ✗ AC-008 a python3 that fails: the file still records the run (not the interrupted stub), and what the script prints matches the file  RESULT: FAIL
+$ echo hi
+interrupted — the run did not finish
+ | RESULT: PASS — specs/ec/evidence/badpy.txt
+
+  ✗ AC-008 the finished file replaces the stub by a rename (a new file, not one rewritten in place); a leftover partial file is removed  ['cnr-red.txt', 'hdr-red.txt', 'badpy.txt', 'wide250.txt', '.atomic.txt.part', 'atomic.txt', 'wide200.txt', 'nopy.txt', 'pass-red.txt']
+
+═══════════════════════════════════════════════════════
+  FAILURES: 8 check(s) failed
+═══════════════════════════════════════════════════════
