@@ -1,0 +1,11 @@
+RESULT: PASS
+# AC-002 — the checks named 'AC-002 …' in the waivers sections (AC ids recur across features in these suites; only these sections count)
+UTC: 2026-12-20T13:09:37Z · commit: 236a3a2
+Command: the fast suites (evidence/acceptance-r1.txt) · 5 passed, 0 failed
+
+[test_workflow.py, section "waivers"]
+  ✓ AC-002 without a waiver the regulated close is refused on the test_author lint error
+  ✓ AC-002 with the waiver the close succeeds
+  ✓ AC-002   facts.waivers names the row, rule, subject and words
+  ✓ AC-002   facts_md carries the Waivers line
+  ✓ AC-002   the drafted change record has a Waivers row
