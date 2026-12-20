@@ -111,7 +111,7 @@ available: STOP and ASK the owner — a self-review is never relabelled.
 ## Waivers — the owner lifts one rule for one feature
 
 A rule that cannot be met truthfully, its gap accepted by the owner: a `waiver` row in that feature's
-`decisions.md` — Taken `rule: <id>[ · <subject>]` (a finding's `rule` or diff_scan `check`; an id
+`decisions.md` — Taken `rule: <id>[ · <subject>]`, nothing after it (a finding's `rule` or diff_scan `check`; an id
 subject narrows to findings naming one of its kind), Source `user (<date>): "<words>"`. Its errors
 become warnings naming the row, at every rigor; the close lists it in its facts and change record.
 Never a false record instead. Not waivable: `waivable: false` findings (the record itself is wrong),

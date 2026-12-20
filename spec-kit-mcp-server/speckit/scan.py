@@ -267,7 +267,7 @@ CHECKS = [
 # Every id a finding's "check" carries — a waiver names one of these. Conflicts, secrets and
 # forbidden files are never waivable.
 CHECK_IDS = tuple(name for name, _, _ in _SCAN_LINE_PATTERNS) + (
-    "behind-base", "check-not-run", "forbidden-file", "large-file", "merge-conflict", "missed-trigger",
+    "behind-base", "check-failed", "check-not-run", "forbidden-file", "large-file", "merge-conflict", "missed-trigger",
     "test-file-deleted", "tests-removed", "unplanned-change")
 NOT_WAIVABLE = ("merge-conflict", "conflict-marker", "private-key", "aws-access-key", "secret-assignment", "forbidden-file")
 

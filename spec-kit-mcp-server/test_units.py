@@ -8,7 +8,7 @@ Behaviour through the tools is covered by test_workflow.py.
 Run:  python3 spec-kit-mcp-server/test_units.py
 """
 
-import ast, os, sys, tempfile
+import ast, os, re, sys, tempfile
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -536,6 +536,39 @@ def test_waivers():
         ws = artifacts._waivers(Path("specs/f")) if hasattr(artifacts, "_waivers") else []
     check("AC-001 the parser reads rule, subject, words and validity",
           [(x["id"], x["rule"], x["subject"], x["words"], x["valid"]) for x in ws] == [("D-001", "test_author", "AC-001", "i allowe so close reopen", True), ("D-002", "tasks", None, None, False)], str(ws))
+
+    for source in ('agent:claude "i allowe so close reopen"', 'agent:claude relaying user: "ok"'):
+        fs = run({**base, "specs/f/decisions.md": head + row("rule: test_author", source)})
+        check(f"BF-001 an agent source lifts nothing, quoted words or not: {source}", ta(fs) and all(f["severity"] == "error" and not f.get("waived_by") for f in ta(fs)), str(ta(fs)))
+    integrity = [
+        ("bugs", {"specs/f/bugs.md": "# B\n\n### BUG-002: b\n- **Status**: open\n\n### BUG-001: a\n- **Status**: open\n"}, "BUG ids not strictly ascending"),
+        ("tasks", {"specs/f/evidence/acceptance-freeze.json": '{"files": {}, "history": [], "red": {"AC-001": {"failed": 0, "passed": 1}}}'}, "passed in the failing run"),
+        ("acceptance_criteria", {"specs/merge-checklist.md": "test_author: fresh\ntest_freeze: hash\n", "a.py": "x\n", "specs/f/evidence/acceptance-freeze.json": '{"files": {"a.py": "' + "0" * 64 + '"}, "history": []}'}, "frozen acceptance tests changed"),
+        ("rigor", {"specs/git-conventions.md": "rigor: bogus\n"}, "is not mvp | standard | regulated"),
+        ("review_rounds", {"specs/f/review-final.md": "# R\n\n## Round 1 — d — review:codex\n"}, "**Verdict**"),
+        ("acceptance_rounds", {"specs/f/acceptance.md": "# A\n\n## Round 1 — d\n"}, "**Result**"),
+        ("adr_numbers", {"specs/git-conventions.md": "rigor: regulated\nadr_dir: docs/adr\n", "docs/adr/0001-a.md": "# a\n", "docs/adr/0001-b.md": "# b\n"}, "share a number"),
+    ]
+    for rule, extra, needle in integrity:
+        fs = run({**base, **extra, "specs/f/decisions.md": head + row(f"rule: {rule}", user)})
+        hit = [f for f in fs if needle in f["msg"]]
+        check(f"BF-001 a waiver for {rule} leaves its record-integrity finding an error ({needle})", hit and all(f["severity"] == "error" and not f.get("waived_by") for f in hit), str(hit or [f["msg"][:80] for f in fs]))
+    with project({**base, "specs/f/decisions.md": head + row("rule: test_author", user) + row("rule: tasks", "agent:claude", 2) + row("rule: nonsense", user, 3)}):
+        fw = review._facts(Path("specs/f"), [], [])["waivers"]
+    check("BF-001 facts.waivers lists the valid rows only (an unknown rule is still listed: it is the owner's, and lint warns)", [w["id"] for w in fw] == ["D-001", "D-003"], str(fw))
+    emitted = set()
+    for node in ast.walk(ast.parse((HERE / "speckit" / "scan.py").read_text())):
+        if isinstance(node, ast.Dict):
+            for k, v in zip(node.keys, node.values):
+                if isinstance(k, ast.Constant) and k.value == "check":
+                    emitted |= {n.value for n in ast.walk(v) if isinstance(n, ast.Constant) and isinstance(n.value, str) and re.fullmatch(r"[a-z]+(-[a-z]+)+", n.value)}
+    emitted |= {name for name, _, _ in scan._SCAN_LINE_PATTERNS}
+    check("BF-003 every check id diff_scan emits is in CHECK_IDS (a waiver may name it)", emitted and emitted <= set(scan.CHECK_IDS), str(sorted(emitted - set(scan.CHECK_IDS))))
+    for taken in ("rule: tasks, T009", "rule: tasks for T009", "rule: test_author · AC-001 — because the fix came first"):
+        with project({**base, "specs/f/decisions.md": head + row(taken, user)}):
+            w = artifacts._waivers(Path("specs/f"))[0]
+        fs = run({**base, "specs/merge-checklist.md": "", "specs/f/decisions.md": head + row(taken, user)})
+        check(f"BF-002 text after the rule or subject makes the row invalid: {taken!r}", not w["valid"] and any(f.get("rule") == "waivers" and "D-001" in f["msg"] for f in fs), str(w))
 
 
 def test_tool_guard():

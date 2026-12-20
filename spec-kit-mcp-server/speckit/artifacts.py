@@ -343,10 +343,12 @@ def _waivers(fd):
     for row in _decisions(fd)[0]:
         if row.get("kind", "").strip("`* ").lower() != "waiver":
             continue
-        m = _WAIVER_RULE_RE.search(row.get("taken", ""))
+        taken = row.get("taken", "")
+        m = _WAIVER_RULE_RE.search(taken)
         source = row.get("source", "").strip("`* ")
         q = _QUOTED_RE.search(source)
         why = ("names no rule (Taken: 'rule: <id>[ · <subject>]')" if not m else
+               "has text after 'rule: <id>[ · <subject>]' in Taken — a subject is written after ' · ', and nothing follows it" if taken[m.end():].strip(" `*") else
                "is not a human's (Source must be user: \"<quoted words>\")" if not source.lower().startswith("user") else
                "quotes no words (Source: user: \"<quoted words>\")" if not q else None)
         out.append({"id": row["id"], "rule": m.group(1) if m else None, "subject": m.group(2) if m else None,
