@@ -17,6 +17,7 @@
 | D-009 | 2026-12-20T00:46:09+00:00 | ruling | Phase 5 (final review round 1) | Q1, Q2, Q3 (MEDIUM): defer, fix now or drop? | Fix all three now — BF-001 to BF-003, then a delta round | defer as follow-ups; fix Q2 + Q3 only | user: "Fix all three now (Recommended)" | — |
 | D-010 | 2026-12-20T00:46:09+00:00 | ruling | Phase 5 (final review round 1) | Open a draft PR now so CI runs (ci_before_pr: required)? | Not yet — no PR; the CI item stays unverified until one is opened | the draft PR now, as 003 did | user: "Not yet" | — |
 | D-011 | 2026-12-20T00:54:15+00:00 | reversed | Phase 5 (final review) | D-010 — open the PR now? | D-010 reversed: draft PR #17 opened into initial-design, so CI runs on it; marked ready after the close | keep no PR | user: "push and open PR" | — |
+| D-012 | 2026-12-20T01:00:15+00:00 | ruling | Phase 5 (final review round 2) | Q4 (MEDIUM): defer, fix now or drop — fix now goes past review_max_rounds: 2 | Fix now — BF-004, then a Round 3 delta review carrying this as its Cap-decision | defer as a follow-up (the default); drop | user: "Fix now" | — |
 
 **Confirm at**: where an assumption gets its human answer — `demo` (the `[DEMO]` task: anything visible in the running slice) or `final-review` (the owner round). Blocking questions (`spec-kit/references/preflight.md` 6) are asked at once and never wait here.
 
