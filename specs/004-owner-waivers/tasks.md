@@ -22,7 +22,7 @@
 - [X] BF-002 fix Q2 — a Taken cell with text after `rule: <id>[ · <subject>]` is not a valid waiver: it lifts nothing and lint warns — spec-kit-mcp-server/speckit/artifacts.py, spec-kit-mcp-server/test_units.py
 - [X] BF-003 fix Q3 — `check-failed` in CHECK_IDS — spec-kit-mcp-server/speckit/scan.py
 
-- [ ] BF-004 fix Q4 — a waiver leaves the out-of-order T ids and AC ids findings errors (each `waivable: False` guard tested) — spec-kit-mcp-server/test_units.py
+- [X] BF-004 fix Q4 — a waiver leaves the out-of-order T ids and AC ids findings errors (each `waivable: False` guard tested) — spec-kit-mcp-server/test_units.py
 
 ## Dependencies & Execution Order
 

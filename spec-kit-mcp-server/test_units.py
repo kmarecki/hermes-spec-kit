@@ -545,6 +545,8 @@ def test_waivers():
         ("tasks", {"specs/f/evidence/acceptance-freeze.json": '{"files": {}, "history": [], "red": {"AC-001": {"failed": 0, "passed": 1}}}'}, "passed in the failing run"),
         ("acceptance_criteria", {"specs/merge-checklist.md": "test_author: fresh\ntest_freeze: hash\n", "a.py": "x\n", "specs/f/evidence/acceptance-freeze.json": '{"files": {"a.py": "' + "0" * 64 + '"}, "history": []}'}, "frozen acceptance tests changed"),
         ("rigor", {"specs/git-conventions.md": "rigor: bogus\n"}, "is not mvp | standard | regulated"),
+        ("tasks", {"specs/f/tasks.md": "# T\n- [ ] T002 a — a.py\n- [ ] T001 b — b.py\n"}, "T ids not ascending"),
+        ("acceptance_criteria", {"specs/f/spec.md": "# S\n**Size**: S\n**Security**: none\n- **AC-002** (FR-001) Given a, When b, Then c — Verify: unit\n- **AC-001** (FR-001) Given a, When b, Then c — Verify: unit\n"}, "AC ids not strictly ascending"),
         ("review_rounds", {"specs/f/review-final.md": "# R\n\n## Round 1 — d — review:codex\n"}, "**Verdict**"),
         ("acceptance_rounds", {"specs/f/acceptance.md": "# A\n\n## Round 1 — d\n"}, "**Result**"),
         ("adr_numbers", {"specs/git-conventions.md": "rigor: regulated\nadr_dir: docs/adr\n", "docs/adr/0001-a.md": "# a\n", "docs/adr/0001-b.md": "# b\n"}, "share a number"),
