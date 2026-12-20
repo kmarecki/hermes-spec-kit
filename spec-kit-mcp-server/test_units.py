@@ -8,7 +8,7 @@ Behaviour through the tools is covered by test_workflow.py.
 Run:  python3 spec-kit-mcp-server/test_units.py
 """
 
-import ast, os, sys, tempfile
+import ast, os, re, sys, tempfile
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -174,7 +174,7 @@ def test_review_rounds():
         facts = review._round_facts(fd)
         check("round facts: number, reviewer, model, verdict, commit — archive first", [(r["round"], r["verdict"]) for r in facts] == [(1, "NOT READY"), (2, "READY"), (3, "NOT READY"), (4, "READY")] and facts[0]["reviewer"] == "review:codex" and facts[0]["model"] == "m-1")
     md = review._facts_md({"ci": [], "implemented_by": ["claude"], "rounds": [], "bugs_verified_by": {}, "claimed_unverified": [], "follow_ups": [], "unconfirmed_assumptions": [], "health": 100})
-    check("the facts block says 'none' rather than leaving a line out", md.count("\n- ") == 6 and "none cited" in md and "Health" not in md, md)
+    check("the facts block says 'none' rather than leaving a line out", md.count("\n- ") == 7 and "none cited" in md and "- Waivers: none" in md and "Health" not in md, md)
 
 
 def test_epic_files():
@@ -482,6 +482,95 @@ def test_regulated_lint():
     check("no final_review key: the latest round must still be another agent's", any("another agent" in m for m in e), str(e))
     e = errors({"specs/git-conventions.md": "rigor: standard\n", "specs/merge-checklist.md": "final_review: self-check\ntest_freeze: off\n", "specs/f/spec.md": "# S\n**Size**: S\n- **FR-001** x\n", "specs/f/review-final.md": rnd})
     check("rigor standard: none of these is an error", not e, str(e))
+
+
+def test_waivers():
+    print("\n═══ waivers: the owner lifts one lint rule for one feature ═══")
+    from speckit import state
+    head = "| ID | Date (UTC) | Kind | Phase | Question | Taken | Alternative not taken | Source | Confirm at |\n|---|---|---|---|---|---|---|---|---|\n"
+    row = lambda taken, source, n=1: f"| D-{n:03d} | 2026-12-19 | waiver | Phase 6 | test_author: fresh — AC-001's test came with the fix | {taken} | write a fresh test | {source} | — |\n"
+    user = 'user (2026-12-19): "i allowe so close reopen"'
+    tasks = "# T\n**Implemented-by**: claude\n**Tests-by**: claude\n- [X] T001 [TEST] [AC-001] x — a.py\n- [X] T002 [TEST] [AC-001] y — b.py\n"
+    base = {"specs/git-conventions.md": "rigor: regulated\n", "specs/merge-checklist.md": "test_author: fresh\n",
+            "specs/f/spec.md": "# S\n**Size**: S\n**Security**: none\n- **AC-001** (FR-001) Given a, When b, Then c — Verify: unit\n", "specs/f/tasks.md": tasks}
+
+    def run(files, feature="f"):
+        with project(files):
+            return lint.run_lint(feature, state._derive(feature))
+    ta = lambda fs: [f for f in fs if "test_author" in f["msg"]]
+    fs = run(base)
+    check("AC-001 every lint finding names its rule", fs and all(f.get("rule") for f in fs), str([f for f in fs if not f.get("rule")]))
+    check("AC-001 regulated + test_author: fresh + Tests-by = implementer → an error of rule test_author", ta(fs) and all(f["severity"] == "error" and f.get("rule") == "test_author" for f in ta(fs)), str(ta(fs)))
+    errors_before = sum(f["severity"] == "error" for f in fs)
+    fs = run({**base, "specs/f/decisions.md": head + row("rule: test_author · AC-001", user)})
+    w = ta(fs)
+    check("AC-001 a waiver quoting the user (the brief's form, subject AC-001) turns it into a warning naming D-001",
+          w and all(f["severity"] == "warning" and f.get("waived_by") == "D-001" and "waived by D-001" in f["msg"] and "i allowe so close reopen" in f["msg"] for f in w), str(w))
+    check("AC-001   one error fewer, nothing else changed", sum(f["severity"] == "error" for f in fs) == errors_before - len(w), str(fs))
+    with project({**base, "specs/f/decisions.md": head + row("rule: test_author", user)}):
+        probs = state._regulated_lint_problems(state._derive("f"))
+    check("AC-001   the regulated close no longer counts it", not any("test_author" in p for p in probs), str(probs))
+    for label, source in (("an agent: source", "agent:claude"), ("no quoted words", "user (2026-12-19)")):
+        fs = run({**base, "specs/f/decisions.md": head + row("rule: test_author", source)})
+        check(f"AC-001 {label} lifts nothing", ta(fs) and all(f["severity"] == "error" for f in ta(fs)), str(ta(fs)))
+        check(f"AC-001   and lint warns about the row", any(f.get("rule") == "waivers" and "D-001" in f["msg"] for f in fs), str(fs))
+    fs = run({**base, "specs/f/decisions.md": head + row("rule: test_author", user).replace("| waiver |", "| ruling |")})
+    check("AC-001 a ruling row is not a waiver", all(f["severity"] == "error" for f in ta(fs)), str(ta(fs)))
+    dup = {**base, "specs/merge-checklist.md": "", "specs/f/tasks.md": "# T\n- [ ] T001 a — a.py\n- [ ] T001 b — b.py\n"}
+    fs = run({**dup, "specs/f/decisions.md": head + row("rule: tasks", user)})
+    d = [f for f in fs if "duplicate" in f["msg"]]
+    check("AC-001 duplicate ids are not waivable", d and all(f["severity"] == "error" and not f.get("waived_by") for f in d), str(d))
+    fs = run({**base, "specs/f/decisions.md": head + row("rule: review_rounds", user) + row("rule: nonsense", user, 2)})
+    msgs = [f["msg"] for f in fs if f.get("rule") == "waivers"]
+    check("AC-001 a waiver naming a non-waivable or an unknown rule → a warning about the row", any("D-001" in m for m in msgs) and any("D-002" in m for m in msgs)
+          and all(f["severity"] == "warning" for f in fs if f.get("rule") == "waivers"), str(msgs))
+    green = lambda fs: [f for f in fs if "-green" in f["msg"]]
+    fs = run({**base, "specs/merge-checklist.md": "", "specs/f/decisions.md": head + row("rule: tasks · T009", user)})
+    check("AC-001 a subject narrows the waiver: T009 does not lift the finding about T001", green(fs) and all(f["severity"] == "error" for f in green(fs)), str(green(fs)))
+    fs = run({**base, "specs/merge-checklist.md": "", "specs/f/decisions.md": head + row("rule: tasks · T001", user)})
+    check("AC-001   …T001 does", green(fs) and all(f["severity"] == "warning" for f in green(fs)), str(green(fs)))
+    two = {**base, "specs/f/decisions.md": head + row("rule: test_author", user), "specs/g/spec.md": base["specs/f/spec.md"], "specs/g/tasks.md": tasks}
+    fs = run(two, "g")
+    check("AC-001 another feature of the same project keeps the error", ta(fs) and all(f["severity"] == "error" for f in ta(fs)), str(ta(fs)))
+    with project({**base, "specs/f/decisions.md": head + row("rule: test_author · AC-001", user) + row("rule: tasks", "agent:claude", 2)}):
+        ws = artifacts._waivers(Path("specs/f")) if hasattr(artifacts, "_waivers") else []
+    check("AC-001 the parser reads rule, subject, words and validity",
+          [(x["id"], x["rule"], x["subject"], x["words"], x["valid"]) for x in ws] == [("D-001", "test_author", "AC-001", "i allowe so close reopen", True), ("D-002", "tasks", None, None, False)], str(ws))
+
+    for source in ('agent:claude "i allowe so close reopen"', 'agent:claude relaying user: "ok"'):
+        fs = run({**base, "specs/f/decisions.md": head + row("rule: test_author", source)})
+        check(f"BF-001 an agent source lifts nothing, quoted words or not: {source}", ta(fs) and all(f["severity"] == "error" and not f.get("waived_by") for f in ta(fs)), str(ta(fs)))
+    integrity = [
+        ("bugs", {"specs/f/bugs.md": "# B\n\n### BUG-002: b\n- **Status**: open\n\n### BUG-001: a\n- **Status**: open\n"}, "BUG ids not strictly ascending"),
+        ("tasks", {"specs/f/evidence/acceptance-freeze.json": '{"files": {}, "history": [], "red": {"AC-001": {"failed": 0, "passed": 1}}}'}, "passed in the failing run"),
+        ("acceptance_criteria", {"specs/merge-checklist.md": "test_author: fresh\ntest_freeze: hash\n", "a.py": "x\n", "specs/f/evidence/acceptance-freeze.json": '{"files": {"a.py": "' + "0" * 64 + '"}, "history": []}'}, "frozen acceptance tests changed"),
+        ("rigor", {"specs/git-conventions.md": "rigor: bogus\n"}, "is not mvp | standard | regulated"),
+        ("tasks", {"specs/f/tasks.md": "# T\n- [ ] T002 a — a.py\n- [ ] T001 b — b.py\n"}, "T ids not ascending"),
+        ("acceptance_criteria", {"specs/f/spec.md": "# S\n**Size**: S\n**Security**: none\n- **AC-002** (FR-001) Given a, When b, Then c — Verify: unit\n- **AC-001** (FR-001) Given a, When b, Then c — Verify: unit\n"}, "AC ids not strictly ascending"),
+        ("review_rounds", {"specs/f/review-final.md": "# R\n\n## Round 1 — d — review:codex\n"}, "**Verdict**"),
+        ("acceptance_rounds", {"specs/f/acceptance.md": "# A\n\n## Round 1 — d\n"}, "**Result**"),
+        ("adr_numbers", {"specs/git-conventions.md": "rigor: regulated\nadr_dir: docs/adr\n", "docs/adr/0001-a.md": "# a\n", "docs/adr/0001-b.md": "# b\n"}, "share a number"),
+    ]
+    for rule, extra, needle in integrity:
+        fs = run({**base, **extra, "specs/f/decisions.md": head + row(f"rule: {rule}", user)})
+        hit = [f for f in fs if needle in f["msg"]]
+        check(f"BF-001 a waiver for {rule} leaves its record-integrity finding an error ({needle})", hit and all(f["severity"] == "error" and not f.get("waived_by") for f in hit), str(hit or [f["msg"][:80] for f in fs]))
+    with project({**base, "specs/f/decisions.md": head + row("rule: test_author", user) + row("rule: tasks", "agent:claude", 2) + row("rule: nonsense", user, 3)}):
+        fw = review._facts(Path("specs/f"), [], [])["waivers"]
+    check("BF-001 facts.waivers lists the valid rows only (an unknown rule is still listed: it is the owner's, and lint warns)", [w["id"] for w in fw] == ["D-001", "D-003"], str(fw))
+    emitted = set()
+    for node in ast.walk(ast.parse((HERE / "speckit" / "scan.py").read_text())):
+        if isinstance(node, ast.Dict):
+            for k, v in zip(node.keys, node.values):
+                if isinstance(k, ast.Constant) and k.value == "check":
+                    emitted |= {n.value for n in ast.walk(v) if isinstance(n, ast.Constant) and isinstance(n.value, str) and re.fullmatch(r"[a-z]+(-[a-z]+)+", n.value)}
+    emitted |= {name for name, _, _ in scan._SCAN_LINE_PATTERNS}
+    check("BF-003 every check id diff_scan emits is in CHECK_IDS (a waiver may name it)", emitted and emitted <= set(scan.CHECK_IDS), str(sorted(emitted - set(scan.CHECK_IDS))))
+    for taken in ("rule: tasks, T009", "rule: tasks for T009", "rule: test_author · AC-001 — because the fix came first"):
+        with project({**base, "specs/f/decisions.md": head + row(taken, user)}):
+            w = artifacts._waivers(Path("specs/f"))[0]
+        fs = run({**base, "specs/merge-checklist.md": "", "specs/f/decisions.md": head + row(taken, user)})
+        check(f"BF-002 text after the rule or subject makes the row invalid: {taken!r}", not w["valid"] and any(f.get("rule") == "waivers" and "D-001" in f["msg"] for f in fs), str(w))
 
 
 def test_tool_guard():
@@ -1225,7 +1314,7 @@ def test_loop_report():
 def main():
     print("═" * 55 + "\n  spec-kit — unit tests of the speckit package\n" + "═" * 55)
     for t in (test_package_shape, test_globs, test_settings_parser, test_freeze_digest, test_artifact_parsers, test_review_rounds, test_epic_files,
-              test_fail_closed_parsing, test_rigor_cannot_be_lowered_silently, test_close_gate, test_phase_holds_with_bugs, test_blocked_and_stop, test_cold_evidence, test_scan_and_staleness, test_regulated_lint, test_tool_guard, test_test_integrity, test_existing_projects, test_project_checks, test_change_record_draft, test_lean_evidence_and_ui_acceptance, test_final_review_round, test_recheck_round, test_five_gaps, test_duplicate_adr_numbers, test_discovery_state, test_loop_report):
+              test_fail_closed_parsing, test_rigor_cannot_be_lowered_silently, test_close_gate, test_phase_holds_with_bugs, test_blocked_and_stop, test_cold_evidence, test_scan_and_staleness, test_regulated_lint, test_waivers, test_tool_guard, test_test_integrity, test_existing_projects, test_project_checks, test_change_record_draft, test_lean_evidence_and_ui_acceptance, test_final_review_round, test_recheck_round, test_five_gaps, test_duplicate_adr_numbers, test_discovery_state, test_loop_report):
         try:
             t()
         except Exception as e:                                   # a crash is a failure, with its trace

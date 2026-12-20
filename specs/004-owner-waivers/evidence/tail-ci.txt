@@ -1,0 +1,7 @@
+RESULT: FAIL
+no run — the pipeline did not start for the head commit eedc7e6e29606064f9d19a8de30dc6d5dbd7bb7b (pushed 2026-12-19T23:29:28Z; committed 2026-12-20T01:18:45+02:00)
+reason: .github/workflows/mcp-tests.yml triggers on push to branches ["*"], which matches no branch name with a "/",
+        so on feat/004-owner-waivers only a pull request starts it (as for 001–003: their ci: runs are pull_request events)
+checked: gh run list --branch feat/004-owner-waivers → [] (no run of any workflow)
+noted for the final review: ci_before_pr: required needs a ci:<run> on the reviewed commit — it comes with the PR
+local: the three suites pass on this commit (evidence/feature-green.txt)

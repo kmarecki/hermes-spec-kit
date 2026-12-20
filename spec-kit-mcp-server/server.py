@@ -321,7 +321,8 @@ def close_feature(feature: str) -> str:
     spec.md has ACs; after-review: no criterion deferred or manual-unconfirmed), the final
     review READY / READY-WITH-FOLLOWUPS on the current code with its approval and cap decision
     where required, a ci:<run> when ci_before_pr is required, and under rigor regulated no lint
-    error. On success returns facts / facts_md — paste facts_md into close.md's `## Facts`,
+    error (a waived rule's findings are warnings). On success returns facts / facts_md, which
+    list every waiver — paste facts_md into close.md's `## Facts`,
     including its last line `- Gate: passed …`, which keeps the feature closed. Reports
     claimed-unverified bugs. Writes nothing.
 
@@ -470,7 +471,9 @@ def lint_artifacts(feature: str) -> str:
     """Lint bugs.md, tasks.md, history.md, spec.md ACs, acceptance.md and review-final.md
     against the spec-kit schema: status vocabulary, Verified-by on verified bugs, Evidence on claimed bugs,
     ascending ids, summary-table counts, probes per [SEAM], RED files per done [TEST],
-    round headers, history header present. Returns findings; call before every commit.
+    round headers, history header present. Each finding names its rule; a decisions.md `waiver`
+    row quoting the owner turns that rule's errors into warnings (waived_by). Returns findings;
+    call before every commit.
 
     Args:
         feature: Feature ID
@@ -674,7 +677,8 @@ def diff_scan(feature: str, base: str = None) -> str:
     code outside specs/ only): merge conflicts against base, conflict markers, secrets and
     private keys, focused tests, debugger statements, new TODO/FIXME, forbidden files
     (.pfx/.pem/.bacpac/.env…), files over 1 MB, and changed files that tasks.md/plan.md never
-    name (unplanned changes). Read-only. The final review saves this output as evidence.
+    name (unplanned changes). A decisions.md `waiver` row lifts a check's error, never a
+    conflict, secret or forbidden file. Read-only. The final review saves this output as evidence.
 
     Args:
         feature: Feature ID

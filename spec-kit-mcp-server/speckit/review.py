@@ -3,7 +3,7 @@
 import re
 from pathlib import Path
 
-from .artifacts import _assumptions, _implemented_by, _parse_acs, _parse_bugs, _parse_tasks, _task_label, _task_mark
+from .artifacts import _assumptions, _implemented_by, _waivers, _parse_acs, _parse_bugs, _parse_tasks, _task_label, _task_mark
 from .freeze import _freeze, _never_failed
 from .core import (
     ACCEPTANCE, CLOSE_DOCS, FINAL_REVIEW, PASSING_VERDICTS, VERIFIED_BY_RE, _ACC_COMMIT_RE, _ACC_RESULT_RE,
@@ -72,6 +72,7 @@ def _facts(fd, tasks, bugs):
             "claimed_unverified": [b["id"] for b in bugs if b["status"] == "claimed"],
             "follow_ups": follow,
             "unconfirmed_assumptions": sorted(pending["demo"] + pending["final-review"] + pending["unset"]),
+            "waivers": [{k: w[k] for k in ("id", "rule", "subject", "words")} for w in _waivers(fd) if w["valid"]],
             "health": _health(fd, tasks, bugs, _parse_acs(fd))}
 
 
@@ -89,7 +90,13 @@ def _facts_md(facts, extra=""):
         + (f" · claimed, unverified: {', '.join(facts['claimed_unverified'])}" if facts["claimed_unverified"] else ""),
         f"- Open follow-ups: {'; '.join(facts['follow_ups']) or 'none'}",
         f"- Unconfirmed assumptions: {', '.join(facts['unconfirmed_assumptions']) or 'none'}",
+        f"- Waivers: {_waivers_line(facts.get('waivers'))}",
     ] + ([extra] if extra else [])) + "\n"
+
+
+def _waivers_line(waivers):
+    """The honoured waivers in one line: row, rule, subject, the human's words."""
+    return "; ".join(f"{w['id']} {w['rule']}" + (f" · {w['subject']}" if w["subject"] else "") + f" — user: \"{w['words']}\"" for w in waivers or []) or "none"
 
 
 def _acceptance_round(fd):
@@ -367,6 +374,7 @@ def _change_record_md(fd, facts_md=None):
         ("Reviewed by", f"agent rounds, models and CI runs: {where} · human PR reviewer: [FILL: name / pending]"),
         ("Verification", verification),
         ("Decisions", f"rulings {', '.join(rulings) or 'none'} · ADRs: [FILL: NNNN / none] · unconfirmed assumptions: {where}"),
+        ("Waivers", _waivers_line([w for w in _waivers(fd) if w["valid"]])),
         ("Deployment approval", "[FILL: who / pipeline run / pending]"),
         ("Rollback", "[FILL: revert PR / redeploy previous artefact / data rollback steps; \"forward-only because …\"]"),
         ("Known follow-ups", f"deferred findings: {where} · deferred ACs, open bugs: [FILL: ids / none]"),

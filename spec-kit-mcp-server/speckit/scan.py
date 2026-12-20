@@ -5,7 +5,7 @@ a new check is a new function added to it."""
 import re
 from pathlib import Path
 
-from .artifacts import _parse_acs
+from .artifacts import _apply_waivers, _parse_acs, _waivers
 from .core import _feature_dir, _git, _now
 from .gitstate import _matching
 from .review import _check_findings
@@ -264,6 +264,14 @@ CHECKS = [
 ]
 
 
+# Every id a finding's "check" carries — a waiver names one of these. Conflicts, secrets and
+# forbidden files are never waivable.
+CHECK_IDS = tuple(name for name, _, _ in _SCAN_LINE_PATTERNS) + (
+    "behind-base", "check-failed", "check-not-run", "forbidden-file", "large-file", "merge-conflict", "missed-trigger",
+    "test-file-deleted", "tests-removed", "unplanned-change")
+NOT_WAIVABLE = ("merge-conflict", "conflict-marker", "private-key", "aws-access-key", "secret-assignment", "forbidden-file")
+
+
 def run_scan(feature, base=None):
     """The scan's result as a dict (the diff_scan tool returns it as JSON)."""
     resolved = _resolve_range(feature, base)
@@ -275,6 +283,7 @@ def run_scan(feature, base=None):
         for f in findings:
             if f["check"] in _TEST_INTEGRITY_CHECKS:
                 f["severity"] = "error"
+    _apply_waivers(findings, _waivers(c.fd), "check", NOT_WAIVABLE)
     errors = sum(f["severity"] == "error" for f in findings)
     return {"success": errors == 0, "base": c.base, "merge_base": c.mb[:12], "behind_base": c.behind, "files_changed": len(c.changed),
                   "errors": errors, "warnings": sum(f["severity"] == "warning" for f in findings),

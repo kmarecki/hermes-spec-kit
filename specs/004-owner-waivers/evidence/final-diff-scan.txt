@@ -1,0 +1,7 @@
+RESULT: FAIL (1 error: private-key — the AC-001 fixture literal, judged a false positive in review-final.md Round 1 §5 G5; the delta does not touch it)
+# diff_scan(feature="004-owner-waivers", base="origin/initial-design") — the installed (pre-change) server
+UTC: 2026-12-20T01:02:27+00:00 · commit: 2b6423f · merge-base: a8685714f96c · behind_base: 0 · files_changed: 17 (outside specs/)
+errors: 1 · warnings: 1 · merge-conflict: none · unplanned-change: none
+- error   private-key  spec-kit-mcp-server/test_workflow.py:1905  (Path(root) / "keys/dev.txt").write_text("-----BEGIN RSA PRIVATE KEY-----\n")
+          → the AC-001 diff_scan fixture: a PEM header line only, no key body, written into a temp project
+- warning todo         spec-kit-mcp-server/README.md:65  the diff_scan row's description names "TODO/FIXME" (documentation, not a marker)

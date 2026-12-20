@@ -1,13 +1,13 @@
 """lint_artifacts: one function per rule. A rule takes the LintContext and returns its findings
-({file, severity: error | warning, msg}); RULES is the registry — a new rule is a new function
+({file, severity: error | warning, msg}; run_lint adds the rule id); RULES is the registry — a new rule is a new function
 added to it, no existing rule changes."""
 
 import re
 from pathlib import Path
 
 from .artifacts import (
-    _FIXTURE_RE, _PROBE_NAME_RE, _ac_test_tasks, _asks, _assumptions, _decision_nums, _decisions, _epic_of, _ref_key,
-    _implemented_by, _implementing_models, _model_id, _modules_of, _parse_acs, _parse_bugs, _parse_results, _parse_tasks, _task_mark,
+    _FIXTURE_RE, _PROBE_NAME_RE, _ac_test_tasks, _apply_waivers, _asks, _assumptions, _decision_nums, _decisions, _epic_of, _ref_key,
+    _implemented_by, _implementing_models, _model_id, _modules_of, _parse_acs, _parse_bugs, _parse_results, _parse_tasks, _task_mark, _waivers,
 )
 from .core import (
     _BLOCKED_ANY_RE, _BLOCKED_RE, _INLINE_CODE_RE,
@@ -20,6 +20,7 @@ from .core import (
 from .epics import SECURITY_LEVELS, _epic_defaults, _epic_features_file, _epic_followups
 from .freeze import _changed_since_red, _freeze, _frozen_changed, _never_failed
 from .gitstate import _matching
+from .scan import CHECK_IDS, NOT_WAIVABLE as SCAN_NOT_WAIVABLE
 from .review import _check_findings, _closed_before_gate, _IMAGE_EXT, _ROUND_MODEL_RE, _ROUND_REVIEWER_RE, _final_review, _last_round_text
 from .settings import (
     KEY_SPECS, PROFILE_TEMPLATE, _checklist, _conventions, _duplicate_adr_msg, _process, _project_rigor, _review_run,
@@ -46,7 +47,7 @@ def _rule_bugs(c):
         bugs = _parse_bugs(text)
         nums = [b["num"] for b in bugs]
         if nums != sorted(nums) or len(set(nums)) != len(nums):
-            findings.append({"file": "bugs.md", "severity": "error", "msg": f"BUG ids not strictly ascending: {nums}"})
+            findings.append({"file": "bugs.md", "severity": "error", "waivable": False, "msg": f"BUG ids not strictly ascending: {nums}"})
         for b in bugs:
             if b["raw_status"] not in BUG_STATUSES:
                 sev = "warning" if b["raw_status"] in LEGACY_BUG_STATUSES else "error"
@@ -244,14 +245,14 @@ def _rule_tasks(c):
                 if not _FAIL_SIGNAL_RE.search(_ZERO_FAIL_RE.sub("", raw)) and not points_elsewhere and not _RED_NOTE_RE.search(raw):
                     findings.append({"file": f"evidence/{name}", "severity": red_sev, "msg": "the RED file shows no failing test — it must show the tests failing because the behaviour is missing (run them before the implementation, or with it reverted); a characterisation test that is green by design says so in the file, and a file that only points at the run names that file"})
         for ac in _never_failed(fd):
-            findings.append({"file": FREEZE_FILE, "severity": "error", "msg": f"{ac}: its tests passed in the failing run (without the implementation) — a test that cannot fail proves nothing; fix the test and record the run again"})
+            findings.append({"file": FREEZE_FILE, "severity": "error", "waivable": False, "msg": f"{ac}: its tests passed in the failing run (without the implementation) — a test that cannot fail proves nothing; fix the test and record the run again"})
         for kind in ("T", "BF"):
             nums = [t["num"] for t in tasks if t["kind"] == kind]
             if nums != sorted(nums):
-                findings.append({"file": "tasks.md", "severity": "error", "msg": f"{kind} ids not ascending: {nums}"})
+                findings.append({"file": "tasks.md", "severity": "error", "waivable": False, "msg": f"{kind} ids not ascending: {nums}"})
             dup = {n for n in nums if nums.count(n) > 1}
             if dup:
-                findings.append({"file": "tasks.md", "severity": "error", "msg": f"duplicate {kind} ids: {sorted(dup)}"})
+                findings.append({"file": "tasks.md", "severity": "error", "waivable": False, "msg": f"duplicate {kind} ids: {sorted(dup)}"})
     return findings
 
 
@@ -366,7 +367,7 @@ def _rule_acceptance_criteria(c):
     if acs:
         nums = [a["num"] for a in acs]
         if nums != sorted(nums) or len(set(nums)) != len(nums):
-            findings.append({"file": "spec.md", "severity": "error", "msg": f"AC ids not strictly ascending: {nums}"})
+            findings.append({"file": "spec.md", "severity": "error", "waivable": False, "msg": f"AC ids not strictly ascending: {nums}"})
         for a in acs:
             if a["level"] not in AC_LEVELS:
                 findings.append({"file": "spec.md", "severity": "error", "msg": f"{a['id']}: 'Verify: <{'|'.join(AC_LEVELS)}>' missing or unknown ({a['level']})"})
@@ -390,7 +391,7 @@ def _rule_acceptance_criteria(c):
                     findings.append({"file": "tasks.md", "severity": "error", "msg": f"{a['id']} (Verify: {a['level']}) has no '[TEST] [{a['id']}]' task"})
         changed = _frozen_changed(fd)
         if changed:
-            findings.append({"file": FREEZE_FILE, "severity": "error", "msg": f"frozen acceptance tests changed: {changed} — revert, or re-freeze with the user's approval (acceptance_freeze refreeze=true)"})
+            findings.append({"file": FREEZE_FILE, "severity": "error", "waivable": False, "msg": f"frozen acceptance tests changed: {changed} — revert, or re-freeze with the user's approval (acceptance_freeze refreeze=true)"})
         drift = _changed_since_red(fd)
         if drift:
             findings.append({"file": FREEZE_FILE, "severity": "warning", "msg": f"AC tests changed since RED: {drift} — test_freeze: diff: the final review reads their diff (git log -p -- <file>) and says whether a change weakens a criterion"})
@@ -648,7 +649,7 @@ def _rule_rigor(c):
     spec_rigor = _spec_rigor(fd)
     project_rigor = _project_rigor()
     if conv.get("rigor") and _rigor_name(conv["rigor"]) is None:
-        findings.append({"file": "specs/git-conventions.md", "severity": "error", "msg": f"rigor: {conv['rigor']} is not mvp | standard | regulated — read as standard; write one of the three"})
+        findings.append({"file": "specs/git-conventions.md", "severity": "error", "waivable": False, "msg": f"rigor: {conv['rigor']} is not mvp | standard | regulated — read as standard; write one of the three"})
     if spec_rigor and RIGOR_LEVELS.index(spec_rigor) < RIGOR_LEVELS.index(project_rigor) and not _rigor_ruling(fd):
         findings.append({"file": "spec.md", "severity": "error", "msg": f"**Rigor**: {spec_rigor} would lower the project's {project_rigor} — refused: the feature runs at {project_rigor} until decisions.md has a `ruling` row naming Rigor with the owner's quoted words (references/rigor.md)"})
     if conv.get("blocked_branches", "").lower() == "none" and project_rigor != "mvp":
@@ -725,6 +726,24 @@ def _rule_history(c):
     return findings
 
 
+def _rule_waivers(c):
+    """decisions.md `waiver` rows that lift nothing: no rule, no human's quoted words, a rule that
+    does not exist or one that cannot be waived (references/rigor.md, Waivers)."""
+    findings = []
+    known = set(LINT_RULE_IDS) | set(CHECK_IDS)
+    for w in _waivers(c.fd):
+        if not w["valid"]:
+            msg = f"{w['id']}: the waiver {w['why']} — it lifts nothing"
+        elif w["rule"] not in known:
+            msg = f"{w['id']}: the waiver names '{w['rule']}', which is no lint rule and no diff_scan check — it lifts nothing (the rule id is in each finding: rule / check)"
+        elif w["rule"] in NOT_WAIVABLE_RULES or w["rule"] in SCAN_NOT_WAIVABLE:
+            msg = f"{w['id']}: '{w['rule']}' cannot be waived — it says the record itself is wrong, or it guards conflicts and secrets; fix it"
+        else:
+            continue
+        findings.append({"file": "decisions.md", "severity": "warning", "msg": msg})
+    return findings
+
+
 RULES = [
     _rule_evidence_size,
     _rule_ui_acceptance,
@@ -754,10 +773,23 @@ RULES = [
     _rule_security,
     _rule_close_docs,
     _rule_history,
+    _rule_waivers,
 ]
+
+LINT_RULE_IDS = tuple(r.__name__.removeprefix("_rule_") for r in RULES)
+# rules whose every finding says the record itself is wrong; the rest mark such findings "waivable": False
+NOT_WAIVABLE_RULES = ("review_rounds", "acceptance_rounds", "adr_numbers")
 
 
 def run_lint(feature, state):
-    """Every finding of every rule, in registry order."""
+    """Every finding of every rule, in registry order, each naming its rule (the function name
+    without _rule_); a valid decisions.md `waiver` turns that rule's errors into warnings."""
     c = LintContext(feature, state)
-    return [f for rule in RULES for f in rule(c)]
+    findings = []
+    for rule, rid in zip(RULES, LINT_RULE_IDS):
+        for f in rule(c):
+            f.setdefault("rule", rid)
+            if rid in NOT_WAIVABLE_RULES:
+                f["waivable"] = False
+            findings.append(f)
+    return _apply_waivers(findings, _waivers(c.fd), "rule")

@@ -1,0 +1,7 @@
+RESULT: PASS
+# 004-owner-waivers — acceptance round 1, the fast suites (also the regression run)
+UTC: 2026-12-20T13:09:37Z · commit: 236a3a2 (code as at 2b6423f; specs only since)
+Command: cd spec-kit-mcp-server && ~/.hermes-venv/bin/python3 test_units.py && … test_workflow.py && … test_skills.py
+test_units.py → exit 0 · 392 passed, 0 failed
+test_workflow.py → exit 0 · 442 passed, 0 failed
+test_skills.py → exit 0 · 362 passed, 0 failed

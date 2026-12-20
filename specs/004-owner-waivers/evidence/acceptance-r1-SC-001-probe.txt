@@ -1,0 +1,18 @@
+RESULT: PASS
+# SC-001 groundwork (supplementary, not an AC): oesgpoint 273 linted by this branch's code, read-only
+UTC: 2026-12-20T13:10:28Z · branch code: 236a3a2 (code as at 2b6423f)
+Source: oesgpoint specs/{git-conventions,merge-checklist,constitution}.md + specs/273-v2-collect-iv/ copied to a scratch dir; oesgpoint untouched
+Command: python3 -I probe273.py (run_lint + _regulated_lint_problems on the copy), before and after one waiver row in the COPY's decisions.md:
+  | D-099 | … | waiver | Phase 6 (close) | … | rule: test_author · AC-001 | … | user (2026-12-19): "i allowe so close reopen" | — |
+
+== as it is (D-008 a ruling) ==
+rigor: regulated · status: closed
+  error   rule=test_author waived_by=None :: test_author: fresh but **Tests-by**: michal-pesta implemented the feature — name another agent, or 'michal-pesta (fresh context: yes)' for a sub-agent
+lint errors: 1 · regulated-close lint problems: 1
+
+== with the waiver row (scratch copy only) ==
+rigor: regulated · status: closed
+  warning rule=test_author waived_by=D-099 :: waived by D-099 (user: "i allowe so close reopen") — test_author: fresh but **Tests-by**: michal-pesta implemented the feature — name another agent, o
+lint errors: 0 · regulated-close lint problems: 0
+
+Note: SC-001 itself (oesgpoint closes 273 with D-008 as a waiver row) happens in oesgpoint after this merge and the reinstall.

@@ -1,0 +1,26 @@
+RESULT: FAIL
+# 004-owner-waivers — the failing run (RED), before any implementation
+UTC: 2026-12-19T22:45:05Z · commit: 960186a + the uncommitted tests
+Command 1: ~/.hermes-venv/bin/python3 test_units.py   (test_waivers)
+  ✗ AC-001 every lint finding names its rule  [{'file': 'tasks.md', 'severity': 'error', 'msg': "test_author: fresh but **Tests-by**: claude implemented the feature — name anot
+  ✗ AC-001 regulated + test_author: fresh + Tests-by = implementer → an error of rule test_author  [{'file': 'tasks.md', 'severity': 'error', 'msg': "test_author: fresh but **T
+  ✗ AC-001 a waiver quoting the user (the brief's form, subject AC-001) turns it into a warning naming D-001  [{'file': 'tasks.md', 'severity': 'error', 'msg': "test_author: fres
+  ✗ AC-001   one error fewer, nothing else changed  [{'file': 'tasks.md', 'severity': 'error', 'msg': "test_author: fresh but **Tests-by**: claude implemented the feature — nam
+  ✗ AC-001   the regulated close no longer counts it  ["lint error (rigor regulated closes on a clean lint) — tasks.md: test_author: fresh but **Tests-by**: claude implemented 
+  ✗ AC-001   and lint warns about the row  [{'file': 'tasks.md', 'severity': 'error', 'msg': "test_author: fresh but **Tests-by**: claude implemented the feature — name another
+  ✗ AC-001   and lint warns about the row  [{'file': 'tasks.md', 'severity': 'error', 'msg': "test_author: fresh but **Tests-by**: claude implemented the feature — name another
+  ✗ AC-001 a waiver naming a non-waivable or an unknown rule → a warning about the row  []
+  ✗ AC-001   …T001 does  [{'file': 'tasks.md', 'severity': 'error', 'msg': "T001 [TEST] marked done but evidence/ has no *-green* file — save the phase's passing run (referen
+  ✗ AC-001 the parser reads rule, subject, words and validity  []
+  FAILURES: 10 check(s) failed
+
+Command 2: ~/.hermes-venv/bin/python3 -c 'anyio.run(run_in_tmp, test_waivers)'   (test_workflow.py)
+  ✓ AC-001 regulated: missed-trigger and private-key are errors
+  ✗ AC-001 a missed-trigger waiver makes it a warning naming D-001  [{"check": "private-key", "severity": "error", "file": "keys/dev.txt:1", "msg": "-----BEGIN RSA PRIVATE KEY---
+  ✓ AC-001   a private-key waiver lifts nothing
+  ✓ AC-002 without a waiver the regulated close is refused on the test_author lint error
+  ✗ AC-002 with the waiver the close succeeds  {"error": "Cannot close: lint error (rigor regulated closes on a clean lint) \u2014 tasks.md: test_author: fresh but **Tests-by**: 
+  ✗ AC-002   facts.waivers names the row, rule, subject and words  null
+  ✗ AC-002   facts_md carries the Waivers line  
+  ✗ AC-002   the drafted change record has a Waivers row  # Change Record: Spec
+  FAILURES: 5
