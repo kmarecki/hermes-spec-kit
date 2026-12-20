@@ -1,6 +1,6 @@
 # Feature Specification: Owner waivers for lint rules
 
-**Feature Branch**: feat/004-owner-waivers · **Created**: 2026-12-19 · **Status**: Draft
+**Feature Branch**: feat/004-owner-waivers · **Created**: 2026-12-19 · **Status**: Closed
 **Size**: S — the owner's ruling (D-001); one mechanism (a decisions.md kind read by lint, the diff scan and the close facts), one additive format change
 **Input**: oesgpoint 273's reopen, 2026-12-19: under `rigor: regulated` a lint error blocks the close, and `test_author: fresh` cannot be met truthfully for AC-001 (its only test came with the fix). The owner allowed it ("i allowe so close reopen"), but the server has no way to record that, so the feature stays `close-blocked` unless the agent writes a false "(fresh context: yes)". The owner asked for a manual, per-feature bypass that is never silent.
 
