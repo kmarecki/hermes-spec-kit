@@ -1,5 +1,5 @@
 RESULT: PASS
-gh run view 50554967394 --json databaseId,headSha,status,conclusion,jobs
-2026-12-20T00:26:40Z
-ci:50554967394 · source commit 6d284bf (REVIEWED_COMMIT) · workflow mcp-tests.yml · completed / success
+gh run view 50561422900 --json databaseId,headSha,status,conclusion,jobs
+2026-12-20T00:55:10Z
+ci:50561422900 · source commit 1459cdb (REVIEWED_COMMIT) · workflow mcp-tests.yml · completed / success
 job test: success

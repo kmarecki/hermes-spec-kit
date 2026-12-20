@@ -1,6 +1,6 @@
 RESULT: PASS
 $ cd spec-kit-mcp-server && ~/.hermes-venv/bin/python3 test_units.py && ~/.hermes-venv/bin/python3 test_workflow.py && ~/.hermes-venv/bin/python3 test_skills.py
-exit: 0 · commit: 6d284bf · started: 2026-12-20T00:26:13Z · took: 23s
+exit: 0 · commit: 1459cdb · started: 2026-12-20T00:49:46Z · took: 26s
 ---
 ═══════════════════════════════════════════════════════
   spec-kit — unit tests of the speckit package
@@ -70,13 +70,17 @@ exit: 0 · commit: 6d284bf · started: 2026-12-20T00:26:13Z · took: 23s
   ✓ 5→6 blocked by a FAIL round
 [… 385 lines left out …]
   ✓ 3: a feature closed before the rule is not failed for a missing final-ci.txt
-[… 123 lines left out …]
+[… 125 lines left out …]
   ✓ AC-001 a command that exits non-zero: RESULT: FAIL and its exit code
 [… 2 lines left out …]
   ✓ AC-001 a command that cannot run (exit 127) says so
 [… 6 lines left out …]
   ✓ AC-002   failing lines of several runners from the middle are kept
-[… 359 lines left out …]
+[… 22 lines left out …]
+  ✓ AC-008 a captured failing run is judged by its output: words in its header (exit 1, ValueError) do not make it a failing run
+  ✓ AC-008 a captured failing run whose command passed is reported even when its output prints FAILED
+  ✓ AC-008 a captured failing run whose command could not run is reported even when its output prints FAILED
+[… 347 lines left out …]
 ═══ Profile keys: server ↔ rigor.md ↔ templates ═══
   ✓ every server key is documented once: rigor.md's keys table, or acceptance.md for the delivery keys
   ✓   and not in both

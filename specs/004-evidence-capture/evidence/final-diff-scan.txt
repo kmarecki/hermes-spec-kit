@@ -1,6 +1,5 @@
-RESULT: FAIL
-mcp_spec_kit_diff_scan(feature="004-evidence-capture") — base origin/initial-design, merge base a8685714f96c, HEAD 6d284bf
-2026-12-20T00:31:44Z
-success: false · behind_base: 0 · files_changed: 19 · errors: 1 · warnings: 0
-error focused-test user-guide.md:716 — "start time, and the output cut to fit (`src/references/evidence.md`)."
-no merge-conflict, secret, forbidden-file, unplanned-file, skipped-test, tests-removed or test-file-deleted finding
+RESULT: PASS
+mcp_spec_kit_diff_scan(feature="004-evidence-capture") — base origin/initial-design, merge base a8685714f96c, HEAD 1459cdb
+2026-12-20T00:55:09Z
+success: true · behind_base: 0 · files_changed: 19 · errors: 0 · warnings: 0
+no merge-conflict, secret, forbidden-file, focused-test, unplanned-file, skipped-test, tests-removed or test-file-deleted finding
