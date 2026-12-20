@@ -1,0 +1,7 @@
+RESULT: PASS
+Command: cd spec-kit-mcp-server && ~/.hermes-venv/bin/python3 test_units.py && ~/.hermes-venv/bin/python3 test_workflow.py && ~/.hermes-venv/bin/python3 test_skills.py
+UTC: 2026-12-20T00:31:23Z (run finished before this time) · commit: 08a8a75 (worktree: only specs/004-owner-waivers/context.md modified) · exit: 0
+test_units.py    exit 0 · 376 passed, 0 failed ("All unit tests passed!") — incl. test_waivers 16/16
+test_workflow.py exit 0 · 442 passed, 0 failed ("All tests passed!") — incl. test_waivers (AC-001 diff_scan, AC-002 close facts)
+test_skills.py   exit 0 · 362 passed, 0 failed ("All checks passed!")
+failing checks: none

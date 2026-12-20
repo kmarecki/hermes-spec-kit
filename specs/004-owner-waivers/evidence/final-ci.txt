@@ -1,0 +1,6 @@
+RESULT: NONE — no CI run for the reviewed commit
+UTC: 2026-12-20T00:31:23Z · reviewed commit: 08a8a75 · review_run: local
+checked: gh run list --branch feat/004-owner-waivers --limit 5 --json databaseId,headSha,status,conclusion,event → []
+why: .github/workflows/mcp-tests.yml triggers on push to branches ["*"] (matches no branch name containing "/")
+     and on pull_request; no PR is open for this branch, so no run exists (as recorded in evidence/tail-ci.txt).
+     The run comes with the PR; G3's ci:<id> is unverified until then. Local: evidence/final-test.txt (PASS).
