@@ -32,6 +32,11 @@
 - [X] T015 [TEST] [AC-008] Checks named `AC-008 …`: `lint_artifacts` on script-written failing-run files — one with failing tests (accepted), one whose command passed (`RESULT: PASS` → reported), one whose command could not run (reported); a hand-written failing-run file reads as today — spec-kit-mcp-server/test_workflow.py
 - [X] T016 Lint's failing-run check reads only what follows the script's header — spec-kit-mcp-server/speckit/lint.py
 
+## Final review findings (premerge_findings: tasks)
+
+- [ ] BF-001 fix Q1 — src/scripts/spec-kit-capture.sh
+- [ ] BF-002 fix Q2 — src/scripts/spec-kit-capture.sh
+
 ## Dependencies & Execution Order
 
 - T001 and T006 withdrawn (D-004). Phase 1 is RED before Phase 2; T009 before T010. Phase 4 has its own RED (T015) before T016; it may run after Phase 2.
