@@ -1,6 +1,7 @@
-RESULT: NONE — no CI run for the reviewed commit
-UTC: 2026-12-20T00:31:23Z · reviewed commit: 08a8a75 · review_run: local
-checked: gh run list --branch feat/004-owner-waivers --limit 5 --json databaseId,headSha,status,conclusion,event → []
-why: .github/workflows/mcp-tests.yml triggers on push to branches ["*"] (matches no branch name containing "/")
-     and on pull_request; no PR is open for this branch, so no run exists (as recorded in evidence/tail-ci.txt).
-     The run comes with the PR; G3's ci:<id> is unverified until then. Local: evidence/final-test.txt (PASS).
+RESULT: PASS — ci:50561891605/test on the reviewed commit
+UTC: 2026-12-20T00:58:22+00:00 · reviewed commit: 26be362 (26be36280705af7ce6765344908c293405a2f21c) · review_run: local, the PR's run read
+run: 50561891605 · workflow "spec-kit tests" · event pull_request (draft PR #17 into initial-design, decisions.md D-011) · source commit 26be36280705af7ce6765344908c293405a2f21c = reviewed commit
+  job test → completed · success (started 2026-12-20T00:54:19Z, completed 2026-12-20T00:55:00Z)
+checked: gh run list --branch feat/004-owner-waivers --limit 5 --json databaseId,headSha,status,conclusion,event
+         gh pr view 17 --json number,isDraft,headRefOid,baseRefName,statusCheckRollup
+note: per merge-checklist the CI job does not run test_units.py — that suite is local (evidence/final-test.txt, PASS at 26be362).
