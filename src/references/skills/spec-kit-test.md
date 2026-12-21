@@ -25,7 +25,7 @@ Status vocabulary and the oracle rule: `spec-kit/references/evidence.md`.
 PREREQ: every task `[X]`; the spec has ACs; lint shows no "has no [TEST] [AC-###] task" error.
 N = rounds in acceptance.md + 1. A bug logged by the loop: Severity major (critical for a security
 or data AC), Source: acceptance round N. Loop-fixed bugs stay `claimed`
-(`Evidence: output:evidence/acceptance-r<N>.txt`) until an oracle.
+(`Evidence: output:evidence/acceptance-r<N>.txt`, the round's captured fast run) until an oracle.
 
 ## Verify
 Oracle required — the ones that verify are listed in `spec-kit/references/evidence.md` (Oracles),

@@ -1,6 +1,6 @@
 # process-rules — design
 
-> **Status:** current · **Owner:** Krzysztof Marecki · **Last patched:** 2026-12-20 by 004-owner-waivers
+> **Status:** current · **Owner:** Krzysztof Marecki · **Last patched:** 2026-12-20 by 004-owner-waivers and 004-evidence-capture
 > System view: [system.md](system.md) · module map: [README.md](README.md)
 
 ## Purpose and boundary
@@ -22,7 +22,7 @@ Where a rule is enforced, the server and these files must say the same thing.
 | Rigor | `src/references/rigor.md` | mvp / standard / regulated; Level 0; process levels P1–P3; **the keys table**; the waivers (the owner lifts one rule for one feature); the floor |
 | Sizing | `src/references/sizing.md` | size S / M / L and what each commits |
 | Acceptance | `src/references/acceptance.md` | AC ids and verify levels, the test strategy, the freeze, the acceptance run, the delivery keys |
-| Evidence | `src/references/evidence.md` | what an evidence file holds; oracles — `user`, `ci:<id>`, `review:<agent>` |
+| Evidence | `src/references/evidence.md` | what an evidence file holds — a command's output captured by `spec-kit-capture.sh`, never retold; oracles — `user`, `ci:<id>`, `review:<agent>` |
 | Commits | `src/references/commits.md` | the message per skill, trailers, one PR per feature |
 | History | `src/references/history-tracking.md` | the fixed-field `history.md` entry |
 | Compliance | `src/references/compliance.md` | the `baseline` security profile: levels, `[SEC]` tasks, scans, approver |
@@ -91,9 +91,11 @@ compliance `:777`, keys `:881`).
 | [0003](../adr/0003-evidence-needs-an-oracle.md) | Evidence needs an oracle other than the implementing agent | Accepted (retroactive) |
 | [0005](../adr/0005-ceremony-is-rigor-times-size.md) | Ceremony is rigor × size; an absent key keeps the old behaviour | Accepted (retroactive) |
 | [0013](../adr/0013-owner-waivers.md) | The owner lifts one rule for one feature by a quoted waiver; never silent, never for record integrity | Accepted |
+| [0014](../adr/0014-command-output-is-captured-not-retold.md) | A command's output is captured by a script, never retold; the review round is the only copy of the reviewer's report | Accepted |
 
 ## Change log
 
 - 2026-12-10 design map — first version, recovered from the code.
 - 2026-12-12 002-blocked-tasks-and-stop-rule — preflight 6 (a blocking question holds only what depends on it) and 7 (the stop rule); lint rule `_rule_blocked` (`lint.py:258`).
 - 2026-12-20 004-owner-waivers — rigor.md § Waivers; preflight 6 and evidence.md name the `waiver` kind.
+- 2026-12-20 004-evidence-capture — `evidence.md` describes the captured file once; `rigor.md`, `compliance.md` and `acceptance.md` point at it.

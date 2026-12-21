@@ -21,6 +21,21 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 - **Never silent**: `close_feature` returns `facts.waivers` and a `- Waivers:` line in `facts_md`; the drafted change
   record has a **Waivers** row. The `## Facts` block gains one line.
 
+### Added — evidence capture: the agent no longer retells a command's output
+- **`src/scripts/spec-kit-capture.sh`** runs one command for a feature and writes `evidence/<name>.txt`: `RESULT:
+  PASS | FAIL` from the exit code, the command, `exit · commit (+ uncommitted paths outside the feature) · started ·
+  took`, then the output — whole under 16 KB, else its start, its failure lines and its end. A run killed before it
+  ends leaves `RESULT: FAIL … interrupted`, never the earlier result; stdin is closed; ids and names that leave the
+  evidence folder are refused. Installed by both installers with the other scripts.
+- The steps that save a command's output (failing and passing runs, probes, checks, lanes, demo, acceptance
+  files, the review's commands and security scans) name the script; `evidence.md` describes the file once.
+  Pipeline summaries (`tail-ci.txt`, `final-ci.txt`) and tool answers stay written by the agent.
+- The final-review round is the only copy of the reviewer's report; a round's evidence files hold command output only.
+
+### Changed
+- Lint's failing-run check reads a captured file by its output: a failing-run file whose command passed, could not
+  run or did not finish is reported; the header's own `RESULT: FAIL` and exit line never count as a failing test.
+
 ### Added — the loop report: what each closed feature cost
 - **`loop_report`**, a read-only server tool (22 tools). Per closed feature, or one, and in total: final-review rounds
   (all, and those that reviewed code), acceptance rounds, bugs, commits by kind, lines by class — paperwork under

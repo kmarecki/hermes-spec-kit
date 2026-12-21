@@ -27,7 +27,7 @@ metadata:
 
 ## Accept mode — one round (`spec-kit/references/acceptance.md` §5–6 is the procedure)
 1. Commands = the merge checklist's `acceptance_*` keys (missing → add from `spec-kit/templates/merge-checklist-template.md`, **ASK** once). COMMIT = HEAD. Acceptance tests not frozen yet (TDD bypassed) → `mcp_spec_kit_acceptance_freeze(feature)` first.
-2. Run what §5 lists — fast suites, this feature's e2e (start the product first when it is down), command / probe ACs — and save the outputs.
+2. Run what §5 lists — fast suites, this feature's e2e (start the product first when it is down), command / probe ACs — each output through the capture script (`spec-kit/references/evidence.md`).
 3. `mcp_spec_kit_acceptance_status(feature, results, round=N)` → append `## Round N` to `acceptance.md` (`spec-kit/templates/acceptance-template.md`).
 4. FAIL → a bug per failing / missing AC and regression (§6); no per-bug confirmation inside the loop.
 5. A stop condition of §6 → **STOP and ASK**; else hand to `bugfix [feature]`; PASS → the next gate on the phase card.

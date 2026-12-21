@@ -1931,6 +1931,210 @@ async def test_waivers(s, root):
     check("AC-002   the drafted change record has a Waivers row", "| **Waivers** | D-001 test_author · AC-001" in draft, draft[:600])
 
 
+CAPTURE = Path(__file__).resolve().parent.parent / "src" / "scripts" / "spec-kit-capture.sh"
+
+
+def capture(cwd, *args, timeout=60):
+    return subprocess.run(["bash", str(CAPTURE), *args], cwd=cwd, capture_output=True, text=True, timeout=timeout)
+
+
+async def test_evidence_capture(s, root):
+    print("\n═══ evidence capture: the script writes the evidence file from a command ═══")
+    import re, signal, time
+    R = Path(root); ev = R / "specs/ec/evidence"
+    ev.mkdir(parents=True, exist_ok=True)
+    git(root, "init", "-q", "-b", "main")
+    write(root, "ec", "spec.md", "# Spec\n\n**Size**: M — x\n\n- **AC-001** (FR-001) Given a, When b, Then c — Verify: command\n\n- **FR-001**: x\n")
+    write(root, "ec", "tasks.md", "# Tasks\n\n**Implemented-by**: claude\n\n- [x] T001 [TEST] [AC-001] t — tests/test_a.py\n- [x] T002 code — src/a.py\n")
+    (R / "README.md").write_text("x\n")
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", "base")
+    head = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=root, capture_output=True, text=True).stdout.strip()
+    read = lambda name: (ev / name).read_text(errors="replace") if (ev / name).exists() else ""
+
+    r = capture(root, "ec", "ok", "--", "echo hello")
+    f = read("ok.txt"); lines = f.splitlines()
+    check("AC-001 a command that exits 0: RESULT: PASS on line 1, the command on line 2", r.returncode == 0 and lines[:2] == ["RESULT: PASS", "$ echo hello"], repr(f[:300]) + r.stderr)
+    check("AC-001   the exit line: exit code, commit, UTC start time", len(lines) > 2 and re.match(rf"^exit: 0 · commit: {head} · started: \d{{4}}-\d\d-\d\dT\d\d:\d\d:\d\dZ · took: \d+s$", lines[2]) is not None, repr(lines[2:3]))
+    check("AC-001   the output below the --- line", "---" in lines and lines[lines.index("---") + 1:] == ["hello"], repr(f))
+    check("AC-001   the script prints one line back, naming the file, never the file", len(r.stdout.strip().splitlines()) == 1 and "specs/ec/evidence/ok.txt" in r.stdout and "hello" not in r.stdout, repr(r.stdout))
+    capture(root, "ec", "bad.txt", "--", "echo out; exit 3")
+    check("AC-001 a command that exits non-zero: RESULT: FAIL and its exit code", read("bad.txt").startswith("RESULT: FAIL\n") and "exit: 3 ·" in read("bad.txt"), read("bad.txt")[:200])
+    capture(root, "ec", "pipe", "--", "false | cat")
+    check("AC-001 a pipe fails when its first command fails", read("pipe.txt").startswith("RESULT: FAIL"), read("pipe.txt")[:120])
+    (R / "sub").mkdir()
+    capture(R / "sub", "ec", "fromsub", "--", "pwd")
+    check("AC-001 called from a subdirectory: the file lands in the feature's evidence folder; the command ran where it was called",
+          read("fromsub.txt").startswith("RESULT: PASS") and read("fromsub.txt").rstrip().endswith("/sub"), read("fromsub.txt")[-80:])
+    capture(root, "ec", "missing", "--", "no_such_command_xyz_004")
+    check("AC-001 a command that cannot run (exit 127) says so", "exit: 127 (the command could not run)" in read("missing.txt"), read("missing.txt")[:200])
+    before = sorted(p.name for p in ev.iterdir())
+    refused = [capture(root, *a) for a in (("nope", "x", "--", "true"), ("ec", "a/b", "--", "true"), ("ec", "..", "--", "true"),
+                                          ("ec", "-x", "--", "true"), ("ec", "two", "--", "echo", "a"), ("ec", "noarrow", "true"), (".", "x", "--", "true"))]
+    check("AC-001 refused, nothing written: a missing feature, a name with / or .., a name starting with -, several words after --, no --, feature '.'",
+          all(x.returncode == 2 for x in refused) and sorted(p.name for p in ev.iterdir()) == before and not (R / "specs/evidence").exists(),
+          str([x.returncode for x in refused]))
+    r = capture(root, "..", "x", "--", "true")
+    check("AC-008 the feature id '..' is refused (specs/.. exists), nothing written outside the feature", r.returncode == 2 and not (R / "evidence").exists(), str(r.returncode))
+    t0 = time.time(); capture(root, "ec", "stdin", "--", "read x; echo got:$x", timeout=20)
+    check("AC-008 a command that reads input ends instead of waiting", time.time() - t0 < 15 and read("stdin.txt").startswith("RESULT:"), read("stdin.txt")[:120])
+    capture(root, "ec", "rerun", "--", "echo first")
+    p = subprocess.Popen(["bash", str(CAPTURE), "ec", "rerun", "--", "sleep 30"], cwd=root, start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(1.5); os.killpg(p.pid, signal.SIGKILL); p.wait()
+    check("AC-008 a re-run killed before it ends leaves the interrupted stub, not the earlier PASS",
+          read("rerun.txt").startswith("RESULT: FAIL") and "interrupted" in read("rerun.txt") and "first" not in read("rerun.txt"), read("rerun.txt")[:200])
+
+    big = ("import sys\nfor i in range(3000):\n    print(f'line {i} ' + 'x' * 20)\n"
+           "    if i == 1500: print('FAILED tests/test_a.py::test_one')\n    if i == 1600: print('  Failed Foo.Bar.Baz [12 ms]')\n"
+           "    if i == 1700: print('not ok 5 - widget')\n    if i == 1800: print('  ✗ AC-009 a check')\n")
+    (R / "big.py").write_text(big)
+    capture(root, "ec", "big", "--", f"{sys.executable} big.py")
+    f = read("big.txt")
+    check("AC-002 output over the budget: the file stays under 20,000 bytes", 0 < len(f.encode()) < 20000, str(len(f.encode())))
+    check("AC-002   the beginning and the end are kept", "line 0 x" in f and "line 2999 x" in f, f[-200:])
+    check("AC-002   failing lines of several runners from the middle are kept",
+          all(x in f for x in ("FAILED tests/test_a.py::test_one", "Failed Foo.Bar.Baz", "not ok 5 - widget", "✗ AC-009 a check")), "")
+    check("AC-002   it says how many lines were left out", re.search(r"\[… \d+ lines left out …\]", f) is not None, "")
+    capture(root, "ec", "ansi", "--", r"printf '\033[31mred\033[0m\r\nA\000B\377C\n'")
+    f = (ev / "ansi.txt").read_bytes() if (ev / "ansi.txt").exists() else b""
+    check("AC-002 colour codes, carriage returns, NUL and invalid bytes do not reach the file; the text does",
+          b"\x1b" not in f and b"\r" not in f and b"\x00" not in f and b"red" in f and f.decode("utf-8", "replace") == f.decode("utf-8", "ignore"), repr(f[-60:]))
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from speckit.lint import _FAIL_SIGNAL_RE
+    check("AC-002 the script keeps the lines lint's failure pattern reads: the same pattern", _FAIL_SIGNAL_RE.pattern in CAPTURE.read_text() if CAPTURE.exists() else False)
+
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", "evidence so far")
+    capture(root, "ec", "clean", "--", "true")
+    check("AC-004 new evidence under the feature's folder does not make the tree dirty", " + " not in read("clean.txt").splitlines()[2] if read("clean.txt") else False, read("clean.txt")[:200])
+    (R / "README.md").write_text("changed\n")
+    capture(root, "ec", "dirty", "--", "true")
+    check("AC-004 an uncommitted change outside specs/: the commit line counts it", "+ 1 uncommitted path" in read("dirty.txt"), read("dirty.txt")[:200])
+    for kind, setup in (("no git", lambda d: None), ("no commit", lambda d: subprocess.run(["git", "init", "-q"], cwd=d))):
+        d = Path(tempfile.mkdtemp(prefix="spec-kit-cap-")); (d / "specs/ng").mkdir(parents=True); setup(d)
+        capture(d, "ng", "x", "--", "echo y")
+        g = (d / "specs/ng/evidence/x.txt").read_text() if (d / "specs/ng/evidence/x.txt").exists() else ""
+        check(f"AC-004 {kind}: the commit line says so, the file is still written", g.startswith("RESULT: PASS") and f"commit: {kind} ·" in g, g[:200])
+        shutil.rmtree(d, ignore_errors=True)
+
+    # AC-003: the same answers for a script-written file as for a hand-written one with the same first line
+    (R / "specs/merge-checklist.md").write_text("```\nchecks:\n  x: review → true\n```\n")
+    async def answers():
+        lint = await call(s, "lint_artifacts", {"feature": "ec"}); st = await call(s, "get_feature_state", {"feature": "ec"})
+        acc = await call(s, "acceptance_status", {"feature": "ec", "round": 1})
+        return (sorted(m["msg"] for m in lint["findings"] if "check 'x'" in m["msg"] or "AC-001" in m["msg"] or "-red" in m["file"]),
+                sorted(m for m in st["state"]["close_blocked"] if "check" in m or "acceptance" in m), [(a["ac"], a["outcome"]) for a in acc.get("matrix", [])], acc.get("result"))
+    for f_ in list(ev.iterdir()):
+        f_.unlink()
+    results = {}
+    for first in ("PASS", "FAIL"):
+        cmd = "true" if first == "PASS" else "false"
+        for how in ("hand", "script"):
+            for f_ in list(ev.iterdir()):
+                f_.unlink()
+            for name in ("final-check-x.txt", "acceptance-r1-AC-001.txt"):
+                if how == "hand":
+                    (ev / name).write_text(f"RESULT: {first}\n{cmd}\n2026-12-20T00:00:00Z\n")
+                else:
+                    capture(root, "ec", name, "--", cmd)
+            results[(first, how)] = await answers()
+    check("AC-003 a passing check and command criterion: the gate, lint and acceptance_status answer the same for the script's files as for hand-written ones",
+          results[("PASS", "hand")] == results[("PASS", "script")] and results[("PASS", "script")][3] == "PASS", json.dumps(results[("PASS", "script")])[:400] + " vs " + json.dumps(results[("PASS", "hand")])[:400])
+    check("AC-003 a failing check and command criterion: the same answers, and they fail",
+          results[("FAIL", "hand")] == results[("FAIL", "script")] and results[("FAIL", "script")][3] != "PASS" and results[("FAIL", "script")][0], json.dumps(results[("FAIL", "script")])[:400] + " vs " + json.dumps(results[("FAIL", "hand")])[:400])
+    write(root, "ec", "tasks.md", "# Tasks\n\n**Implemented-by**: claude\n\n- [x] T001 [TEST] [AC-001] t — tests/test_a.py\n- [x] T002 [DEMO] the walk — src/a.py\n")
+    (R / "specs/merge-checklist.md").write_text("```\ndemo_checkpoint: ui\ndemo_walk: e2e\nacceptance_e2e: npx playwright test {specs}\n```\n")
+    demo = {}
+    for how in ("hand", "script"):
+        for f_ in list(ev.iterdir()):
+            f_.unlink()
+        if how == "hand":
+            (ev / "T002-demo-e2e.txt").write_text("RESULT: PASS\nnpx playwright test\n2026-12-20T00:00:00Z\n1 passed\n")
+        else:
+            capture(root, "ec", "T002-demo-e2e", "--", "echo '1 passed'")
+        d = await call(s, "lint_artifacts", {"feature": "ec"}); demo[how] = sorted(m["msg"] for m in d["findings"] if "[DEMO]" in m["msg"])
+    check("AC-003 a demo run written by the script reads as a hand-written one", demo["hand"] == demo["script"], json.dumps(demo))
+    (R / "specs/merge-checklist.md").write_text("")
+    for f_ in list(ev.iterdir()):
+        f_.unlink()
+    (ev / "old-red.txt").write_text("python3 -m pytest\n2026-12-01T00:00:00Z\nFAILED test_a\n")
+    (ev / "old-green.txt").write_text("python3 -m pytest\n2026-12-01T00:00:00Z\n1 passed\n")
+    d = await call(s, "lint_artifacts", {"feature": "ec"})
+    check("AC-003 old-form hand-written files (no header) read as before", not [m for m in d["findings"] if "old-" in m["file"]], json.dumps(d["findings"])[:300])
+
+    # AC-008 (lint): a failing run written by the script is judged by its output, not its header
+    capture(root, "ec", "a-red", "--", "printf 'tests/test_a.py::test_one FAILED\\n1 failed\\n'; exit 1")
+    capture(root, "ec", "b-red", "--", "echo '3 passed'  # -k test_raises_ValueError")
+    capture(root, "ec", "c-red", "--", "no_such_runner_004 tests")
+    d = await call(s, "lint_artifacts", {"feature": "ec"}); red = {m["file"]: m["msg"] for m in d["findings"] if "-red" in m["file"]}
+    check("AC-008 a script-written failing run that shows failing tests is accepted", read("a-red.txt").startswith("RESULT: FAIL") and "evidence/a-red.txt" not in red, json.dumps(red))
+    check("AC-008 a failing-run file whose command passed is reported, whatever words its command line holds", "evidence/b-red.txt" in red, json.dumps(red))
+    check("AC-008 a failing-run file whose command could not run is reported", "evidence/c-red.txt" in red, json.dumps(red))
+    check("AC-008 the old hand-written failing run still reads as before", "evidence/old-red.txt" not in red, json.dumps(red))
+
+
+
+async def test_evidence_capture_round1(s, root):
+    print("\n═══ evidence capture: the fixes of final review round 1 ═══")
+    import re, stat
+    R = Path(root); git(root, "init", "-q", "-b", "main")
+    write(root, "ec", "spec.md", "# Spec\n\n**Size**: M — x\n")
+    write(root, "ec", "tasks.md", "# Tasks\n\n**Implemented-by**: claude\n\n- [x] T001 code — src/a.py\n")
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", "base")
+    ev = R / "specs/ec/evidence"
+    read = lambda name: (ev / name).read_text(errors="replace") if (ev / name).exists() else ""
+    def accounted(text, total):
+        body = text.split("\n---\n", 1)[1].rstrip("\n").split("\n") if "\n---\n" in text else []
+        gaps = [int(m.group(1)) for l in body for m in [re.match(r"^\[… (\d+) (?:more )?lines left out …\]$", l)] if m]
+        return len(body) - len(gaps) + sum(gaps) == total
+    for width in (200, 250):
+        (R / "wide.py").write_text(f"for i in range(3000):\n    print('FAILED tests/test_x.py::test_y' if i == 1500 else f'{{i}} ' + 'y' * {width})\n")
+        capture(root, "ec", f"wide{width}", "--", f"{sys.executable} wide.py")
+        f = read(f"wide{width}.txt")
+        check(f"AC-002 lines {width} wide over the budget: the failing line from the middle is kept", "FAILED tests/test_x.py::test_y" in f and len(f.encode()) < 20000, str(len(f.encode())))
+        check(f"AC-002 lines {width} wide: the kept lines and the left-out counts add up to the whole output", accounted(f, 3000), f[-300:])
+
+    mono = Path(tempfile.mkdtemp(prefix="spec-kit-mono-"))
+    (mono / "pkg/specs/f").mkdir(parents=True); (mono / "other").mkdir(); (mono / "other/a").write_text("a\n")
+    git(mono, "init", "-q"); git(mono, "add", "-A"); git(mono, "commit", "-q", "-m", "base")
+    (mono / "other/a").write_text("changed\n")
+    capture(mono / "pkg", "f", "x", "--", "true")
+    g = (mono / "pkg/specs/f/evidence/x.txt").read_text() if (mono / "pkg/specs/f/evidence/x.txt").exists() else ""
+    check("AC-004 specs/ in a package of a monorepo: a change elsewhere in the repository is counted", "+ 1 uncommitted path" in g, g[:200])
+    shutil.rmtree(mono, ignore_errors=True)
+
+    for name, cmd in (("hdr-red", "echo 'all good'; exit 1  # raises ValueError"), ("pass-red", "echo 'FAILED tests/test_a.py::test_one'"),
+                      ("cnr-red", "echo 'FAILED tests/test_a.py::test_one'; exit 127")):
+        capture(root, "ec", name, "--", cmd)
+    d = await call(s, "lint_artifacts", {"feature": "ec"}); red = {m["file"]: m["msg"] for m in d["findings"] if "-red" in m["file"]}
+    check("AC-008 a captured failing run is judged by its output: words in its header (exit 1, ValueError) do not make it a failing run", "evidence/hdr-red.txt" in red, json.dumps(red))
+    check("AC-008 a captured failing run whose command passed is reported even when its output prints FAILED", "evidence/pass-red.txt" in red and "passed" in red.get("evidence/pass-red.txt", ""), json.dumps(red))
+    check("AC-008 a captured failing run whose command could not run is reported even when its output prints FAILED", "evidence/cnr-red.txt" in red and "could not run" in red.get("evidence/cnr-red.txt", ""), json.dumps(red))
+
+    nopy = Path(tempfile.mkdtemp(prefix="spec-kit-nopy-"))
+    for tool in ("bash", "sh", "git", "date", "mktemp", "dirname", "sed", "wc", "tr", "cat", "head", "tail", "cut", "rm", "mkdir", "mv", "cp", "printf", "env", "awk", "sleep", "seq"):
+        w = shutil.which(tool)
+        if w:
+            (nopy / tool).symlink_to(w)
+    (R / "colour.sh").write_text("printf '\\033[31mred\\033[0m\\n'; for i in $(seq 1 3000); do echo \"line $i\"; done\n")
+    r = subprocess.run(["bash", str(CAPTURE), "ec", "nopy", "--", "bash colour.sh"], cwd=root, capture_output=True, text=True, env={"PATH": str(nopy), "HOME": os.environ.get("HOME", "")})
+    f = read("nopy.txt")
+    check("AC-002 without python3: the file starts at a line, keeps the start and the end, counts what it left out and holds no colour codes",
+          f.startswith("RESULT: PASS") and "\nred\n" in f and "line 3000" in f and "\x1b" not in f and re.search(r"\[… \d+ lines left out", f) is not None, f[:300] + " … " + r.stderr[-200:])
+    badpy = Path(tempfile.mkdtemp(prefix="spec-kit-badpy-")); (badpy / "python3").write_text("#!/bin/sh\nexit 1\n"); (badpy / "python3").chmod(0o755)
+    r = subprocess.run(["bash", str(CAPTURE), "ec", "badpy", "--", "echo hi"], cwd=root, capture_output=True, text=True, env={**os.environ, "PATH": f"{badpy}:{os.environ['PATH']}"})
+    f = read("badpy.txt")
+    check("AC-008 a python3 that fails: the file still records the run (not the interrupted stub), and what the script prints matches the file",
+          f.startswith("RESULT: PASS") and "interrupted" not in f and "hi" in f and r.stdout.startswith(f.splitlines()[0] if f else "?"), f[:200] + " | " + r.stdout)
+    shutil.rmtree(nopy, ignore_errors=True); shutil.rmtree(badpy, ignore_errors=True)
+
+    capture(root, "ec", "atomic", "--", "echo one")
+    ino = (ev / "atomic.txt").stat().st_ino
+    (ev / ".atomic.txt.part").write_text("left from a killed run\n")
+    capture(root, "ec", "atomic", "--", "echo two")
+    check("AC-008 the finished file replaces the stub by a rename (a new file, not one rewritten in place); a leftover partial file is removed",
+          (ev / "atomic.txt").stat().st_ino != ino and "two" in read("atomic.txt") and not (ev / ".atomic.txt.part").exists() and not [p for p in ev.iterdir() if p.name.startswith(".")],
+          str([p.name for p in ev.iterdir()]))
+
 async def run_in_tmp(test_fn):
     root = tempfile.mkdtemp(prefix="spec-kit-test-")
     try:
@@ -1956,7 +2160,7 @@ async def main():
               test_framing_review_by_risk_and_chain, test_missed_triggers, test_questions_demo_fixtures,
               test_freeze_modes, test_reviewer_ci_evidence, test_close_facts_and_pr_gate,
               test_epic_alignment, test_constitution_status, test_review_fixes, test_single_source, test_demo_walk_e2e, test_delivery, test_derived_views,
-              test_loop_report, test_waivers]:
+              test_loop_report, test_waivers, test_evidence_capture, test_evidence_capture_round1]:
         try:
             await run_in_tmp(t)
         except Exception as e:

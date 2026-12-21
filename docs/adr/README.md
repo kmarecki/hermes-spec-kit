@@ -19,6 +19,7 @@
 | [0011](0011-blocked-tasks-and-the-stop-answer.md) | A task that cannot complete is tagged, and the server answers whether the agent may stop | Accepted | 2026-12-15 |
 | [0012](0012-loop-cost-read-from-files-and-git.md) | What the loop costs is read from the files and git, each figure with its source; only the commit counts are written down | Accepted | 2026-12-19 |
 | [0013](0013-owner-waivers.md) | The owner lifts one rule for one feature by a quoted waiver; never silent, never for record integrity | Accepted | 2026-12-20 |
+| [0014](0014-command-output-is-captured-not-retold.md) | A command's output is captured by a script, never retold; the review round is the only copy of the reviewer's report | Accepted | 2026-12-20 |
 
 ADRs 0001–0010 were recorded by the design map on 2026-12-10 from what the code shows; the
 original reasoning is quoted where the repository records it and marked "not recorded" where it does not.

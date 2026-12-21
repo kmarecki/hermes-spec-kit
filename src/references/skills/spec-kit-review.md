@@ -79,9 +79,9 @@ MECHANICAL  mcp_spec_kit_diff_scan(feature, base=BASE) → evidence/final-diff-s
             missed-trigger (trigger_paths): the diff touches an area the spec did not declare
             → raise the Security level / add the [SEAM] probe / a walked AC / the rollback
             line, or the owner's ruling; rigor regulated: blocking
-            the project's `review` checks (`checks:`) → evidence/final-check-<name>.txt, first
-            line RESULT: PASS | FAIL; check-not-run / check-failed from the diff scan or lint: run it;
-            every merge-checklist command → evidence/final-<name>.txt; a command that cannot
+            the project's `review` checks (`checks:`), captured → evidence/final-check-<name>.txt;
+            check-not-run / check-failed from the diff scan or lint: run it;
+            every merge-checklist command, captured → evidence/final-<name>.txt; a command that cannot
             run (exit 126 / 127, missing tool, no network) = ❌ unverified with the reason —
             ASK, never a finding, never assumed green;
             screenshots: evidence_images external → link, do not commit; regulated → commit
@@ -103,7 +103,7 @@ CI RUN      review_run (merge-checklist; default local) — branch pushed (not �
     them and does not pass until it has (acceptance.md §7);
     frozen tests unchanged (test_freeze: diff → read the diff of every AC test changed since RED
     and say whether it weakens a criterion). before-review: deferred e2e → run now if the stack
-    is up (evidence/final-AC-###.txt) else 👤; manual ACs → the user's quoted words or 👤.
+    is up (captured, evidence/final-AC-###.txt) else 👤; manual ACs → the user's quoted words or 👤.
     For each FR / SC / edge case: find the code (path:line) and the proving test — write ONLY
     the rows that are not ✅ (⚠️ partial / unproven · ❌ missing = CRITICAL · ↔ deviates · 👤).
     Contracts and data-model vs code; unplanned files / behaviour → scope creep (HIGH if it
@@ -176,6 +176,8 @@ refactoring tasks in tasks.md + `reopen`, or note for future work — with the u
 
 ## Commit
 Messages: `spec-kit/references/commits.md`. The final round's commit is specs only, so the round
-stays fresh. Read-only on source code; writes only the report / round, evidence, bugs.md entries,
+stays fresh. **The round is the only copy of the reviewer's report** — findings, notes, break attempts and a
+reviewer sub-agent's report go into the round, nowhere else; a round's evidence files hold command output only
+(captured, `evidence.md`). Read-only on source code; writes only the report / round, evidence, bugs.md entries,
 tasks.md: BF-### lines only (`premerge_findings: tasks`), approved spec/plan patches,
 merge-checklist.md on first use (the guardrail table: `spec-kit-workflow`).

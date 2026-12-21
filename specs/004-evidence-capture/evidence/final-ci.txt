@@ -1,0 +1,5 @@
+RESULT: PASS
+gh run view 50561422900 --json databaseId,headSha,status,conclusion,jobs
+2026-12-20T00:55:10Z
+ci:50561422900 · source commit 1459cdb (REVIEWED_COMMIT) · workflow mcp-tests.yml · completed / success
+job test: success

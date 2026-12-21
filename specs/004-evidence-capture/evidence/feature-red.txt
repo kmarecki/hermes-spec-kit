@@ -1,0 +1,43 @@
+Feature 004 failing run — all three suites before the implementation, 2026-12-19T23:34:09Z, code at a74749c (the script does not exist yet, so this file is written by hand)
+== test_units: exit 0 · 360 passed · 0 failed
+== test_workflow: exit 1 · 436 passed · 28 failed
+  ✗ AC-001 a command that exits 0: RESULT: PASS on line 1, the command on line 2  ''bash: /home/krzys/projects/hermes-spec-kit/src/scripts/spec-kit-capture.sh: No such file or directory
+  ✗ AC-001   the exit line: exit code, commit, UTC start time  []
+  ✗ AC-001   the output below the --- line  ''
+  ✗ AC-001   the script prints one line back, naming the file, never the file  ''
+  ✗ AC-001 a command that exits non-zero: RESULT: FAIL and its exit code  
+  ✗ AC-001 a pipe fails when its first command fails  
+  ✗ AC-001 called from a subdirectory: the file lands in the feature's evidence folder; the command ran where it was called  
+  ✗ AC-001 a command that cannot run (exit 127) says so  
+  ✗ AC-001 refused, nothing written: a missing feature, a name with / or .., a name starting with -, several words after --, no --, feature '.'  [127, 127, 127, 127, 127, 127, 127]
+  ✗ AC-008 the feature id '..' is refused (specs/.. exists), nothing written outside the feature  127
+  ✗ AC-008 a command that reads input ends instead of waiting  
+  ✗ AC-008 a re-run killed before it ends leaves the interrupted stub, not the earlier PASS  
+  ✗ AC-002 output over the budget: the file stays under 20,000 bytes  0
+  ✗ AC-002   the beginning and the end are kept  
+  ✗ AC-002   failing lines of several runners from the middle are kept  
+  ✗ AC-002   it says how many lines were left out  
+  ✗ AC-002 colour codes, carriage returns, NUL and invalid bytes do not reach the file; the text does  b''
+  ✗ AC-002 the script keeps the lines lint's failure pattern reads: the same pattern  
+  ✗ AC-004 new evidence under the feature's folder does not make the tree dirty  
+  ✗ AC-004 an uncommitted change outside specs/: the commit line counts it  
+  ✗ AC-004 no git: the commit line says so, the file is still written  
+  ✗ AC-004 no commit: the commit line says so, the file is still written  
+  ✗ AC-003 a passing check and command criterion: the gate, lint and acceptance_status answer the same for the script's files as for hand-written ones  [["check 'x' (review) was never run \u2014 run `true` and save a summary of 
+  ✗ AC-003 a failing check and command criterion: the same answers, and they fail  [["check 'x' (review) was never run \u2014 run `true` and save a summary of its output (command, exit code, what failed) as evidence/final-check-
+  ✗ AC-003 a demo run written by the script reads as a hand-written one  {"hand": [], "script": ["T002 [DEMO] is done but evidence/T002-demo-e2e.txt is missing \u2014 demo_walk: e2e: save the e2e run of the slice (command, UTC t
+  ✗ AC-008 a script-written failing run that shows failing tests is accepted  {}
+  ✗ AC-008 a failing-run file whose command passed is reported, whatever words its command line holds  {}
+  ✗ AC-008 a failing-run file whose command could not run is reported  {}
+== test_skills: exit 1 · 364 passed · 11 failed
+  ✗ AC-007 the capture script is in src/scripts/ (both installers copy that folder) and is executable  
+  ✗ AC-007 evidence.md describes the script once, with its absolute path in both editions  
+  ✗ AC-007 each step that saves a command's output names the capture script on its line  skills/spec-kit-implement.md: -red, skills/spec-kit-implement.md: -probe-, skills/spec-kit-implement.md: -demo-e2e, skills/spec-kit-impleme
+  ✗ AC-007 the one-screen spec-kit-test.md names the capture script where it saves output  
+  ✗ AC-007 the one-screen spec-kit-review.md names the capture script where it saves output  
+  ✗ AC-007 rigor.md, compliance.md and the merge-checklist template point at evidence.md and the script instead of restating the form  rigor.md, compliance.md, merge-checklist-template.md
+  ✗ AC-007 the server's check messages name the capture script  
+  ✗ AC-006 the review procedure: the round is the only copy of the reviewer's report  
+  ✗ AC-006 the review procedure: a round's evidence files hold command output only  
+  ✗ AC-006 the final-review template: the round is the only copy of the reviewer's report  
+  ✗ AC-006 the final-review template: a round's evidence files hold command output only  

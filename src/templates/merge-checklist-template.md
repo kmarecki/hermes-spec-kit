@@ -3,7 +3,8 @@
 
 Copy to `specs/merge-checklist.md`; the project owns it — every key, item and table may be
 edited or dropped (absent key = the default shown). The final review runs each command
-(`review_run`), saves the output as `evidence/final-<check>.txt` and judges every item; a
+(`review_run`), captures the output as `evidence/final-<check>.txt` (`spec-kit-capture.sh` —
+`spec-kit/references/evidence.md`) and judges every item; a
 failing **blocking** item → NOT READY. Empty command → judged by reading the diff.
 
 ---

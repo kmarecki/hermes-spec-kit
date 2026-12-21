@@ -1,12 +1,12 @@
 # distribution — design
 
-> **Status:** current · **Owner:** Krzysztof Marecki · **Last patched:** 2026-12-10 by design map
+> **Status:** current · **Owner:** Krzysztof Marecki · **Last patched:** 2026-12-20 by 004-evidence-capture
 > System view: [system.md](system.md) · module map: [README.md](README.md)
 
 ## Purpose and boundary
 
 How the repository becomes something an agent can use: `scripts/` (two installers, an
-uninstaller, a config editor), `src/scripts/` (two helper scripts that are installed with the
+uninstaller, a config editor), `src/scripts/` (three helper scripts that are installed with the
 skills) and `.github/workflows/mcp-tests.yml`. There is no package and no release — a user
 clones the repository and runs an installer.
 
@@ -26,6 +26,7 @@ Claude Code one. It does not own the content it copies.
 | Uninstaller | `scripts/uninstall.sh` | removes the skill directories, the server copy and the config entry |
 | History appender | `src/scripts/spec-kit-log.sh` | one `history.md` entry with the real time — the fallback for `append_history` |
 | Git timeline | `src/scripts/spec-kit-history.sh` | a feature's commits as `date \| author \| subject` for the change record |
+| Capture | `src/scripts/spec-kit-capture.sh` | runs one command for a feature and writes `evidence/<name>.txt` — result, command, exit · commit · start · duration, the output cut to 16 KB (`python3 -I`, else the shell at `:56`) |
 | CI | `.github/workflows/mcp-tests.yml` | on every push and PR: install the requirements, run `test_skills.py` and `test_workflow.py` |
 
 ## Data flow
@@ -52,6 +53,7 @@ import `mcp` is found, or a venv is created at `~/.hermes-venv` and the requirem
 | Installer → Claude Code | CLI | `claude mcp add -s user spec-kit -- <python> <server.py>`; `claude mcp get` to detect an existing entry | Claude Code |
 | Installer → PyPI | network | `pip install -r requirements.txt` — `mcp<2`, `pyyaml` | third party |
 | Helper scripts ↔ server tools | file format | `spec-kit-log.sh` writes the same entry shape `append_history` does (`server.py:750`) | distribution + [workflow-state](workflow-state.md) |
+| Capture script ↔ readers | file format | line 1 `RESULT: PASS \| FAIL` (every reader); the header up to `---`, which lint's failing-run check skips (`lint.py:88`); the failure pattern the cut keeps is lint's own, kept equal by a test | distribution + [integrity](integrity.md) |
 
 ## Invariants and security
 
@@ -72,13 +74,14 @@ import `mcp` is found, or a venv is created at `~/.hermes-venv` and the requirem
   exception to Principle 4.
 - **An existing Claude registration is left as it is** (`install-claude.sh:242`), so it can
   keep pointing at an older Python or server path.
+- **The capture script writes only under `specs/<feature>/evidence/`** of the nearest folder holding `specs/<feature>/`: a feature id or name that is empty, `.`, `..`, holds `/` or starts with `-` is refused before any write (`spec-kit-capture.sh:9`). It runs the caller's one command string with the caller's rights, stdin closed (`:35`); a stub is written first and the finished file renamed over it (`:31`, `:116`), so a reader never sees an earlier result after a killed run.
 - Authorization boundary: none. Personal data: `spec-kit-history.sh` prints commit author
   names from the consumer's git log (`src/scripts/spec-kit-history.sh:16`).
 
 ## Testing
 
 `test_skills.py:536` runs `install-claude.sh` into a temporary directory and checks the
-generated edition, including the refusal of a stale tree (`:577`). Nothing tests
+generated edition, including the refusal of a stale tree (`:577`). `test_workflow.py:1898`, `:2033` run the capture script in temporary projects; `test_skills.py:611` checks the steps name it. Nothing tests
 `install.sh`, `uninstall.sh` or `hermes-mcp-config.py`. CI runs two of the three suites.
 
 ## Known debt
@@ -86,6 +89,8 @@ generated edition, including the refusal of a stale tree (`:577`). Nothing tests
 - **CI does not run `test_units.py`.** No ticket.
 - **`install.sh`, `uninstall.sh` and the config editor have no test** although they delete and
   rewrite files in the user's home. No ticket.
+- **The capture script without python3** keeps up to 120 lines of 400 bytes, which can pass the size limit, and its colour filter can eat text (004 Q6, epic FU-003).
+- **Two captures to one name at the same moment** share one partial file and can mix (004 Q7, epic FU-004).
 - **Dead code:** the SOUL.md prompt (`install.sh:136`–`install.sh:170`) tests for a template
   the same script deletes at `install.sh:78`.
 - **An installed server can lag the checkout** without notice: the installers copy, and Claude's
@@ -101,7 +106,9 @@ generated edition, including the refusal of a stale tree (`:577`). Nothing tests
 | [0007](../adr/0007-one-source-two-editions.md) | One skill source, two editions; the Claude Code edition is generated | Accepted (retroactive) |
 | [0009](../adr/0009-minimal-dependencies-plain-tests.md) | Minimal dependencies and plain-script tests | Accepted (retroactive) |
 | [0010](../adr/0010-install-by-script.md) | Distribution by clone and install script; no package, no release | Accepted (retroactive) |
+| [0014](../adr/0014-command-output-is-captured-not-retold.md) | A command's output is captured by a script, never retold; the review round is the only copy of the reviewer's report | Accepted |
 
 ## Change log
 
 - 2026-12-10 design map — first version, recovered from the code.
+- 2026-12-20 004-evidence-capture — `spec-kit-capture.sh`, the third helper script.

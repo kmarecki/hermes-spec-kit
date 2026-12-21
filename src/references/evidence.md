@@ -18,9 +18,22 @@ its own misunderstanding. Every gate needs an **oracle** the agent did not autho
 
 ## Files — which ones a feature needs is the process level's call (`rigor.md`)
 
-`specs/[feature]/evidence/`, one file per item: line 1 the command, line 2 the UTC time. Result
-files a tool reads (`acceptance-r<N>-AC-###.txt`, `<TASK>-demo-e2e.txt`, `*-check-<name>.txt`) put `RESULT: PASS | FAIL`
-on line 1, before those two.
+`specs/[feature]/evidence/`, one file per item. **A command's output is saved through the capture
+script, never retold**: `~/.hermes/skills/spec-kit/scripts/spec-kit-capture.sh <feature> <name> -- '<command>'`
+(Claude Code: `~/.claude/skills/spec-kit/scripts/spec-kit-capture.sh`; no script → by hand, in the same form). It runs
+the one command string (`pipefail`, stdin closed — pipe into `grep` / `sed` to scope it, never into `head`: the
+script trims), writes `evidence/<name>.txt` and prints one line back:
+```
+RESULT: PASS | FAIL            ← the exit code decides; every reader reads this line
+$ <command>
+exit: <code> · commit: <sha>[ + N uncommitted paths] · started: <UTC> · took: <s>s
+---
+<output — kept whole under 16 KB, else its start, its failure lines and its end>
+```
+`exit: 126 | 127 (the command could not run)` → unverified, never a finding. A run killed before it ends leaves
+`RESULT: FAIL … interrupted`, never the earlier result. Not a command's output — a server tool's answer
+(`final-diff-scan.txt`), a pipeline summary (`tail-ci.txt`, `final-ci.txt`), a probe made by reading files —
+is written by hand: `RESULT: PASS | FAIL` first where a tool reads it, then what was run and the UTC time.
 
 **Three rules keep evidence small — the record is what was run and what it showed, not the log:**
 1. **A result file is read, not committed.** Where the runner writes JUnit XML or TRX, pass its

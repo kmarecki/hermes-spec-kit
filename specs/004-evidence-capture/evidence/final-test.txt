@@ -1,0 +1,163 @@
+RESULT: PASS
+$ cd spec-kit-mcp-server && ~/.hermes-venv/bin/python3 test_units.py && ~/.hermes-venv/bin/python3 test_workflow.py && ~/.hermes-venv/bin/python3 test_skills.py
+exit: 0 · commit: 1459cdb · started: 2026-12-20T00:49:46Z · took: 26s
+---
+═══════════════════════════════════════════════════════
+  spec-kit — unit tests of the speckit package
+═══════════════════════════════════════════════════════
+
+═══ package: layering, no mcp import, registries ═══
+  ✓ no speckit module imports the mcp SDK (the tools file alone does)
+  ✓ module imports are acyclic
+  ✓ core depends on nothing; settings and artifacts only on core
+  ✓ lint rules and scan checks are registries of distinct functions
+  ✓ every rule and check documents what it checks
+  ✓ the tools file holds no rule: it calls run_lint / run_scan / project_report
+
+═══ path globs ═══
+  ✓ 17 glob cases
+  ✓ _matching keeps the order of the paths
+  ✓ doc paths are recognised, code is not
+
+═══ merge-checklist / git-conventions parser ═══
+  ✓ values: comment after the value dropped, a key with a digit read
+  ✓ a placeholder and a commented key are absent
+  ✓ lanes block: a comment after the colon opens it; → and -> both split paths from the command
+  ✓ an unreadable entry and an unknown trigger kind are reported, the rest is kept
+  ✓ a number below 1 is invalid and reads as absent
+  ✓ a key written in the other file is reported and not applied
+  ✓ set lists only what was read
+  ✓ rigor alias and forced compliance
+  ✓ no files: every key at its absent value
+  ✓ every profile template uses only known keys and allowed values
+
+═══ acceptance-test digest ═══
+  ✓ spacing, blank lines and line ends do not change it
+  ✓ indentation does
+  ✓ a tab reads as four spaces
+  ✓ a changed token does
+  ✓ a byte digest and a ws: digest are each compared in their own kind
+
+═══ artifact parsers ═══
+  ✓ bugs: legacy status mapped, Verified-by read, the summary is not part of an entry
+  ✓ tasks: both checkbox positions, BF kind, a line without a box is not a task
+  ✓ decisions: rows keyed by header, the Confirm at column detected
+[… 169 lines left out …]
+  ✓ lint: an AC whose test never failed is an error
+[… 25 lines left out …]
+  ✓ failing-run detector: 13 failing and 7 passing outputs of common runners
+[… 14 lines left out …]
+  ✓ a failed run blocks
+[… 53 lines left out …]
+  ✓ a close refused for a FAILED check is close-blocked (a failed file proves the check was there)
+[… 5 lines left out …]
+  ✓ regulated × M is the normal level
+[… 2 lines left out …]
+  ✓ standard × M with Security medium keeps the lite review
+[… 336 lines left out …]
+  ✓ history on, no history.md → not ok
+  ✓ entry for other phase → not ok
+  ✓ entry older than last commit → not ok
+[… 57 lines left out …]
+  ✓ status: result FAIL
+[… 1 lines left out …]
+  ✓ status: an untagged failing test is a regression → FAIL
+[… 1 lines left out …]
+  ✓   flaky that names nothing → still FAIL
+[… 1 lines left out …]
+  ✓   …but a foreign failing test is still a regression → FAIL
+[… 126 lines left out …]
+  ✓ 5→6 blocked by a FAIL round
+[… 385 lines left out …]
+  ✓ 3: a feature closed before the rule is not failed for a missing final-ci.txt
+[… 125 lines left out …]
+  ✓ AC-001 a command that exits non-zero: RESULT: FAIL and its exit code
+[… 2 lines left out …]
+  ✓ AC-001 a command that cannot run (exit 127) says so
+[… 6 lines left out …]
+  ✓ AC-002   failing lines of several runners from the middle are kept
+[… 22 lines left out …]
+  ✓ AC-008 a captured failing run is judged by its output: words in its header (exit 1, ValueError) do not make it a failing run
+  ✓ AC-008 a captured failing run whose command passed is reported even when its output prints FAILED
+  ✓ AC-008 a captured failing run whose command could not run is reported even when its output prints FAILED
+[… 347 lines left out …]
+═══ Profile keys: server ↔ rigor.md ↔ templates ═══
+  ✓ every server key is documented once: rigor.md's keys table, or acceptance.md for the delivery keys
+  ✓   and not in both
+  ✓ acceptance_run: commented line in the merge-checklist template
+  ✓ review_max_rounds: commented line in the merge-checklist template
+  ✓ final_review: commented line in the merge-checklist template
+  ✓ premerge_findings: commented line in the merge-checklist template
+  ✓ test_freeze: commented line in the merge-checklist template
+  ✓ test_author: commented line in the merge-checklist template
+  ✓ ui_acceptance: commented line in the merge-checklist template
+  ✓ demo_checkpoint: commented line in the merge-checklist template
+  ✓ demo_walk: commented line in the merge-checklist template
+  ✓ evidence_images: commented line in the merge-checklist template
+  ✓ regen: commented line in the merge-checklist template
+  ✓ e2e_env: commented line in the merge-checklist template
+  ✓ run_local: commented line in the merge-checklist template
+  ✓ deploy: commented line in the git-conventions template
+  ✓ sync_before_review: commented line in the git-conventions template
+  ✓ ci_before_pr: commented line in the git-conventions template
+  ✓ lanes: commented line in the merge-checklist template
+  ✓ trigger_paths: commented line in the merge-checklist template
+  ✓ checks: commented line in the merge-checklist template
+  ✓ PROFILE_TEMPLATE values match the rigor.md columns
+  ✓ rigor names: server levels and aliases are the ones rigor.md documents
+
+═══ Skill → full-procedure section pointers ═══
+  ✓ spec-kit-constitution: every bracketed section exists in its full procedure
+  ✓ spec-kit-design: every bracketed section exists in its full procedure
+  ✓ spec-kit-discovery: every bracketed section exists in its full procedure
+  ✓ spec-kit-epic: every bracketed section exists in its full procedure
+  ✓ spec-kit-implement: every bracketed section exists in its full procedure
+  ✓ spec-kit-plan: every bracketed section exists in its full procedure
+  ✓ spec-kit-review: every bracketed section exists in its full procedure
+  ✓ spec-kit-specify: every bracketed section exists in its full procedure
+  ✓ spec-kit-summarize: every bracketed section exists in its full procedure
+  ✓ spec-kit-tasks: every bracketed section exists in its full procedure
+  ✓ spec-kit-test: every bracketed section exists in its full procedure
+  ✓ spec-kit-workflow: every bracketed section exists in its full procedure
+
+═══ Blocked tasks, the scoped question and the stop rule in the skills ═══
+  ✓ AC-006 the implement screen names [Environment] and its procedure has the block
+  ✓ AC-006 the implement screen names [Blocked tasks] and its procedure has the block
+  ✓ AC-006 the implement screen names [Pipeline] and its procedure has the block
+  ✓ AC-006 the screen no longer halts on one task that cannot complete
+  ✓ AC-006 the environment block names the project's two commands and the env tag
+  ✓ AC-006 the blocked-task block names the three references, the drop and when to halt
+  ✓ AC-006 the pipeline block names the keys and its evidence file
+  ✓ AC-006 the pre-action checks scope the blocking question to what depends on it
+  ✓ AC-006 the pre-action checks hold the stop rule and keep every BLOCK / STOP / ASK
+  ✓ AC-006 the task template shows the tag
+  ✓ AC-006 the decisions template names the ask kind and how it is answered
+  ✓ AC-006 the workflow skill routes by the server's stop answer
+
+═══ Claude Code edition: parity with the Hermes sources ═══
+  ✓ install-claude.sh runs (no Hermes tree → copies from src/)
+  ✓ one generated SKILL.md per Hermes skill
+  ✓ no untranslated Hermes names, same steps as the source
+  ✓ every path a Claude skill names exists in the generated tree
+  ✓ references are byte-identical in both editions
+  ✓ design skill advertises map in its argument hint
+  ✓ stale Hermes tree → install-claude.sh refuses (parity guard)
+
+═══ evidence capture: the script in the steps, one copy of the review report ═══
+  ✓ AC-007 the capture script is in src/scripts/ (both installers copy that folder) and is executable
+  ✓ AC-007 evidence.md describes the script once, with its absolute path in both editions
+  ✓ AC-007 each step that saves a command's output names the capture script on its line
+  ✓ AC-007 the one-screen spec-kit-test.md names the capture script where it saves output
+  ✓ AC-007 the one-screen spec-kit-review.md names the capture script where it saves output
+  ✓ AC-007 rigor.md, compliance.md and the merge-checklist template point at evidence.md and the script instead of restating the form
+  ✓ AC-007 the server's check messages name the capture script
+  ✓ AC-007 every scripts path the skills, references and templates name exists in src/scripts/
+  ✓ AC-006 the review procedure: the round is the only copy of the reviewer's report
+  ✓ AC-006 the review procedure: a round's evidence files hold command output only
+  ✓ AC-006 the final-review template: the round is the only copy of the reviewer's report
+  ✓ AC-006 the final-review template: a round's evidence files hold command output only
+  ✓ AC-006 no step asks for a report file beside the round
+
+═══════════════════════════════════════════════════════
+  All checks passed!
+═══════════════════════════════════════════════════════

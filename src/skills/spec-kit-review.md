@@ -33,7 +33,7 @@ metadata:
 
 ## Final (5.5) — one `## Round N` appended, exceptions only [Final]
 1. Load the inputs; REVIEWED_COMMIT and BASE first.
-2. Mechanical checks: `mcp_spec_kit_diff_scan(feature)` and every merge-checklist command → `evidence/final-*.txt`; `review_run: ci | pr` → the pipeline's results [CI RUN].
+2. Mechanical checks: `mcp_spec_kit_diff_scan(feature)` and every merge-checklist command, through the capture script → `evidence/final-*.txt`; `review_run: ci | pr` → the pipeline's results [CI RUN].
 3. §1 spec conformance — rows only for what is not ✅.
 4. §2 rules — every applicable MUST, P-item, Security & Privacy row, `[SEC]` task verdicted with `path:line`.
 5. §3 findings on the changed code and its tests.

@@ -1,6 +1,6 @@
 # integrity — design
 
-> **Status:** current · **Owner:** Krzysztof Marecki · **Last patched:** 2026-12-20 by 004-owner-waivers
+> **Status:** current · **Owner:** Krzysztof Marecki · **Last patched:** 2026-12-20 by 004-owner-waivers and 004-evidence-capture
 > System view: [system.md](system.md) · module map: [README.md](README.md)
 
 ## Purpose and boundary
@@ -29,6 +29,8 @@ answers into the gate.
 | File checks | `scan.py:30`, `scan.py:153` | forbidden files (`.pem`, `.pfx`, `.env` …), files over 1 MB, deleted test files |
 | Trigger check | `scan.py:207` | what the diff touches against what the spec declared (security, seam, ui, migration) |
 | Check registry | `scan.py:256`, `scan.py:269`, `scan.py:275` | `CHECKS`; `CHECK_IDS` (every check the scan emits) and `NOT_WAIVABLE`; `run_scan`, which applies the feature's waivers on `check` |
+| Check registry | `scan.py:256`, `scan.py:267` | `CHECKS`; `run_scan` |
+| Captured file | `lint.py:88`, `lint.py:91` | the header the capture script writes: result, exit line, the output below `---` |
 | Freeze record | `freeze.py:13` | reads the JSON; a damaged file is the same as never frozen |
 | Failing run | `freeze.py:27`, `freeze.py:45` | per AC, failed and passed counts without the implementation; ACs whose tests never failed |
 | Digests | `freeze.py:51`–`freeze.py:80` | byte SHA-256, or a whitespace-tolerant one that keeps indentation |
@@ -64,6 +66,7 @@ with `specs/` excluded (`scan.py:113`), runs each check and counts errors (`scan
 
 - **A test that cannot fail proves nothing.** An AC whose tests passed in the failing run and
   never failed blocks the close (`freeze.py:45`, `review.py:421`).
+- **A captured failing run is judged by its output, never its header** (`lint.py:255`): one whose command passed, could not run or did not finish is reported.
 - **A recorded failure stands.** A later run in which the test passes does not erase it
   (`server.py:457`).
 - **Formatting does not trip the freeze, a moved statement does.** The whitespace-tolerant
@@ -107,8 +110,10 @@ lint rules (`:261`), test integrity (`:315`), project checks (`:462`). `test_wor
 | [0004](../adr/0004-acceptance-tests-are-frozen.md) | Acceptance tests are frozen after their failing run | Accepted (retroactive) |
 | [0008](../adr/0008-rules-are-registries.md) | Lint rules and diff checks are registries of functions; server.py registers tools | Accepted (retroactive) |
 | [0013](../adr/0013-owner-waivers.md) | The owner lifts one rule for one feature by a quoted waiver; never silent, never for record integrity | Accepted |
+| [0014](../adr/0014-command-output-is-captured-not-retold.md) | A command's output is captured by a script, never retold; the review round is the only copy of the reviewer's report | Accepted |
 
 ## Change log
 
 - 2026-12-10 design map — first version, recovered from the code.
 - 2026-12-20 004-owner-waivers — each lint finding names its `rule`; `waivable: False` on record-integrity findings; `_rule_waivers`; the scan's `CHECK_IDS` and `NOT_WAIVABLE`; both apply the feature's waivers.
+- 2026-12-20 004-evidence-capture — lint's failing-run check reads a captured file by its output.

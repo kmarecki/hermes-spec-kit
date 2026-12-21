@@ -1,0 +1,9 @@
+RESULT: PASS
+$ cd spec-kit-mcp-server && ~/.hermes-venv/bin/python3 test_skills.py | awk '/^═══ /{s=/evidence capture/} s' | grep 'AC-006 '
+exit: 0 · commit: 1b3c9c9 · started: 2026-12-20T00:59:49Z · took: 1s
+---
+  ✓ AC-006 the review procedure: the round is the only copy of the reviewer's report
+  ✓ AC-006 the review procedure: a round's evidence files hold command output only
+  ✓ AC-006 the final-review template: the round is the only copy of the reviewer's report
+  ✓ AC-006 the final-review template: a round's evidence files hold command output only
+  ✓ AC-006 no step asks for a report file beside the round

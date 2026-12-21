@@ -70,7 +70,7 @@ Matching: `AC-003`, `AC003`, `AC_003`, `ac003` (case-insensitive, not inside a l
 ## 4. Implement: RED, then freeze
 
 Per implement phase, as today: the phase's `[TEST]` tasks (acceptance tests included) are
-written and run RED (`evidence/<phase>-red.txt`), then the code goes GREEN. Right after the RED
+written and run RED (captured, `evidence/<phase>-red.txt` — `evidence.md`), then the code goes GREEN. Right after the RED
 run, call `acceptance_freeze(feature)` — it records the SHA-256 of every file named on a
 `[TEST] [AC-###]` task in `evidence/acceptance-freeze.json` (additive: later phases add their
 files). From then on a frozen test may only change with the user's approval
@@ -115,8 +115,8 @@ product from outside: a browser, a device, the game in play mode, the CLI in a s
 2. **e2e** — only this feature's specs (`{specs}` = the files named on its `[TEST] [AC-###]`
    e2e tasks), only when `acceptance_e2e_ready` exits 0 (after `run_local`). Never the full e2e suite. Stack down →
    those ACs are `deferred`, not failing; the final review lists them for a targeted run or the user.
-3. **command / probe** — run each, save `evidence/acceptance-r<N>-AC-###.txt` whose first
-   line is `RESULT: PASS` or `RESULT: FAIL`, then the command and its output.
+3. **command / probe** — capture each (`evidence.md`) as `evidence/acceptance-r<N>-AC-###.txt`; a command
+   scoped to one criterion's checks pipes the suite into `grep` / `sed`, which fails when nothing matches.
 4. `acceptance_status(feature, results="<the *_results globs>", round=N)` → the matrix:
    `pass` · `fail` · `missing` (automated, no result) · `deferred` (e2e not run) · `manual`,
    plus `regressions` (failing tests that carry no AC id) and `frozen_changed`.
@@ -124,7 +124,7 @@ product from outside: a browser, a device, the game in play mode, the CLI in a s
    (`acceptance_run: after-review`: `deferred` and unconfirmed `manual` also keep it from PASS — §7).
 5. Append `## Round N` to `specs/[feature]/acceptance.md` (template
    `spec-kit/templates/acceptance-template.md`) with `**Result**:` and `**Commit**:` (HEAD
-   when the run started) and the matrix. Save the console output as `evidence/acceptance-r<N>.txt`.
+   when the run started) and the matrix. The fast run, captured, is `evidence/acceptance-r<N>.txt`.
 
 Matching is scoped to the files on the feature's `[TEST] [AC-###]` tasks (`foreign_ac_matches`).
 Only specs/docs/evidence changed since a green `ci:<id>` → cite it (`**Runs**: ci:<id>`), no re-run.

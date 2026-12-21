@@ -608,6 +608,46 @@ def test_claude_edition_parity():
         check("stale Hermes tree → install-claude.sh refuses (parity guard)", r.returncode != 0 and "out of date" in r.stderr, r.stderr[-200:])
 
 
+def test_evidence_capture_in_the_skills():
+    """Feature 004: the capture script, where the steps name it, and one copy of the reviewer's report."""
+    print("\n═══ evidence capture: the script in the steps, one copy of the review report ═══")
+    script = REPO / "src/scripts/spec-kit-capture.sh"
+    check("AC-007 the capture script is in src/scripts/ (both installers copy that folder) and is executable",
+          script.exists() and os.access(script, os.X_OK))
+    ev = (REFERENCES_DIR / "evidence.md").read_text()
+    check("AC-007 evidence.md describes the script once, with its absolute path in both editions",
+          "spec-kit-capture.sh" in ev and "~/.hermes/skills/spec-kit/scripts/spec-kit-capture.sh" in ev and "~/.claude/skills/spec-kit/scripts/spec-kit-capture.sh" in ev)
+    steps = {"skills/spec-kit-implement.md": ("-red", "-probe-", "-demo-e2e", "-green", "-check-", "tail-"),
+             "acceptance.md": ("acceptance-r<N>-AC-###.txt", "acceptance-r<N>.txt"),
+             "skills/spec-kit-review.md": ("final-<name>.txt", "final-check-<name>.txt"),
+             "skills/spec-kit-test.md": ("acceptance-r<N>.txt",)}
+    missing = []
+    for rel, files in steps.items():
+        text = (REFERENCES_DIR / rel).read_text()
+        for name in files:
+            lines = [l for l in text.splitlines() if name in l]
+            if lines and not any("capture" in l for l in lines):
+                missing.append(f"{rel}: {name}")
+    check("AC-007 each step that saves a command's output names the capture script on its line", not missing, ", ".join(missing))
+    for rel in ("spec-kit-test.md", "spec-kit-review.md"):
+        check(f"AC-007 the one-screen {rel} names the capture script where it saves output", "capture" in (SKILLS_DIR / rel).read_text())
+    restating = [f for f in (REFERENCES_DIR / "rigor.md", REFERENCES_DIR / "compliance.md", TEMPLATES_DIR / "merge-checklist-template.md")
+                 if "evidence.md" not in f.read_text() or "spec-kit-capture" not in f.read_text()]
+    check("AC-007 rigor.md, compliance.md and the merge-checklist template point at evidence.md and the script instead of restating the form",
+          not restating, ", ".join(f.name for f in restating))
+    rv = (REPO / "spec-kit-mcp-server/speckit/review.py").read_text()
+    check("AC-007 the server's check messages name the capture script", rv.count("spec-kit-capture.sh") >= 2)
+    names = re.compile(r"~/\.(?:hermes|claude)/skills/spec-kit/scripts/([\w.-]+\.sh)")
+    bad = {n for f in list(SKILLS_DIR.rglob("*.md")) + list(REFERENCES_DIR.rglob("*.md")) + list(TEMPLATES_DIR.glob("*.md"))
+           for n in names.findall(f.read_text()) if not (REPO / "src/scripts" / n).exists()}
+    check("AC-007 every scripts path the skills, references and templates name exists in src/scripts/", not bad, ", ".join(sorted(bad)))
+    rev, tmpl = (REFERENCES_DIR / "skills/spec-kit-review.md").read_text(), (TEMPLATES_DIR / "review-final-template.md").read_text()
+    for label, text in (("the review procedure", rev), ("the final-review template", tmpl)):
+        check(f"AC-006 {label}: the round is the only copy of the reviewer's report", "only copy of the reviewer's report" in text)
+        check(f"AC-006 {label}: a round's evidence files hold command output only", "command output only" in text)
+    check("AC-006 no step asks for a report file beside the round", not re.search(r"(?i)(report|notes|break-attempts)[\w-]*\.(txt|md)", rev + tmpl))
+
+
 def main():
     print("═" * 55)
     print("  spec-kit Skills — Validation Tests")
@@ -632,6 +672,7 @@ def main():
         test_skill_pointers_resolve,
         test_blocked_and_stop_rules_in_the_skills,
         test_claude_edition_parity,
+        test_evidence_capture_in_the_skills,
     ]
 
     for t in tests:
