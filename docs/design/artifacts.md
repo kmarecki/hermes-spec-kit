@@ -1,6 +1,6 @@
 # artifacts — design
 
-> **Status:** current · **Owner:** Krzysztof Marecki · **Last patched:** 2026-12-10 by design map
+> **Status:** current · **Owner:** Krzysztof Marecki · **Last patched:** 2026-12-20 by 004-evidence-capture
 > System view: [system.md](system.md) · module map: [README.md](README.md)
 
 ## Purpose and boundary
@@ -89,3 +89,4 @@ There is no test that reads each template through its parser.
 
 - 2026-12-10 design map — first version, recovered from the code.
 - 2026-12-12 002-blocked-tasks-and-stop-rule — the blocked tag on a task line; the `ask` kind of decisions.md; the waiting list.
+- 2026-12-20 004-evidence-capture — the review-final template says the round is the only copy of the reviewer's report; the merge-checklist template points at the capture script.

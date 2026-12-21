@@ -9,7 +9,17 @@ One bash script, `src/scripts/spec-kit-capture.sh`, runs a command for a feature
 
 ## Current Design
 
-Not yet built — see the sections below.
+`src/scripts/spec-kit-capture.sh <feature> <name> -- '<command>'` runs one command string for a feature and writes `specs/<feature>/evidence/<name>.txt`. It is installed with the other helper scripts by both installers and named, with its absolute path for each edition, in `src/references/evidence.md`; every step that saves a command's output points there.
+
+- **Where it writes.** The nearest folder holding `specs/<feature>/`, then the git top level. A feature id or name that is empty, `.`, `..`, holds `/` or starts with `-`, a missing feature folder, or anything but one string after `--` is refused before any write.
+- **The run.** `bash -o pipefail -c` with stdin closed, in the directory the script was called from. A stub (`RESULT: FAIL` … `interrupted`) replaces the file first; the finished file is written beside it as `.<name>.part` and renamed over it, so a reader sees the stub or the whole file, never an earlier result.
+- **The file.** `RESULT: PASS | FAIL` from the exit code; `$ <command>`; `exit: <code>[ (the command could not run)] · commit: <sha>[ + N uncommitted paths] | no git | no commit · started: <UTC> · took: <s>s` — uncommitted paths counted over the whole repository, the feature's own folder left out; `---`; the output.
+- **The output.** Colour codes, carriage-return overwrites and NUL bytes removed. Under 16 KB it is kept whole. Over it, `python3 -I` keeps the lines that match lint's failure pattern (up to half the budget), then as much of the start and the end as fits, each gap marked with its count. Without a working `python3` the shell keeps the first 40 and the last 80 lines, each cut to 400 bytes, with the count between.
+- **Back to the caller.** One line: the result and the file's path.
+
+Lint's failing-run check reads a captured file by what follows `---`: one whose command passed, could not run or did not finish is reported; a hand-written file is read as before. Every other reader reads line 1. The check messages of `_check_findings` name the script. The final-review round is the only copy of the reviewer's report; a round's evidence files hold command output only. Pipeline summaries (`tail-ci.txt`, `final-ci.txt`) and server tools' answers are written by the agent.
+
+Known limits: without `python3` the shell's cut can pass the size limit; two captures to one name at the same moment can mix their files.
 
 ## Technical Context
 

@@ -1,6 +1,6 @@
 # Feature Specification: Evidence capture
 
-**Feature Branch**: feat/004-evidence-capture · **Created**: 2026-12-20 · **Status**: Draft
+**Feature Branch**: feat/004-evidence-capture · **Created**: 2026-12-20 · **Status**: Closed (2026-12-21)
 **Size**: M — two layers (one new script; the skill and reference text of every step that saves a command's output, the review procedure and its template), no server state, about 12–15 files
 **Epic**: 001-leaner-loop
 **Input**: "spec-kit specify for #4" — row #4 of epic `001-leaner-loop`: a script writes an evidence file from a command — result, commit, start time, the oracle of a pipeline result and a summary inside the size limit; the review round is the only copy of the reviewer's report (EAC-009, EAC-022, EAC-011; ED-006).
@@ -57,7 +57,7 @@ The steps that save output today — the failing and passing runs, the probes, t
 
 - **FR-001**: The toolkit MUST provide one script that runs a given command for a given feature and writes `specs/<feature>/evidence/<name>.txt` from it.
 - **FR-002**: The file MUST start with `RESULT: PASS` (exit code 0) or `RESULT: FAIL` (any other), then hold the command, its exit code, the commit it ran on, the UTC start time and the output.
-- **FR-003**: The file MUST stay within the evidence size limit (`evidence.md`, rule 3): output that does not fit keeps its beginning and end and says how many lines were left out.
+- **FR-003**: The file MUST stay within the evidence size limit (`evidence.md`, rule 3): output that does not fit keeps its beginning and end and says how many lines were left out. *(Updated at close) Not met when python3 is missing: the shell fallback keeps up to 120 lines of 400 bytes, which can pass the limit — final review Q6, deferred by the owner (D-007).*
 - **FR-004**: A file written by the script MUST be read by the gate, lint and the acceptance tools as a hand-written file with the same first line is read; the server reads no new line. *(Updated 2026-12-20 — D-005: except lint's failing-run check, FR-011.)*
 - **FR-005**: The commit line MUST say when the working tree had uncommitted changes, or when there is no git or no commit. *(Updated 2026-12-20: changes under `specs/<feature>/` do not count; the line gives how many other paths are uncommitted.)*
 - ~~FR-006~~ *(withdrawn 2026-12-20 — D-004; nothing is built for it)*: ~~For a pipeline result the script MUST take the result from the run (not from the exit code of the query), name the oracle `ci:<run-id>` and the run's commit, and never record an unfinished or unreadable run as PASS.~~

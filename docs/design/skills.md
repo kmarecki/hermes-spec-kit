@@ -1,6 +1,6 @@
 # skills — design
 
-> **Status:** current · **Owner:** Krzysztof Marecki · **Last patched:** 2026-12-19 by 003-loop-report
+> **Status:** current · **Owner:** Krzysztof Marecki · **Last patched:** 2026-12-20 by 004-evidence-capture
 > System view: [system.md](system.md) · module map: [README.md](README.md)
 
 ## Purpose and boundary
@@ -93,3 +93,4 @@ agent through a skill.
 
 - 2026-12-10 design map — first version, recovered from the code.
 - 2026-12-19 003-loop-report — the skill set's limit is 400 KB; the epic close reads its metrics from `loop_report`.
+- 2026-12-20 004-evidence-capture — the steps that save a command's output name the capture script; the review procedure keeps the reviewer's report in the round only.
