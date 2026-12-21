@@ -8,6 +8,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — owner waivers: one lint rule lifted for one feature, never silently
+- **A `waiver` kind in `decisions.md`.** Taken `rule: <id>[ · <subject>]`, Source `user (<date>): "<quoted words>"`.
+  The rule's errors in that feature become warnings "waived by D-### (user: …)" — at every rigor, so a rule that cannot
+  be met truthfully no longer leaves a regulated feature `close-blocked` or pushes the agent toward a false record.
+  An `agent:` source or a row without quoted words lifts nothing, and lint warns about it.
+- **Every lint finding names its `rule`** (the rule function without `_rule_`: `test_author`, `tasks`, …); diff_scan's
+  existing `check` is its id. `diff_scan` honours the same rows.
+- **Never waivable**: the record-integrity findings (malformed or duplicate ids, a round without Verdict / Commit,
+  frozen tests changed, a test that passed in the failing run, an unknown rigor — marked `waivable: false`), merge
+  conflicts and conflict markers, secrets and forbidden files, and the close gate's own checks.
+- **Never silent**: `close_feature` returns `facts.waivers` and a `- Waivers:` line in `facts_md`; the drafted change
+  record has a **Waivers** row. The `## Facts` block gains one line.
+
 ### Added — evidence capture: the agent no longer retells a command's output
 - **`src/scripts/spec-kit-capture.sh`** runs one command for a feature and writes `evidence/<name>.txt`: `RESULT:
   PASS | FAIL` from the exit code, the command, `exit · commit (+ uncommitted paths outside the feature) · started ·

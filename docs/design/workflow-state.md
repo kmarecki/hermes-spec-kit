@@ -1,6 +1,6 @@
 # workflow-state — design
 
-> **Status:** current · **Owner:** Krzysztof Marecki · **Last patched:** 2026-12-19 by 003-loop-report
+> **Status:** current · **Owner:** Krzysztof Marecki · **Last patched:** 2026-12-20 by 004-owner-waivers
 > System view: [system.md](system.md) · module map: [README.md](README.md)
 
 ## Purpose and boundary
@@ -32,8 +32,8 @@ own the lint rules, the diff scan or the test freeze — it calls them ([integri
 | Final review | `review.py:163`, `review.py:190`, `review.py:220` | latest verdict, reviewed commit, staleness, required approval, the review cap; the rounds that reviewed code count this cycle for the cap, every cycle for the loop report (`every_cycle`) |
 | Close gate | `review.py:392` | `_gate_problems`: everything that keeps a feature from closing |
 | Gate stamp | `review.py:253` | a close that passed stays closed when settings change later |
-| Close documents | `review.py:325`, `review.py:434`, `review.py:444` | change-record draft; when one is required; what the close document lacks |
-| Facts and health | `review.py:52`, `review.py:78`, `review.py:456` | CI runs cited, reviewers, verifiers; the commits-by-kind line `close_feature` and the change-record draft pass in from `loop._close_line` (`server.py:271`, `server.py:340`); a 0–100 figure from tasks, bugs and ACs |
+| Close documents | `review.py:333`, `review.py:443`, `review.py:453` | change-record draft (with a **Waivers** row); when one is required; what the close document lacks |
+| Facts and health | `review.py:52`, `review.py:78`, `review.py:456` | CI runs cited, reviewers, verifiers, the honoured waivers (`facts.waivers`, the `- Waivers:` line; `review.py:97`); the commits-by-kind line `close_feature` and the change-record draft pass in from `loop._close_line` (`server.py:271`, `server.py:340`); a 0–100 figure from tasks, bugs and ACs |
 
 ## Data flow
 
@@ -105,6 +105,7 @@ record draft (`:499`).
 | [0003](../adr/0003-evidence-needs-an-oracle.md) | Evidence needs an oracle other than the implementing agent | Accepted (retroactive) |
 | [0008](../adr/0008-rules-are-registries.md) | Lint rules and diff checks are registries of functions; server.py registers tools | Accepted (retroactive) |
 | [0011](../adr/0011-blocked-tasks-and-the-stop-answer.md) | A task that cannot complete is tagged, and the server answers whether the agent may stop | Accepted |
+| [0013](../adr/0013-owner-waivers.md) | The owner lifts one rule for one feature by a quoted waiver; never silent, never for record integrity | Accepted |
 
 ## Change log
 
@@ -112,3 +113,4 @@ record draft (`:499`).
 - 2026-12-12 001-phase-holds-with-bugs — an open planned task keeps the feature in phase 4 whether or not `bugs.md` exists; the advance to phase 5 checks the same.
 - 2026-12-12 002-blocked-tasks-and-stop-rule — the derived state lists open tasks as ready or blocked and what is waited on; `get_next_actions` returns `stop` and `waiting`; the open-task messages name a blocked task's reference.
 - 2026-12-19 003-loop-report — the close facts carry the commits by kind; the code-round counter can count every cycle.
+- 2026-12-20 004-owner-waivers — the close facts and the change-record draft list every honoured waiver; under regulated a waived lint finding no longer blocks the close.

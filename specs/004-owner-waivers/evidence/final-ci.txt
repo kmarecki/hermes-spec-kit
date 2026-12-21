@@ -1,0 +1,7 @@
+RESULT: PASS — ci:50562528093/test on the reviewed commit
+UTC: 2026-12-20T01:02:27+00:00 · reviewed commit: 2b6423f (2b6423ffe3e56cf13d0ac685444aae04fcefc724) · review_run: local, the PR's run read
+run: 50562528093 · workflow "spec-kit tests" · event pull_request (draft PR #17 into initial-design, decisions.md D-011) · source commit 2b6423ffe3e56cf13d0ac685444aae04fcefc724 = reviewed commit
+  job test → completed · success (steps: validate skill files ✓, MCP server workflow tests ✓)
+checked: gh run list --branch feat/004-owner-waivers --limit 5 --json databaseId,headSha,status,conclusion,event
+         gh run view 50562528093 --json jobs,headSha,workflowName,url
+note: per merge-checklist the CI job does not run test_units.py — the BF-004 tests live there, so their oracle is local (evidence/final-test.txt, PASS at 2b6423f).

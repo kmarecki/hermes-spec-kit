@@ -1,0 +1,25 @@
+RESULT: PASS
+# 004-owner-waivers — BF-001..BF-003 passing run, all three suites
+UTC: 2026-12-20T00:48:15Z · commit: ec563a9 + the fix batch committed with this file
+Command: ~/.hermes-venv/bin/python3 test_units.py → exit 0 · 390 passed, 0 failed
+Command: ~/.hermes-venv/bin/python3 test_workflow.py → exit 0 · 442 passed, 0 failed
+Command: ~/.hermes-venv/bin/python3 test_skills.py → exit 0 · 362 passed, 0 failed
+
+BF checks:
+  ✓ BF-001 an agent source lifts nothing, quoted words or not: agent:claude "i allowe so close reopen"
+  ✓ BF-001 an agent source lifts nothing, quoted words or not: agent:claude relaying user: "ok"
+  ✓ BF-001 a waiver for bugs leaves its record-integrity finding an error (BUG ids not strictly ascending)
+  ✓ BF-001 a waiver for tasks leaves its record-integrity finding an error (passed in the failing run)
+  ✓ BF-001 a waiver for acceptance_criteria leaves its record-integrity finding an error (frozen acceptance tests changed)
+  ✓ BF-001 a waiver for rigor leaves its record-integrity finding an error (is not mvp | standard | regulated)
+  ✓ BF-001 a waiver for review_rounds leaves its record-integrity finding an error (**Verdict**)
+  ✓ BF-001 a waiver for acceptance_rounds leaves its record-integrity finding an error (**Result**)
+  ✓ BF-001 a waiver for adr_numbers leaves its record-integrity finding an error (share a number)
+  ✓ BF-001 facts.waivers lists the valid rows only (an unknown rule is still listed: it is the owner's, and lint warns)
+  ✓ BF-003 every check id diff_scan emits is in CHECK_IDS (a waiver may name it)
+  ✓ BF-002 text after the rule or subject makes the row invalid: 'rule: tasks, T009'
+  ✓ BF-002 text after the rule or subject makes the row invalid: 'rule: tasks for T009'
+  ✓ BF-002 text after the rule or subject makes the row invalid: 'rule: test_author · AC-001 — because the fix came first'
+
+Mutation check (Q1): each mutation the review found surviving, applied in a scratch copy of spec-kit-mcp-server, test_units.py failing checks:
+  agent source accepted → 3 · BUG ids waivable → 2 · never-failed waivable → 2 · frozen-changed waivable → 2 · unknown rigor waivable → 2 · whole-rule set (review_rounds/acceptance_rounds/adr_numbers) dropped → 5 · invalid rows in facts.waivers → 2

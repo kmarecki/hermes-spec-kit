@@ -1,0 +1,19 @@
+RESULT: FAIL
+# 004-owner-waivers — BF-001..BF-003 failing run, before the fixes
+UTC: 2026-12-20T00:47:13Z · commit: ec563a9 + the uncommitted tests
+Command: ~/.hermes-venv/bin/python3 test_units.py
+  ✓ BF-001 an agent source lifts nothing, quoted words or not: agent:claude "i allowe so close reopen"
+  ✓ BF-001 an agent source lifts nothing, quoted words or not: agent:claude relaying user: "ok"
+  ✓ BF-001 a waiver for bugs leaves its record-integrity finding an error (BUG ids not strictly ascending)
+  ✓ BF-001 a waiver for tasks leaves its record-integrity finding an error (passed in the failing run)
+  ✓ BF-001 a waiver for acceptance_criteria leaves its record-integrity finding an error (frozen acceptance tests changed)
+  ✓ BF-001 a waiver for rigor leaves its record-integrity finding an error (is not mvp | standard | regulated)
+  ✓ BF-001 a waiver for review_rounds leaves its record-integrity finding an error (**Verdict**)
+  ✓ BF-001 a waiver for acceptance_rounds leaves its record-integrity finding an error (**Result**)
+  ✓ BF-001 a waiver for adr_numbers leaves its record-integrity finding an error (share a number)
+  ✓ BF-001 facts.waivers lists the valid rows only (an unknown rule is still listed: it is the owner's, and lint warns)
+  ✗ BF-003 every check id diff_scan emits is in CHECK_IDS (a waiver may name it)  ['check-failed']
+  ✗ BF-002 text after the rule or subject makes the row invalid: 'rule: tasks, T009'  {'id': 'D-001', 'rule': 'tasks', 'subject': None, 'words': 'i allowe so close reop
+  ✗ BF-002 text after the rule or subject makes the row invalid: 'rule: tasks for T009'  {'id': 'D-001', 'rule': 'tasks', 'subject': None, 'words': 'i allowe so close r
+  ✗ BF-002 text after the rule or subject makes the row invalid: 'rule: test_author · AC-001 — because the fix came first'  {'id': 'D-001', 'rule': 'test_author', 's
+  FAILURES: 4 check(s) failed

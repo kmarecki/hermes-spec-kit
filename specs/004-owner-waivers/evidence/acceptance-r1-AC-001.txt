@@ -1,0 +1,26 @@
+RESULT: PASS
+# AC-001 — the checks named 'AC-001 …' in the waivers sections (AC ids recur across features in these suites; only these sections count)
+UTC: 2026-12-20T13:09:37Z · commit: 236a3a2
+Command: the fast suites (evidence/acceptance-r1.txt) · 19 passed, 0 failed
+
+[test_units.py, section "waivers"]
+  ✓ AC-001 every lint finding names its rule
+  ✓ AC-001 regulated + test_author: fresh + Tests-by = implementer → an error of rule test_author
+  ✓ AC-001 a waiver quoting the user (the brief's form, subject AC-001) turns it into a warning naming D-001
+  ✓ AC-001   one error fewer, nothing else changed
+  ✓ AC-001   the regulated close no longer counts it
+  ✓ AC-001 an agent: source lifts nothing
+  ✓ AC-001   and lint warns about the row
+  ✓ AC-001 no quoted words lifts nothing
+  ✓ AC-001   and lint warns about the row
+  ✓ AC-001 a ruling row is not a waiver
+  ✓ AC-001 duplicate ids are not waivable
+  ✓ AC-001 a waiver naming a non-waivable or an unknown rule → a warning about the row
+  ✓ AC-001 a subject narrows the waiver: T009 does not lift the finding about T001
+  ✓ AC-001   …T001 does
+  ✓ AC-001 another feature of the same project keeps the error
+  ✓ AC-001 the parser reads rule, subject, words and validity
+[test_workflow.py, section "waivers"]
+  ✓ AC-001 regulated: missed-trigger and private-key are errors
+  ✓ AC-001 a missed-trigger waiver makes it a warning naming D-001
+  ✓ AC-001   a private-key waiver lifts nothing

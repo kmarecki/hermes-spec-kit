@@ -1,0 +1,18 @@
+{
+  "files": {
+    "spec-kit-mcp-server/test_units.py": "ws:fbd8f55e20ec0c4c73ef953c8839bc6de0e67a4dfc8b6266d86fade65acb1561",
+    "spec-kit-mcp-server/test_workflow.py": "ws:87ab48bbd28b83758bcd26ac9b3920e3cd2f3ddd4bfc3a42d6b9793218f84721"
+  },
+  "history": [
+    {
+      "at": "2026-12-19T22:45:11+00:00",
+      "commit": "960186a",
+      "added": [
+        "spec-kit-mcp-server/test_units.py",
+        "spec-kit-mcp-server/test_workflow.py"
+      ],
+      "refrozen": [],
+      "reason": null
+    }
+  ]
+}

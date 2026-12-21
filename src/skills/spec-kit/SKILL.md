@@ -45,7 +45,7 @@ Constitution → Specify (size S/M/L, ACs, Security & Privacy) → [Clarify] →
 - **Size** (`spec-kit/references/sizing.md`): S / M / L — leaner workflow and shorter artifacts (S = a bugfix or small enhancement: a few-line spec, 1–2 ACs, one commit for spec+plan+tasks); evidence and the acceptance round never shrink.
 - **Compliance** (`spec-kit/references/compliance.md`, opt-in `compliance: baseline`): per-feature `**Security**:` level (none skips the assessment), `[SEC]` tasks, threat model + human approver for high, security scans in the merge checklist.
 - **Additive only**: no spec artifact is ever rewritten (`spec-kit/references/preflight.md`).
-- **Decisions**: questions the user would want to decide → `decisions.md` (ruling quotes them; assumption otherwise); design choices stay in plan.md.
+- **Decisions**: questions the user would want to decide → `decisions.md` (ruling quotes them; assumption otherwise); design choices stay in plan.md. A rule not truthfully met → a `waiver` row quoting the owner (`spec-kit/references/rigor.md`, Waivers).
 - Templates: `spec-kit/templates/<name>-template.md`. Git: `specs/git-conventions.md` (`feat/NNN-name`, `bug/NNN-name`, reopen suffix `-bugfixing`).
 - AGENTS.md carries: available skills, active spec dirs, build commands, project conventions — not routing tables or phase mechanics.
 - **Scale**: a small project keeps no `design_dir` / `epics_dir` / `adr_dir` and the close has nothing to patch; a platform sets all three. Document roles: spec = one feature · epic = what and in what order · design doc = how it works now · ADR = why · AGENTS.md = where things are and what never to do.

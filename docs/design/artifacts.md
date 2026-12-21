@@ -1,6 +1,6 @@
 # artifacts — design
 
-> **Status:** current · **Owner:** Krzysztof Marecki · **Last patched:** 2026-12-20 by 004-evidence-capture
+> **Status:** current · **Owner:** Krzysztof Marecki · **Last patched:** 2026-12-20 by 004-owner-waivers and 004-evidence-capture
 > System view: [system.md](system.md) · module map: [README.md](README.md)
 
 ## Purpose and boundary
@@ -30,7 +30,8 @@ project's configuration files (→ [settings](settings.md)).
 | Acceptance criteria | `artifacts.py:198`, `artifacts.py:214` | `**AC-###**` lines with their FRs and verify level; the `[TEST] [AC-###]` task lines |
 | Test results | `artifacts.py:227` | JUnit XML and TRX → name, outcome, owner |
 | Test-file scope | `artifacts.py:272` | the file stems named on a feature's test tasks |
-| Decisions | `artifacts.py:289`, `artifacts.py:307` | `decisions.md` rows; assumptions still waiting, by checkpoint |
+| Decisions | `artifacts.py:316`, `artifacts.py:385` | `decisions.md` rows; assumptions still waiting, by checkpoint |
+| Waivers | `artifacts.py:338`, `artifacts.py:359`, `artifacts.py:372` | `decisions.md` rows of kind `waiver` → rule, subject, the human's quoted words, valid or why not; whether a subject covers a finding; error → warning `waived_by` for lint (`rule`) and the scan (`check`) |
 
 ## Data flow
 
@@ -58,6 +59,9 @@ the test run produced; the server matches the two by the AC id in the test's nam
   read as absent (`artifacts.py:180`, `artifacts.py:189`, `artifacts.py:193`).
 - **An unreadable result file is skipped, not fatal** (`artifacts.py:235`). The XML comes from
   the consumer's own test run and is parsed with the standard library's `ElementTree`.
+- **A waiver row that is not exact lifts nothing:** no `rule:`, text after the rule and subject,
+  a Source that is not `user` or holds no quoted words — the row is listed as invalid with the
+  reason (`artifacts.py:350`), and lint warns about it.
 - **Result matching stays inside the feature:** a test counts for a feature only when its
   owner carries one of the file stems named on that feature's test tasks (`artifacts.py:272`).
 - Authorization boundary: none. Personal data: only the first word of a commit trailer — the
@@ -84,9 +88,11 @@ There is no test that reads each template through its parser.
 |-----|-------|--------|
 | [0001](../adr/0001-no-stored-state.md) | The server keeps no state; the files under specs/ are the only truth | Accepted (retroactive) |
 | [0003](../adr/0003-evidence-needs-an-oracle.md) | Evidence needs an oracle other than the implementing agent | Accepted (retroactive) |
+| [0013](../adr/0013-owner-waivers.md) | The owner lifts one rule for one feature by a quoted waiver; never silent, never for record integrity | Accepted |
 
 ## Change log
 
 - 2026-12-10 design map — first version, recovered from the code.
 - 2026-12-12 002-blocked-tasks-and-stop-rule — the blocked tag on a task line; the `ask` kind of decisions.md; the waiting list.
+- 2026-12-20 004-owner-waivers — the `waiver` kind of decisions.md and its parser.
 - 2026-12-20 004-evidence-capture — the review-final template says the round is the only copy of the reviewer's report; the merge-checklist template points at the capture script.

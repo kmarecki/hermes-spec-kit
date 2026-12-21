@@ -1,0 +1,8 @@
+RESULT: PASS
+Command: cd spec-kit-mcp-server && ~/.hermes-venv/bin/python3 test_units.py && ~/.hermes-venv/bin/python3 test_workflow.py && ~/.hermes-venv/bin/python3 test_skills.py
+UTC: 2026-12-20T01:02:27+00:00 (recorded at the end of the run) · commit: 2b6423f (worktree clean) · exit: 0 · review: Round 3 (delta)
+test_units.py    exit 0 · 392 passed, 0 failed ("All unit tests passed!") — incl. the two BF-004 rows in test_waivers' integrity table
+test_workflow.py exit 0 · 442 passed, 0 failed ("All tests passed!")
+test_skills.py   exit 0 · 362 passed, 0 failed ("All checks passed!")
+failing checks: none
+mutation (scratch copy of spec-kit-mcp-server + src, baseline 0 failing): each of the 7 '"waivable": False' stamps in speckit/lint.py (lines 50, 248, 252, 255, 370, 394, 652) removed one at a time → test_units exit 1 every time; 252 → "BF-001 … (T ids not ascending)", 370 → "BF-001 … (AC ids not strictly ascending)" fail with severity 'warning' (waived)

@@ -53,7 +53,7 @@ import `mcp` is found, or a venv is created at `~/.hermes-venv` and the requirem
 | Installer → Claude Code | CLI | `claude mcp add -s user spec-kit -- <python> <server.py>`; `claude mcp get` to detect an existing entry | Claude Code |
 | Installer → PyPI | network | `pip install -r requirements.txt` — `mcp<2`, `pyyaml` | third party |
 | Helper scripts ↔ server tools | file format | `spec-kit-log.sh` writes the same entry shape `append_history` does (`server.py:750`) | distribution + [workflow-state](workflow-state.md) |
-| Capture script ↔ readers | file format | line 1 `RESULT: PASS \| FAIL` (every reader); the header up to `---`, which lint's failing-run check skips (`lint.py:87`); the failure pattern the cut keeps is lint's own, kept equal by a test | distribution + [integrity](integrity.md) |
+| Capture script ↔ readers | file format | line 1 `RESULT: PASS \| FAIL` (every reader); the header up to `---`, which lint's failing-run check skips (`lint.py:88`); the failure pattern the cut keeps is lint's own, kept equal by a test | distribution + [integrity](integrity.md) |
 
 ## Invariants and security
 
@@ -106,7 +106,7 @@ generated edition, including the refusal of a stale tree (`:577`). `test_workflo
 | [0007](../adr/0007-one-source-two-editions.md) | One skill source, two editions; the Claude Code edition is generated | Accepted (retroactive) |
 | [0009](../adr/0009-minimal-dependencies-plain-tests.md) | Minimal dependencies and plain-script tests | Accepted (retroactive) |
 | [0010](../adr/0010-install-by-script.md) | Distribution by clone and install script; no package, no release | Accepted (retroactive) |
-| [0013](../adr/0013-command-output-is-captured-not-retold.md) | A command's output is captured by a script, never retold; the review round is the only copy of the reviewer's report | Accepted |
+| [0014](../adr/0014-command-output-is-captured-not-retold.md) | A command's output is captured by a script, never retold; the review round is the only copy of the reviewer's report | Accepted |
 
 ## Change log
 

@@ -182,13 +182,13 @@ Claude Code).
 | `project_set_constitution` | Confirm `specs/constitution.md` exists |
 | `list_features` | Every feature's derived state |
 | `reopen_feature` | Check closed, return branch hint (`close-blocked` is refused: not a reopen) |
-| `close_feature` | Validate the close — the close document, then the close gate above; lists claimed-unverified bugs; returns the `## Facts` block ending in `- Gate: passed <time> at <commit>` |
+| `close_feature` | Validate the close — the close document, then the close gate above; lists claimed-unverified bugs; returns the `## Facts` block (with the owner's waivers) ending in `- Gate: passed <time> at <commit>` |
 | `update_artifact` | Confirm an artifact is on disk |
 | `auto_detect_features` | Derived state of all features |
 | `loop_report` | What the loop cost per closed feature and in total: rounds, bugs, commits by kind, lines by class, declared against measured size — each figure with its source |
 | `discovery_status` | A discovery derived from its files: cycle, stage D1–D6, what comes next, next spike and ids, lint, and after the hand-off what the epic left out |
 | `next_id` | Next BUG / T / BF / AC id, ADR or EPIC number, by scanning the files |
-| `lint_artifacts` | Schema lint of bugs.md, tasks.md, spec ACs, acceptance.md, review-final.md (size-aware) |
+| `lint_artifacts` | Schema lint of bugs.md, tasks.md, spec ACs, acceptance.md, review-final.md (size-aware); each finding names its rule, which a `waiver` row in decisions.md can lift for one feature |
 | `timestamp` | Real UTC time |
 | `acceptance_freeze` | Freeze the AC tests after RED; `red_results=…` records the failing run (taken before the implementation, or with it reverted) and refuses a run in which no acceptance test fails |
 | `acceptance_status` | AC → test → result matrix of an acceptance round |

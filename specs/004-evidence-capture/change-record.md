@@ -15,7 +15,7 @@
 | **Implemented by** | `close.md` § Facts (agents) · humans: none |
 | **Reviewed by** | agent rounds, models and CI runs: `close.md` § Facts · human PR reviewer: pending |
 | **Verification** | acceptance round 1 PASS @ 1b3c9c9 · final review READY-WITH-FOLLOWUPS @ 1459cdb · probes: 0 |
-| **Decisions** | rulings D-001, D-004, D-006, D-007 · ADRs: 0013 · unconfirmed assumptions: `close.md` § Facts |
+| **Decisions** | rulings D-001, D-004, D-006, D-007 · ADRs: 0014 · unconfirmed assumptions: `close.md` § Facts |
 | **Deployment approval** | none needed — users install by `scripts/install.sh`; the installers were not run for this feature |
 | **Rollback** | revert the merge of PR #16; evidence files already captured keep their header and read as before (line 1) |
 | **Known follow-ups** | deferred findings: `close.md` § Facts · deferred ACs, open bugs: none · Q6 → epic FU-003, Q7 → FU-004 |

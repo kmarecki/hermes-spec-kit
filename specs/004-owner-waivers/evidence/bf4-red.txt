@@ -1,0 +1,10 @@
+RESULT: FAIL
+# 004-owner-waivers — BF-004 failing run: the new tests with each guard removed (the guard reverted, not the tests)
+UTC: 2026-12-20T01:00:48Z · commit: f9bf5c7 + the uncommitted tests · scratch copy of spec-kit-mcp-server + src (baseline 0 failing)
+Command: ~/.hermes-venv/bin/python3 test_units.py, once per removed 'waivable: False' guard (lint.py:252, lint.py:370)
+guard removed: "tasks.md", "severity": "error", "waivable": False, "msg": f…
+  ✗ BF-001 a waiver for tasks leaves its record-integrity finding an error (T ids not ascending)  [{'file': 'tasks.md', 'severity': 'warning', 'msg'
+  FAILURES: 1 check(s) failed
+guard removed: "spec.md", "severity": "error", "waivable": False, "msg": f"…
+  ✗ BF-001 a waiver for acceptance_criteria leaves its record-integrity finding an error (AC ids not strictly ascending)  [{'file': 'spec.md', 'seve
+  FAILURES: 1 check(s) failed

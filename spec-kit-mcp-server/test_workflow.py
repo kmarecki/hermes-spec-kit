@@ -1888,6 +1888,49 @@ async def test_derived_views(s, root):
     check("the per-bug evidence rules are unchanged: verified needs Verified-by (error), claimed needs Evidence", "BUG-001: verified without Verified-by" in msgs and "BUG-002: claimed without Evidence" in msgs and not d["success"], msgs)
 
 
+async def test_waivers(s, root):
+    print("\n═══ waivers: one rule lifted for one feature, never silently ═══")
+    head9 = "| ID | Date (UTC) | Kind | Phase | Question | Taken | Alternative not taken | Source | Confirm at |\n|---|---|---|---|---|---|---|---|---|\n"
+    waiver = lambda n, taken: f'| D-{n:03d} | 2026-12-19 | waiver | Phase 6 | the rule cannot be met truthfully | {taken} | do the work | user (2026-12-19): "i allowe so close reopen" | — |\n'
+    (Path(root) / "specs/git-conventions.md").write_text("rigor: regulated\n")
+    (Path(root) / "specs/merge-checklist.md").write_text("```\ntest_author: fresh\ntrigger_paths:\n  seam: src/clients/**\n```\n")
+    git(root, "init", "-q", "-b", "main")
+    code_commit(root, "README.md", "x\n", "base")
+    git(root, "checkout", "-q", "-b", "feat/w1")
+    write(root, "w1", "spec.md", "# Spec\n\n**Size**: S — x\n**Security**: none — x\n")
+    write(root, "w1", "plan.md", "# Plan\n- src/clients/erp.py · keys/dev.txt\n")
+    write(root, "w1", "tasks.md", "# Tasks\n**Implemented-by**: claude\n**Tests-by**: claude\n- [x] T001 [TEST] [SEC] erp client refuses an unsigned call — tests/test_erp.py\n- [x] T002 erp client — src/clients/erp.py\n")
+    write(root, "w1", "evidence/feature-red.txt", "RESULT: FAIL\n1 failed, 0 passed\n"); write(root, "w1", "evidence/feature-green.txt", "RESULT: PASS\n1 passed\n")
+    (Path(root) / "src/clients").mkdir(parents=True); (Path(root) / "src/clients/erp.py").write_text("x = 1\n")
+    (Path(root) / "keys").mkdir(); (Path(root) / "keys/dev.txt").write_text("-----BEGIN RSA PRIVATE KEY-----\n")
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", "feat: w1")
+    scan = lambda d: {f["check"]: f for f in d["findings"]}
+    d = await call(s, "diff_scan", {"feature": "w1", "base": "main"}); m = scan(d)
+    check("AC-001 regulated: missed-trigger and private-key are errors", m.get("missed-trigger", {}).get("severity") == "error" and m.get("private-key", {}).get("severity") == "error", json.dumps(d["findings"]))
+    write(root, "w1", "decisions.md", "# Decisions\n\n" + head9 + waiver(1, "rule: missed-trigger") + waiver(2, "rule: private-key"))
+    d = await call(s, "diff_scan", {"feature": "w1", "base": "main"}); m = scan(d)
+    check("AC-001 a missed-trigger waiver makes it a warning naming D-001", m.get("missed-trigger", {}).get("severity") == "warning" and m["missed-trigger"].get("waived_by") == "D-001", json.dumps(d["findings"]))
+    check("AC-001   a private-key waiver lifts nothing", m.get("private-key", {}).get("severity") == "error" and not m["private-key"].get("waived_by") and d["success"] is False, json.dumps(d["findings"]))
+
+    head = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=root, capture_output=True, text=True).stdout.strip()
+    write(root, "w1", "decisions.md", "# Decisions\n\n" + head9)
+    write(root, "w1", "review-final.md", "# Final review\n" + FINAL.format(n=1, v="READY", c=head))
+    write(root, "w1", "change-record.md", "# Change Record: w1\n")
+    write(root, "w1", "close.md", "# Close\n\n## Facts\n\nx\n\n## Architecture Decisions\n\nnone met the ADR bar\n")
+    d = await call(s, "close_feature", {"feature": "w1"})
+    check("AC-002 without a waiver the regulated close is refused on the test_author lint error", "test_author" in d.get("error", ""), json.dumps(d))
+    write(root, "w1", "decisions.md", "# Decisions\n\n" + head9 + waiver(1, "rule: test_author · AC-001"))
+    d = await call(s, "close_feature", {"feature": "w1"})
+    ws = d.get("facts", {}).get("waivers")
+    check("AC-002 with the waiver the close succeeds", d.get("success"), json.dumps(d))
+    check("AC-002   facts.waivers names the row, rule, subject and words", ws == [{"id": "D-001", "rule": "test_author", "subject": "AC-001", "words": "i allowe so close reopen"}], json.dumps(ws))
+    check("AC-002   facts_md carries the Waivers line", "- Waivers: D-001 test_author · AC-001" in d.get("facts_md", "") and "i allowe so close reopen" in d.get("facts_md", ""), d.get("facts_md", ""))
+    (Path(root) / "specs/w1/change-record.md").unlink()
+    d = await call(s, "close_feature", {"feature": "w1"})
+    draft = d.get("change_record_md", "") or json.dumps(d)
+    check("AC-002   the drafted change record has a Waivers row", "| **Waivers** | D-001 test_author · AC-001" in draft, draft[:600])
+
+
 CAPTURE = Path(__file__).resolve().parent.parent / "src" / "scripts" / "spec-kit-capture.sh"
 
 
@@ -2117,7 +2160,7 @@ async def main():
               test_framing_review_by_risk_and_chain, test_missed_triggers, test_questions_demo_fixtures,
               test_freeze_modes, test_reviewer_ci_evidence, test_close_facts_and_pr_gate,
               test_epic_alignment, test_constitution_status, test_review_fixes, test_single_source, test_demo_walk_e2e, test_delivery, test_derived_views,
-              test_loop_report, test_evidence_capture, test_evidence_capture_round1]:
+              test_loop_report, test_waivers, test_evidence_capture, test_evidence_capture_round1]:
         try:
             await run_in_tmp(t)
         except Exception as e:

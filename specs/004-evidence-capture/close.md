@@ -62,8 +62,8 @@ Unverified claims: none. Open questions: none.
 
 | Decision | Source | ADR bar (why / why not) | Action | ADR |
 |----------|--------|-------------------------|--------|-----|
-| A command's output is captured by a script, never retold; lint reads a captured failing run by its output; pipeline summaries and tool answers stay hand-written; the review round is the only copy of the reviewer's report | D-004, D-005, D-006; ED-006; plan Design | cross-feature (every phase's evidence), an artifact format lint reads, choices the owner made among real alternatives (the pipeline mode) | new | docs/adr/0013-command-output-is-captured-not-retold.md |
+| A command's output is captured by a script, never retold; lint reads a captured failing run by its output; pipeline summaries and tool answers stay hand-written; the review round is the only copy of the reviewer's report | D-004, D-005, D-006; ED-006; plan Design | cross-feature (every phase's evidence), an artifact format lint reads, choices the owner made among real alternatives (the pipeline mode) | new | docs/adr/0014-command-output-is-captured-not-retold.md |
 
-**ADR index**: updated (0013) · **AGENTS.md**: no change needed — the scripts line of the codebase tour was patched with the change
+**ADR index**: updated (0014 — first written as 0013; renumbered when the branch was synced with the base, where feature 004-owner-waivers had taken 0013) · **AGENTS.md**: no change needed — the scripts line of the codebase tour was patched with the change
 **Seam findings**: none — the one planned probe was withdrawn with the pipeline mode
 **Changelog**: written with the change (`[Unreleased]`, "evidence capture")

@@ -1,0 +1,8 @@
+# T001 probe — lint / diff_scan finding shape (read-only)
+UTC: 2026-12-19T22:43:16Z
+Commit: 960186a
+
+lint 001-phase-holds-with-bugs findings 1 keys ['file', 'msg', 'severity']
+lint bug-life findings 0 keys []
+lint reopen-test findings 0 keys []
+diff_scan keys ['check', 'file', 'msg', 'severity'] checks ['behind-base']

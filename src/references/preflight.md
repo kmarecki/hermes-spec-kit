@@ -35,7 +35,7 @@ in context; open `spec-kit/references/skills/<skill>.md` only for the step you a
             `ask` in decisions.md, tag the tasks that depend on it or read what it may change
             [BLOCKED: D-###]; everything else goes on. What it is about is NOT done meanwhile;
             nothing depends on it → "blocks: nothing" in the row. Answered → a `ruling` row,
-            the ask's last cell "answered D-###".
+            the ask's last cell "answered D-###". A rule not truthfully met → `waiver` (rigor.md).
 7. STOP     finishing a step is never a reason to stop. After every commit
             mcp_spec_kit_get_next_actions → `stop`: false → do `next` (load `skill`) ·
             true → stop, report `why` and `waiting` · null → the skill's Next line. It

@@ -1,4 +1,4 @@
-# 0013 — A command's output is captured by a script, never retold; the review round is the only copy of the reviewer's report
+# 0014 — A command's output is captured by a script, never retold; the review round is the only copy of the reviewer's report
 
 > **Status:** ADR — Accepted · **Date:** 2026-12-20 · **Deciders:** Krzysztof Marecki (owner) — "why i need this in a first place", then "yes drop it and apply all fixes" (D-004); "Confirm" (D-005)
 > **Origin:** feature `004-evidence-capture` — rulings D-004, D-006, D-007; assumption D-005 confirmed by the owner; epic `001-leaner-loop` ED-006, EAC-009, EAC-022

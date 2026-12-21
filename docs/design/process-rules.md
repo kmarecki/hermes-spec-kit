@@ -1,6 +1,6 @@
 # process-rules — design
 
-> **Status:** current · **Owner:** Krzysztof Marecki · **Last patched:** 2026-12-20 by 004-evidence-capture
+> **Status:** current · **Owner:** Krzysztof Marecki · **Last patched:** 2026-12-20 by 004-owner-waivers and 004-evidence-capture
 > System view: [system.md](system.md) · module map: [README.md](README.md)
 
 ## Purpose and boundary
@@ -19,7 +19,7 @@ Where a rule is enforced, the server and these files must say the same thing.
 | Component | Path | Responsibility |
 |-----------|------|----------------|
 | Preflight | `src/references/preflight.md` | the seven checks before any action — the sixth scopes a blocking question to the tasks that depend on it, the seventh is the stop rule; the commit procedure; no complete overwrite |
-| Rigor | `src/references/rigor.md` | mvp / standard / regulated; Level 0; process levels P1–P3; **the keys table**; the floor |
+| Rigor | `src/references/rigor.md` | mvp / standard / regulated; Level 0; process levels P1–P3; **the keys table**; the waivers (the owner lifts one rule for one feature); the floor |
 | Sizing | `src/references/sizing.md` | size S / M / L and what each commits |
 | Acceptance | `src/references/acceptance.md` | AC ids and verify levels, the test strategy, the freeze, the acceptance run, the delivery keys |
 | Evidence | `src/references/evidence.md` | what an evidence file holds — a command's output captured by `spec-kit-capture.sh`, never retold; oracles — `user`, `ci:<id>`, `review:<agent>` |
@@ -57,6 +57,9 @@ reading against the server's.
 - **The agent's own statement is never evidence.** A gate names an oracle
   (`src/references/evidence.md`); the server accepts only `user`, `ci:…` or `review:…` on a
   verified bug (`core.py:66`).
+- **A rule not met truthfully is waived by the owner, never recorded falsely.** A `waiver` row in
+  the feature's decisions.md quotes the human; integrity findings, conflicts, secrets and the
+  close gate's own checks are not waivable (`src/references/rigor.md`, *Waivers*).
 - **Questions that block are listed.** The data model, an external contract, the security
   model, a destructive operation, unrequested scope, deferring a high or security objection —
   everything else becomes a recorded assumption (`src/references/preflight.md`, check 6).
@@ -87,10 +90,12 @@ compliance `:777`, keys `:881`).
 |-----|-------|--------|
 | [0003](../adr/0003-evidence-needs-an-oracle.md) | Evidence needs an oracle other than the implementing agent | Accepted (retroactive) |
 | [0005](../adr/0005-ceremony-is-rigor-times-size.md) | Ceremony is rigor × size; an absent key keeps the old behaviour | Accepted (retroactive) |
-| [0013](../adr/0013-command-output-is-captured-not-retold.md) | A command's output is captured by a script, never retold; the review round is the only copy of the reviewer's report | Accepted |
+| [0013](../adr/0013-owner-waivers.md) | The owner lifts one rule for one feature by a quoted waiver; never silent, never for record integrity | Accepted |
+| [0014](../adr/0014-command-output-is-captured-not-retold.md) | A command's output is captured by a script, never retold; the review round is the only copy of the reviewer's report | Accepted |
 
 ## Change log
 
 - 2026-12-10 design map — first version, recovered from the code.
 - 2026-12-12 002-blocked-tasks-and-stop-rule — preflight 6 (a blocking question holds only what depends on it) and 7 (the stop rule); lint rule `_rule_blocked` (`lint.py:258`).
+- 2026-12-20 004-owner-waivers — rigor.md § Waivers; preflight 6 and evidence.md name the `waiver` kind.
 - 2026-12-20 004-evidence-capture — `evidence.md` describes the captured file once; `rigor.md`, `compliance.md` and `acceptance.md` point at it.
