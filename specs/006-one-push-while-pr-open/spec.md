@@ -58,4 +58,4 @@ None — because the change is a value of an existing setting; it adds no input,
 
 ## Assumptions *(scope and environment only — a question the user would decide is a `decisions.md` assumption, not a line here)*
 
-- The agent has the host's command line (`gh`, `az`, `glab`) or the project's `pr_checks`; without one it does not know, so it does not push.
+- The agent has the host's command line (`gh`, `az`, `glab`); without one it does not know, so it does not push.

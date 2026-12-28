@@ -40,4 +40,4 @@ metadata:
 - [ ] History entry when on, then ONE commit with everything this phase wrote (`spec-kit/references/commits.md`).
 
 ## Next
-Feature **Complete**. THE PR, the only one: opened now, or the draft marked ready (`spec-kit/references/commits.md`); `spec-kit-specify` for the next feature.
+Feature **Complete**. Push (`spec-kit/references/commits.md` § Pushing), then THE PR, the only one: opened now, or the draft marked ready (`spec-kit/references/commits.md`); `spec-kit-specify` for the next feature.

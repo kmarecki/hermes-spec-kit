@@ -43,17 +43,19 @@ request starts the pipeline, so the value decides how often it runs.
 
 | `always_push` | No open pull request on the branch | An open one |
 |---|---|---|
-| `true` | push after each commit | the same — every push starts the pipeline |
+| `true` | push after each commit | push after each commit — each push starts the pipeline |
 | `until-pr` | push after each commit | commit locally, run the checks locally, push once, with the closing commit |
-| anything else, or absent | the push is the owner's — say so and go on | the same |
+| `false`, a value not listed here, or no such line | the push is the owner's — say so and go on | the push is the owner's — say so and go on |
 
-- **Is one open?** Ask before every push under `until-pr`: the project's `pr_checks`, else `gh pr list --head <branch> --state open` ·
-  `az repos pr list --source-branch <branch> --status active` · `glab mr list --source-branch <branch>`. A draft counts as open.
-  You cannot find out → do not push.
-- **A pipeline run the workflow needs** — the gate's `ci_before_pr: required`, or a review with `review_run: ci | pr` — allows
-  one push per commit that run must be on, open pull request or not, under `true` and `until-pr`. With local checks and
-  `ci_before_pr` optional there is no such push.
-- The closing commit is the close's (phase 6). After it: push, then open the pull request or mark it ready.
+- **Is one open?** Ask by branch, before every push under `until-pr`: `gh pr list --head <branch> --state open` ·
+  `az repos pr list --source-branch <branch> --status active` · `glab mr list --source-branch <branch>`.
+  A draft counts as open; a merged or closed one does not. The command fails or there is none → you do not know → do not push.
+- **A pipeline run the workflow needs.** Under `until-pr` with an open pull request, `ci_before_pr: required` or
+  `review_run: ci | pr` allows a push before the closing one for exactly these: the head of the implement tail, the fixes of
+  a red run (together), and a reviewed commit that has no run yet. Without those keys there is no such push.
+- **The closing commit** is the close's (phase 6); after it push, then open the pull request or mark it ready. Work after
+  the closing commit (a reviewer's comment, a fix without a reopen) is one batch: one push when it is done.
+- Whenever you stop with commits that are not pushed, say so and how many.
 
 ## Rules
 

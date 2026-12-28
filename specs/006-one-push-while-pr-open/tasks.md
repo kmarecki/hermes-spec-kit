@@ -13,6 +13,12 @@
 - [X] T006 [US2] The stop rule accepts `until-pr` — spec-kit-mcp-server/speckit/state.py
 - [X] T007 Docs the change makes wrong — spec-kit-mcp-server/README.md, user-guide.md, CHANGELOG.md
 
+## Final review fixes (Round 1)
+
+- [X] BF-001 [TEST] fix Q3 — whole cells and sentences are compared — spec-kit-mcp-server/test_skills.py
+- [X] BF-002 fix Q1, Q4, Q6 — ask by branch; unpushed work is reported; which commits may be pushed for a run — src/references/commits.md
+- [X] BF-003 fix Q2, Q5 — a missing line is the owner's push, in the template and the changelog; the close screen pushes before the pull request — src/templates/git-conventions-template.md, src/skills/spec-kit-summarize.md, user-guide.md, CHANGELOG.md
+
 ## Dependencies & Execution Order
 
 - T001 – T003 fail first, then T004 – T006; T007 last.

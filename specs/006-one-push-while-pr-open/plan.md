@@ -32,7 +32,7 @@ None: the server stays offline.
 
 ## Design *(M / L)*
 
-- **`src/references/commits.md`**, new section `## Pushing`: a row per value; what counts as an open pull request and how to ask (`pr_checks`, else `gh pr list
+- **`src/references/commits.md`**, new section `## Pushing`: a row per value; what counts as an open pull request and how to ask by branch (`gh pr list
   --head`, `az repos pr list --source-branch`, `glab mr list --source-branch`); the pipeline exception (D-004).
 - **Pointers**: `preflight.md` commit procedure gets step 4; the implement tail's PUSH and READ lines, the review's CI RUN line and the close's Finish name the section.
 - **`speckit/state.py`**: a set of the values that give leave to push, used in the one place that compares with `true`. The reason says "always_push gives no leave".

@@ -707,7 +707,7 @@ review.
 
 **When the agent pushes** — `always_push` in the git conventions: `true` after each commit · `until-pr` after each commit until a
 pull request is open, then once, with the closing commit, so review and acceptance on local checks do not start the pipeline each
-time · `false` never, you push.
+time (a run the gate or the review itself needs still gets its push) · `false`, or no such line: you push.
 
 **Test-after / TDD bypass**: with Principle 1 = C (or TDD bypassed) the code comes first and
 there is no RED file; the failing run can still be taken by revert.
