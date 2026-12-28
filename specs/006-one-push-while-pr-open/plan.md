@@ -9,7 +9,11 @@ the four steps that push point at it. In the server one comparison changes.
 
 ## Current Design
 
-Not yet built — see the sections below.
+- **The rule** is `references/commits.md` § Pushing: a table with a row per value of `always_push` and a column for "no open pull request" and "an open one"; the
+  lookup by branch (`gh`, `az`, `glab`; unknown means no push); the pipeline exception; the closing commit; unpushed commits are reported.
+- **Pointers**: the commit procedure in `preflight.md`, the implement tail, the review's CI RUN step, the close and its screen.
+- **Server**: `state.py` `_stop_answer` reads `true` and `until-pr` as leave to push when only a missing pipeline run shuts the gate; every other value stops for the owner.
+- **Default**: the template writes `true`; without the line the push is the owner's.
 
 ## Technical Context
 

@@ -23,7 +23,7 @@ Where a rule is enforced, the server and these files must say the same thing.
 | Sizing | `src/references/sizing.md` | size S / M / L and what each commits |
 | Acceptance | `src/references/acceptance.md` | AC ids and verify levels, the test strategy, the freeze, the acceptance run, the delivery keys |
 | Evidence | `src/references/evidence.md` | what an evidence file holds — a command's output captured by `spec-kit-capture.sh`, never retold; oracles — `user`, `ci:<id>`, `review:<agent>` |
-| Commits | `src/references/commits.md` | the message per skill, trailers, one PR per feature |
+| Commits | `src/references/commits.md` | the message per skill, trailers, one PR per feature, when to push (`always_push`: `true` / `until-pr` / the owner) |
 | History | `src/references/history-tracking.md` | the fixed-field `history.md` entry |
 | Compliance | `src/references/compliance.md` | the `baseline` security profile: levels, `[SEC]` tasks, scans, approver |
 | Constitution data | `src/references/constitution-{detection,greenfield,principles}.md` | detection tables, the wizard's levels, 12 principles × 3 options |
@@ -99,3 +99,4 @@ compliance `:777`, keys `:881`).
 - 2026-12-12 002-blocked-tasks-and-stop-rule — preflight 6 (a blocking question holds only what depends on it) and 7 (the stop rule); lint rule `_rule_blocked` (`lint.py:258`).
 - 2026-12-20 004-owner-waivers — rigor.md § Waivers; preflight 6 and evidence.md name the `waiver` kind.
 - 2026-12-20 004-evidence-capture — `evidence.md` describes the captured file once; `rigor.md`, `compliance.md` and `acceptance.md` point at it.
+- 2026-12-29 006-one-push-while-pr-open — `commits.md` § Pushing: when an agent may push, per value of `always_push`.

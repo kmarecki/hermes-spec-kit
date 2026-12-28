@@ -1,6 +1,6 @@
 # Feature Specification: One push while a pull request is open
 
-**Feature Branch**: feat/006-one-push-while-pr-open · **Created**: 2026-12-29 · **Status**: Draft
+**Feature Branch**: feat/006-one-push-while-pr-open · **Created**: 2026-12-29 · **Status**: Closed 2026-12-29
 **Size**: M — two layers (the server's stop rule; the commit rules and the procedures that push), about 12 files, no new dependency
 **Input**: "add until-pr to hermes-spec-kit on its own branch using spec-kit workflow there" — after an agent, reading `always_push: true`, pushed to an open pull request in the middle of a bugfix round and started a pipeline run nobody wanted.
 

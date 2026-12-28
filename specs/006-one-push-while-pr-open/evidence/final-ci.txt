@@ -1,0 +1,5 @@
+RESULT: PASS
+gh run list --branch feat/006-one-push-while-pr-open --limit 1 --json databaseId,headSha,status,conclusion,event
+2026-12-28T23:31:27Z
+ci:52408761790 · source commit 4f3ecd4 (REVIEWED_COMMIT) · workflow mcp-tests.yml · event pull_request (draft PR 18) · completed / success
+job test: success

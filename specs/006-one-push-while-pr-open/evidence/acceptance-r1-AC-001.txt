@@ -1,0 +1,15 @@
+RESULT: PASS
+$ cd spec-kit-mcp-server && o=$(~/.hermes-venv/bin/python3 test_skills.py); r=$?; printf "%s\n" "$o" | grep -E "AC-001 \(006\)|FAILURES"; exit $r
+exit: 0 · commit: 4f3ecd4 · started: 2026-12-28T23:29:33Z · took: 0s
+---
+  ✓ AC-001 (006) the columns: no open pull request, an open one
+  ✓ AC-001 (006) `true`: after each commit, both columns
+  ✓ AC-001 (006) `until-pr`: after each commit, then once with the closing commit
+  ✓ AC-001 (006) `false`, an unknown value, no line: the owner's
+  ✓ AC-001 (006) a draft counts as open, a merged or closed one does not
+  ✓ AC-001 (006) not knowing means not pushing
+  ✓ AC-001 (006) a branch is asked for, not a known pull request
+  ✓ AC-001 (006) unpushed commits are reported
+  ✓ AC-001 (006) the push after the closing commit needs the table's leave
+  ✓ AC-001 (006) work after the closing commit is one batch, under until-pr only
+  ✓ AC-001 (006) the three host commands list open pull requests by branch; pr_checks, which needs a known one, is not named

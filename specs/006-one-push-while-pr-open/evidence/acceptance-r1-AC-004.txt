@@ -1,0 +1,6 @@
+RESULT: PASS
+$ cd spec-kit-mcp-server && o=$(~/.hermes-venv/bin/python3 test_skills.py); r=$?; printf "%s\n" "$o" | grep -E "AC-004 \(006\)|FAILURES"; exit $r
+exit: 0 · commit: 4f3ecd4 · started: 2026-12-28T23:29:33Z · took: 0s
+---
+  ✓ AC-004 (006) the template keeps `true` and names the three values
+  ✓ AC-004 (006) the template says what a missing line means

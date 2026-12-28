@@ -46,3 +46,26 @@ Not checked: a live agent run against the text, the `az` and `glab` commands, an
 - Not checked: a live agent run, an installation, a pipeline run.
 
 Awaiting the owner: leave to push (the gate needs a run) · Q7 now or later (a fix now is past `review_max_rounds: 2`) · the assumptions D-003 – D-006.
+
+## Round 3 — 2026-12-29 — self-review by claude (fresh context: yes) · model: claude-sonnet-5-6 — the delta aaee6f5..4f3ecd4
+
+**Verdict**: READY-WITH-FOLLOWUPS
+**Reviewed-commit**: 4f3ecd4
+**Cap-decision**: Krzysztof Marecki — "yes" (2026-12-29, D-007)
+**Base**: initial-design @ 893942d
+**Counts**: CRITICAL 0 · HIGH 0 · MEDIUM 0 · checklist failures 0 · awaiting owner 0
+
+| ID | Severity | Finding | Task | Fix commit | Verified by |
+|----|----------|---------|------|------------|-------------|
+| Q1 | HIGH | (Round 1) the lookup used a command that needs a known pull request | BF-002 | aaee6f5 | review:claude-sonnet-5-6 (round 2) |
+| Q2 | MEDIUM | (Round 1) a missing line: text against template header | BF-003 | aaee6f5 | review:claude-sonnet-5-6 (round 2) |
+| Q3 | MEDIUM | (Round 1) the checks matched words | BF-001 | aaee6f5 | review:claude-sonnet-5-6 (round 2) |
+| Q4 | MEDIUM | (Round 1) unpushed commits, work after the close | BF-002 | aaee6f5 | review:claude-sonnet-5-6 (round 2) |
+| Q5 | MEDIUM | (Round 1) the close screen did not name the push | BF-003 | aaee6f5 | review:claude-sonnet-5-6 (round 2) |
+| Q6 | MEDIUM | (Round 1) which commits may be pushed for a run | BF-002 | aaee6f5 | review:claude-sonnet-5-6 (round 2) |
+| Q7 | MEDIUM | the closing-commit bullet was not limited by value | BF-004 | 4f3ecd4 | review:claude-sonnet-5-6 |
+
+The verdict was conditional on a pipeline run of this commit: ci:52408761790, success (evidence/final-ci.txt). All situations of round 1 read right; the AC tests are
+stricter. Follow-up: a sentence added against the rule passes the checks (Q3's rest).
+Corrections to Round 2: the checklist results and the diff scan were gathered by the implementer, not the reviewer; the reviewer rated Q7 a follow-up, not a merge blocker;
+the closing push does not start two runs here: the workflow's `push` filter `*` does not match a branch name with a slash, so only the pull request starts it.
