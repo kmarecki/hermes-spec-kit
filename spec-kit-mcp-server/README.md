@@ -161,7 +161,7 @@ server derives the rest:
 | every open task waits on an open `ask` or `env`; the only open bugs are named by an open `ask` | stop — each task and bug with what it waits on |
 | phase 5: the final review, the acceptance round or the close is due | go on — `spec-kit-review` / `spec-kit-test` / `spec-kit-summarize`, in the order `acceptance_run` sets |
 | phase 5, `acceptance_run: after-review`: the round waits only for the user's words on manual criteria | stop |
-| phase 5: the gate shut only by `ci_before_pr` and `always_push` is not `true` | stop — the push is the owner's |
+| phase 5: the gate shut only by `ci_before_pr` and `always_push` is neither `true` nor `until-pr` | stop — the push is the owner's |
 | phase 5: the gate shut for another reason | go on — clear the gate |
 
 A question is closed only by `answered D-<n>` in its last cell where D-<n> is a `ruling` row. A

@@ -76,7 +76,7 @@ design / epics). Without `design_dir` / `epics_dir` nothing is created unprompte
 ## Merge behaviour
 
 ```
-always_push: true
+always_push: true             # true | until-pr | false — until-pr: after each commit until a pull request is open, then once, with the closing commit (spec-kit/references/commits.md § Pushing)
 push_remote: origin
 # deploy: on-merge              # none | on-merge | on-tag | manual | store | registry — how a merged change reaches users (spec-kit/references/acceptance.md §2)
 # environments: dev, staging, prod   # the shared environments, in promotion order; omit when there are none

@@ -1,0 +1,23 @@
+RESULT: PASS
+$ cd spec-kit-mcp-server; d=$(mktemp -d); for t in units workflow skills; do (~/.hermes-venv/bin/python3 test_$t.py > $d/$t 2>&1; echo $? > $d/$t.rc) & done; wait; grep -hE "\(006\)|✗|FAILURES" $d/units $d/workflow $d/skills; for t in units workflow skills; do echo "test_$t.py exit $(cat $d/$t.rc) · $(grep -c "✓" $d/$t) checks passed · $(tail -2 $d/$t | head -1 | xargs)"; done; ! grep -Lx 0 $d/*.rc | grep .
+exit: 0 · commit: 0292c19 + 12 uncommitted paths · started: 2026-12-28T22:58:58Z · took: 23s
+---
+  ✓ AC-005 (006) until-pr is leave to push: go on and clear the gate
+  ✓ AC-006 (006) no always_push line: stop, the push is the owner's
+  ✓ AC-006 (006) always_push: false: stop, the push is the owner's
+  ✓ AC-006 (006) always_push: until_pr: stop, the push is the owner's
+  ✓ AC-001 (006) a row for `true`: after each commit
+  ✓ AC-001 (006) a row for `until-pr`: after each commit, then once with the closing commit
+  ✓ AC-001 (006) any other value, or none: the push is the owner's
+  ✓ AC-001 (006) a draft counts as open, and so does not knowing
+  ✓ AC-001 (006) how to find out: the project's command or the host's
+  ✓ AC-002 (006) the pipeline exception names the keys that need it and its limit
+  ✓ AC-003 (006) preflight.md points at the rule
+  ✓ AC-003 (006) skills/spec-kit-implement.md points at the rule
+  ✓ AC-003 (006) skills/spec-kit-review.md points at the rule
+  ✓ AC-003 (006) skills/spec-kit-summarize.md points at the rule
+  ✓ AC-003 (006) no other skill or reference restates a value
+  ✓ AC-004 (006) the template keeps `true` and names the three values
+test_units.py exit 0 · 396 checks passed · All unit tests passed!
+test_workflow.py exit 0 · 483 checks passed · All tests passed!
+test_skills.py exit 0 · 387 checks passed · All checks passed!

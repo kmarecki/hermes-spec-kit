@@ -564,6 +564,31 @@ def test_blocked_and_stop_rules_in_the_skills():
     check("AC-006 the workflow skill routes by the server's stop answer", "`stop`" in wf)
 
 
+def test_one_push_while_a_pr_is_open():
+    """Feature 006: when an agent may push is written once, and every step that pushes points at it."""
+    print("\n═══ When to push: one rule, every value of always_push ═══")
+    commits = (REFERENCES_DIR / "commits.md").read_text()
+    m = re.search(r"^## Pushing\n(.*?)(?=^## |\Z)", commits, re.M | re.S)
+    rule = " ".join(m.group(1).split()) if m else ""
+    rows = {k: next((l for l in (m.group(1) if m else "").splitlines() if l.startswith(f"| `{k}`")), "") for k in ("true", "until-pr")}
+    check("AC-001 (006) a row for `true`: after each commit", "after each commit" in rows["true"], rule[:200])
+    check("AC-001 (006) a row for `until-pr`: after each commit, then once with the closing commit",
+          all(w in rows["until-pr"] for w in ("after each commit", "commit locally", "once", "closing commit")), rows["until-pr"])
+    check("AC-001 (006) any other value, or none: the push is the owner's", re.search(r"^\| anything else[^|]*absent[^|]*\|[^|]*owner's", m.group(1) if m else "", re.M) is not None)
+    check("AC-001 (006) a draft counts as open, and so does not knowing", "draft counts" in rule and re.search(r"cannot find out[^.]*do not push", rule) is not None)
+    check("AC-001 (006) how to find out: the project's command or the host's", all(w in rule for w in ("gh pr list", "az repos pr list", "glab mr list")))
+    check("AC-002 (006) the pipeline exception names the keys that need it and its limit",
+          all(w in rule for w in ("`ci_before_pr: required`", "`review_run: ci | pr`", "one push per commit")))
+    refs = {n: (REFERENCES_DIR / n).read_text() for n in ("preflight.md", "skills/spec-kit-implement.md", "skills/spec-kit-review.md", "skills/spec-kit-summarize.md")}
+    for name, text in refs.items():
+        check(f"AC-003 (006) {name} points at the rule", re.search(r"commits\.md`?,? §? ?Pushing", " ".join(text.split())) is not None)
+    others = [str(f.relative_to(SKILLS_DIR.parent)) for d in (SKILLS_DIR, REFERENCES_DIR) for f in d.rglob("*.md")
+              if f.name != "commits.md" and re.search(r"always_push:\s*(true|false|until-pr)", f.read_text())]
+    check("AC-003 (006) no other skill or reference restates a value", not others, str(others))
+    line = next((l for l in (TEMPLATES_DIR / "git-conventions-template.md").read_text().splitlines() if l.startswith("always_push:")), "")
+    check("AC-004 (006) the template keeps `true` and names the three values", re.match(r"always_push: true\s+#", line) is not None and all(w in line for w in ("until-pr", "false")), line)
+
+
 def test_claude_edition_parity():
     """Generate the Claude Code edition into a temp dir and compare it with the Hermes sources."""
     import subprocess, tempfile
@@ -671,6 +696,7 @@ def main():
         test_profile_keys_in_sync,
         test_skill_pointers_resolve,
         test_blocked_and_stop_rules_in_the_skills,
+        test_one_push_while_a_pr_is_open,
         test_claude_edition_parity,
         test_evidence_capture_in_the_skills,
     ]

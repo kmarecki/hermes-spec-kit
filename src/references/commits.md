@@ -36,6 +36,25 @@ it knows at that moment; nothing generates it, and the server never returns a me
   with only `git log` should understand the change without opening the spec.
 - Never a body that restates the subject, and never a generic one that would fit any commit.
 
+## Pushing
+
+`always_push` in git-conventions says when an agent may push. Each push to a branch with an open pull
+request starts the pipeline, so the value decides how often it runs.
+
+| `always_push` | No open pull request on the branch | An open one |
+|---|---|---|
+| `true` | push after each commit | the same — every push starts the pipeline |
+| `until-pr` | push after each commit | commit locally, run the checks locally, push once, with the closing commit |
+| anything else, or absent | the push is the owner's — say so and go on | the same |
+
+- **Is one open?** Ask before every push under `until-pr`: the project's `pr_checks`, else `gh pr list --head <branch> --state open` ·
+  `az repos pr list --source-branch <branch> --status active` · `glab mr list --source-branch <branch>`. A draft counts as open.
+  You cannot find out → do not push.
+- **A pipeline run the workflow needs** — the gate's `ci_before_pr: required`, or a review with `review_run: ci | pr` — allows
+  one push per commit that run must be on, open pull request or not, under `true` and `until-pr`. With local checks and
+  `ci_before_pr` optional there is no such push.
+- The closing commit is the close's (phase 6). After it: push, then open the pull request or mark it ready.
+
 ## Rules
 
 - **History first (when on).** The entry is appended (`mcp_spec_kit_append_history` or

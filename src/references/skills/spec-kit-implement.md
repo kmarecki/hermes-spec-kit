@@ -143,9 +143,10 @@ LANES  lanes: set → the commands of the lanes whose paths the branch changed, 
 
 ### Pipeline — `ci_before_pr: required`
 ```
-PUSH   always_push: true → git push; else the push is the owner's — say so, go on to the review
+PUSH   allowed by `always_push` (commits.md § Pushing) → git push; else the push is the owner's — say so,
+       go on to the review
 READ   ci_status of the head commit until done → evidence/tail-ci.txt ("RESULT: PASS | FAIL",
-       ci:<run>, source commit); red → fix, push, read again
+       ci:<run>, source commit); red → fix, push that fix, read again
        no run for that commit (it starts with a pull request) → noted for the review; a
        DRAFT PR only by the PR rule of commits.md
 ```
