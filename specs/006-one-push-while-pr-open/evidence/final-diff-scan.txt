@@ -1,0 +1,15 @@
+RESULT: PASS
+spec-kit diff_scan, base origin/initial-design
+2026-12-28T23:05:45Z · aaee6f5
+
+{
+ "success": true,
+ "base": "origin/initial-design",
+ "merge_base": "893942db66c2",
+ "behind_base": 0,
+ "files_changed": 13,
+ "errors": 0,
+ "warnings": 0,
+ "findings": [],
+ "scanned_at": "2026-12-28T23:05:44+00:00"
+}

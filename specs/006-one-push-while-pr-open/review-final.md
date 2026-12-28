@@ -24,3 +24,25 @@ first word, so the template's comment is safe. **Checklist**: P1, P2, P4 ✅ · 
 Objections: *the default stays `true`, so a project must opt in* — holds, out of scope by the spec · *a repository whose pipeline runs on every push still runs it
 before the pull request exists* — holds; the owner's rule (D-001) · *local commits leave the pull request stale and without a backup* — held, now Q4.
 Not checked: a live agent run against the text, the `az` and `glab` commands, an installation, a pipeline run.
+
+## Round 2 — 2026-12-29 — self-review by claude (fresh context: yes) · model: claude-sonnet-5-6 — the delta faa0774..aaee6f5
+
+**Verdict**: AWAITING-OWNER
+**Reviewed-commit**: aaee6f5
+**Base**: initial-design @ 893942d
+**Counts**: CRITICAL 0 · HIGH 0 · MEDIUM 1 · checklist failures 1 (G3: no pipeline run, nothing is pushed, D-002) · awaiting owner 3
+
+| ID | Severity | Finding | Task | Fix commit | Verified by |
+|----|----------|---------|------|------------|-------------|
+| Q1 – Q6 | HIGH, MEDIUM | Round 1 | BF-001 – BF-003 | aaee6f5 | review:claude-sonnet-5-6 (all nine mutations now fail a suite) |
+| Q7 | MEDIUM | commits.md, "The closing commit": "after it push" and "one push when it is done" are not limited by value; read alone they contradict `false` and `true` | the owner decides | — | — |
+
+- **Q3, left over**: a sentence *added* against the rule passes the checks; the limit of testing prose.
+- **Frozen tests**: `test_skills.py` changed since RED and is stricter; one narrow loosening, a line that cites § Pushing is not scanned for a rule of its own.
+- **D-006**: sound; both the old text and the server read a missing line that way.
+- **Checklist**: G1 ✅ · G3 the three suites ✅ (evidence/final-test.txt), pipeline run ❌ · G5, G6, G8 ✅ (evidence/final-diff-scan.txt) · G10 ✅ CHANGELOG · G11, G12 not
+  touched · G15 at the close · P1 – P5 ✅.
+- In this repository the closing push starts two runs (`push` and `pull_request`), so SC-001 holds for projects whose pipeline follows the pull request only.
+- Not checked: a live agent run, an installation, a pipeline run.
+
+Awaiting the owner: leave to push (the gate needs a run) · Q7 now or later (a fix now is past `review_max_rounds: 2`) · the assumptions D-003 – D-006.
