@@ -1,0 +1,24 @@
+RESULT: FAIL
+$ cd spec-kit-mcp-server && ~/.hermes-venv/bin/python3 test_skills.py | grep -E "\(006\)|FAILURES"; exit 1
+exit: 1 · commit: faa0774 + 1 uncommitted path · started: 2026-12-28T23:02:04Z · took: 1s
+---
+  ✓ AC-001 (006) the columns: no open pull request, an open one
+  ✗ AC-001 (006) `true`: after each commit, both columns  ['push after each commit', 'the same — every push starts the pipeline']
+  ✓ AC-001 (006) `until-pr`: after each commit, then once with the closing commit
+  ✗ AC-001 (006) `false`, an unknown value, no line: the owner's  {'`always_push`': ['No open pull request on the branch', 'An open one'], '---': ['---', '---'], '`true`': ['push after each commit', 'the same — every push starts the pipeline'], '`until-pr`': ['push after each commit', 'commit locally, run the checks locally, push once, with the closing commit'], 'anything else, or absent': ["the push is the owner's — say so and go on", 'the same']}
+  ✗ AC-001 (006) a draft counts as open, a merged or closed one does not  A draft counts as open; a merged or closed one does not.
+  ✗ AC-001 (006) not knowing means not pushing  The command fails or there is none → you do not know → do not push.
+  ✗ AC-001 (006) a branch is asked for, not a known pull request  Ask by branch, before every push under `until-pr`:
+  ✗ AC-001 (006) unpushed commits are reported  Whenever you stop with commits that are not pushed, say so and how many.
+  ✗ AC-001 (006) a commit after the closing one  Work after the closing commit (a reviewer's comment, a fix without a reopen) is one batch: one push when it is done.
+  ✗ AC-001 (006) the three host commands list open pull requests by branch; pr_checks, which needs a known one, is not named  
+  ✗ AC-002 (006) the pipeline exception: the keys, the commits, one push per batch  
+  ✓ AC-003 (006) preflight.md points at the rule
+  ✓ AC-003 (006) skills/spec-kit-implement.md points at the rule
+  ✓ AC-003 (006) skills/spec-kit-review.md points at the rule
+  ✓ AC-003 (006) skills/spec-kit-summarize.md points at the rule
+  ✗ AC-003 (006) the close screen pushes before the pull request  
+  ✓ AC-003 (006) no other line of a skill or reference pushes by a rule of its own
+  ✓ AC-004 (006) the template keeps `true` and names the three values
+  ✗ AC-004 (006) the template says what a missing line means  always_push: true             # true | until-pr | false — until-pr: after each commit until a pull request is open, then once, with the closing commit (spec-kit/references/commits.md § Pushing)
+  FAILURES: 11 check(s) failed

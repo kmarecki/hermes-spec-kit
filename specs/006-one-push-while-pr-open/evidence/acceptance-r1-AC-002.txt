@@ -1,0 +1,5 @@
+RESULT: PASS
+$ cd spec-kit-mcp-server && o=$(~/.hermes-venv/bin/python3 test_skills.py); r=$?; printf "%s\n" "$o" | grep -E "AC-002 \(006\)|FAILURES"; exit $r
+exit: 0 · commit: 4f3ecd4 · started: 2026-12-28T23:29:33Z · took: 0s
+---
+  ✓ AC-002 (006) the pipeline exception: the keys, the commits, one push per batch

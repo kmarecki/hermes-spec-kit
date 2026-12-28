@@ -1,0 +1,7 @@
+RESULT: PASS
+$ cd spec-kit-mcp-server; d=$(mktemp -d); for t in units workflow skills; do (~/.hermes-venv/bin/python3 test_$t.py > $d/$t 2>&1; echo $? > $d/$t.rc) & done; wait; grep -hE "✗|FAILURES" $d/units $d/workflow $d/skills; for t in units workflow skills; do echo "test_$t.py exit $(cat $d/$t.rc) · $(grep -c "✓" $d/$t) checks passed"; done; ! grep -Lx 0 $d/*.rc | grep .
+exit: 0 · commit: aaee6f5 · started: 2026-12-28T23:05:14Z · took: 27s
+---
+test_units.py exit 0 · 396 checks passed
+test_workflow.py exit 0 · 483 checks passed
+test_skills.py exit 0 · 394 checks passed

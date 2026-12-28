@@ -1,0 +1,5 @@
+RESULT: PASS
+$ cd spec-kit-mcp-server && o=$(~/.hermes-venv/bin/python3 test_units.py); r=$?; printf "%s\n" "$o" | grep -E "AC-005 \(006\)|FAILURES"; exit $r
+exit: 0 · commit: 4f3ecd4 · started: 2026-12-28T23:29:33Z · took: 1s
+---
+  ✓ AC-005 (006) until-pr is leave to push: go on and clear the gate

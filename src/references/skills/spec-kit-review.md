@@ -86,7 +86,8 @@ MECHANICAL  mcp_spec_kit_diff_scan(feature, base=BASE) → evidence/final-diff-s
             ASK, never a finding, never assumed green;
             screenshots: evidence_images external → link, do not commit; regulated → commit
             only what a manual AC cites; ci:<id> for REVIEWED_COMMIT; code unchanged since a green ci:<id> → cite it
-CI RUN      review_run (merge-checklist; default local) — branch pushed (not → ASK); ci → ci_queue
+CI RUN      review_run (merge-checklist; default local) — ci | pr: REVIEWED_COMMIT pushed (not → push
+            it as commits.md § Pushing allows, else ASK); ci → ci_queue
             each pipeline of ci_jobs, ci_status until done · pr → read pr_checks of the DRAFT PR
             implement opened (commits.md; missing → open it as a draft now), nothing queued,
             nothing re-run. Source commit ≠ REVIEWED_COMMIT → not evidence. Per check (ci_jobs

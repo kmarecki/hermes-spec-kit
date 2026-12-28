@@ -53,6 +53,8 @@ in context; open `spec-kit/references/skills/<skill>.md` only for the step you a
 2. mcp_spec_kit_history_guard(feature, phase) → ok · mcp_spec_kit_lint_artifacts → 0 errors
 3. git add <scope>; git commit -m "<message from spec-kit/references/commits.md>"
    Hooks run — never --no-verify.
+4. push only when spec-kit/references/commits.md § Pushing allows it: a push to a branch with an
+   open pull request starts the pipeline
 ```
 When on, `history.md` is the record that survives the squash-merge; a commit without its entry
 is a gap an auditor will find. When off, the change record's timeline is built from git at close.

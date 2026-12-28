@@ -564,6 +564,54 @@ def test_blocked_and_stop_rules_in_the_skills():
     check("AC-006 the workflow skill routes by the server's stop answer", "`stop`" in wf)
 
 
+def test_one_push_while_a_pr_is_open():
+    """Feature 006: when an agent may push is written once, and every step that pushes points at it.
+    The rule is prose, so cells and sentences are compared whole: a word match passes an inverted rule."""
+    print("\n═══ When to push: one rule, every value of always_push ═══")
+    commits = (REFERENCES_DIR / "commits.md").read_text()
+    m = re.search(r"^## Pushing\n(.*?)(?=^## |\Z)", commits, re.M | re.S)
+    body = m.group(1) if m else ""
+    rule = " ".join(body.split())
+    rows = [[c.strip() for c in l.strip("|").split("|")] for l in body.splitlines() if l.startswith("|")]
+    cells = {r[0]: r[1:] for r in rows if len(r) == 3}
+    check("AC-001 (006) the columns: no open pull request, an open one", cells.get("`always_push`") == ["No open pull request on the branch", "An open one"], str(cells))
+    check("AC-001 (006) `true`: after each commit, both columns", cells.get("`true`") == ["push after each commit", "push after each commit — each push starts the pipeline"], str(cells.get("`true`")))
+    check("AC-001 (006) `until-pr`: after each commit, then once with the closing commit",
+          cells.get("`until-pr`") == ["push after each commit", "commit locally, run the checks locally, push once, with the closing commit"], str(cells.get("`until-pr`")))
+    check("AC-001 (006) `false`, an unknown value, no line: the owner's", cells.get("`false`, a value not listed here, or no such line") == ["the push is the owner's — say so and go on", "the push is the owner's — say so and go on"], str(cells))
+    for what, sentence in (
+        ("a draft counts as open, a merged or closed one does not", "A draft counts as open; a merged or closed one does not."),
+        ("not knowing means not pushing", "The command fails or there is none → you do not know → do not push."),
+        ("a branch is asked for, not a known pull request", "Ask by branch, before every push under `until-pr`:"),
+        ("unpushed commits are reported", "Whenever you stop with commits that are not pushed, say so and how many."),
+        ("the push after the closing commit needs the table's leave", "**The closing commit** is the close's (phase 6). Where the table lets you push: push after it, then open the pull request or mark it ready."),
+        ("work after the closing commit is one batch, under until-pr only", "Under `until-pr`, work after the closing commit (a reviewer's comment, a fix without a reopen) is one batch: one push when it is done."),
+    ):
+        check(f"AC-001 (006) {what}", sentence in rule, sentence)
+    check("AC-001 (006) the three host commands list open pull requests by branch; pr_checks, which needs a known one, is not named",
+          all(w in rule for w in ("`gh pr list --head <branch> --state open`", "`az repos pr list --source-branch <branch> --status active`", "`glab mr list --source-branch <branch>`")) and "pr_checks" not in rule)
+    check("AC-002 (006) the pipeline exception: the keys, the commits, one push per batch",
+          "Under `until-pr` with an open pull request, `ci_before_pr: required` or `review_run: ci | pr` allows a push before the closing one for exactly these: "
+          "the head of the implement tail, the fixes of a red run (together), and a reviewed commit that has no run yet. Without those keys there is no such push." in rule)
+    pointers = {
+        "preflight.md": "push only when spec-kit/references/commits.md § Pushing allows it",
+        "skills/spec-kit-implement.md": "PUSH allowed by `always_push` (commits.md § Pushing) → git push; else the push is the owner's",
+        "skills/spec-kit-review.md": "REVIEWED_COMMIT pushed (not → push it as commits.md § Pushing allows, else ASK)",
+        "skills/spec-kit-summarize.md": "Push (commits.md § Pushing; under `until-pr` with a pull request open this is the one push), then THE PR",
+    }
+    for name, sentence in pointers.items():
+        check(f"AC-003 (006) {name} points at the rule", sentence in " ".join((REFERENCES_DIR / name).read_text().split()), sentence)
+    screen = " ".join((SKILLS_DIR / "spec-kit-summarize.md").read_text().split())
+    check("AC-003 (006) the close screen pushes before the pull request", "Push (`spec-kit/references/commits.md` § Pushing), then THE PR" in screen)
+    others = [f"{f.relative_to(SKILLS_DIR.parent)}: {l.strip()}" for d in (SKILLS_DIR, REFERENCES_DIR) for f in sorted(d.rglob("*.md")) if f.name != "commits.md"
+              for l in f.read_text().splitlines() if re.search(r"always_push:\s*(true|false|until-pr)|git push", l) and "§ Pushing" not in l]
+    check("AC-003 (006) no other line of a skill or reference pushes by a rule of its own", not others, str(others))
+    template = (TEMPLATES_DIR / "git-conventions-template.md").read_text()
+    line = next((l for l in template.splitlines() if l.startswith("always_push:")), "")
+    check("AC-004 (006) the template keeps `true` and names the three values", re.match(r"always_push: true\s+# true \| until-pr \| false — ", line) is not None, line)
+    check("AC-004 (006) the template says what a missing line means", "no line: the push is the owner's" in line, line)
+
+
 def test_claude_edition_parity():
     """Generate the Claude Code edition into a temp dir and compare it with the Hermes sources."""
     import subprocess, tempfile
@@ -671,6 +719,7 @@ def main():
         test_profile_keys_in_sync,
         test_skill_pointers_resolve,
         test_blocked_and_stop_rules_in_the_skills,
+        test_one_push_while_a_pr_is_open,
         test_claude_edition_parity,
         test_evidence_capture_in_the_skills,
     ]

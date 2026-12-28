@@ -186,4 +186,5 @@ from ✅ to worse → ASK before recording it; it is always a new dated entry.
 Reached only without a ❌ Not Done gap (*Not Done*). `mcp_spec_kit_update_artifact(close.md)` ·
 `mcp_spec_kit_close_feature` (errors: everything in *Gate*, plus no Architecture Decisions section and a missing change record where `rigor.md` asks for one; a refusal leaves the feature `close-blocked` — fix and call again) · `mcp_spec_kit_lint_artifacts` · ONE commit,
 the close message of `spec-kit/references/commits.md`, after the history entry when on (preflight commit procedure). Report:
-health, tasks, bugs, patches, ADRs, AGENTS.md, change record. Then THE PR — opened now, or the draft marked ready (`commits.md`).
+health, tasks, bugs, patches, ADRs, AGENTS.md, change record. Push (commits.md § Pushing; under
+`until-pr` with a pull request open this is the one push), then THE PR — opened now, or the draft marked ready (`commits.md`).

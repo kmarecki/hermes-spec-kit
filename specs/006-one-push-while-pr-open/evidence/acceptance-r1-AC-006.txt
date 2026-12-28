@@ -1,0 +1,7 @@
+RESULT: PASS
+$ cd spec-kit-mcp-server && o=$(~/.hermes-venv/bin/python3 test_units.py); r=$?; printf "%s\n" "$o" | grep -E "AC-006 \(006\)|FAILURES"; exit $r
+exit: 0 · commit: 4f3ecd4 · started: 2026-12-28T23:29:33Z · took: 1s
+---
+  ✓ AC-006 (006) no always_push line: stop, the push is the owner's
+  ✓ AC-006 (006) always_push: false: stop, the push is the owner's
+  ✓ AC-006 (006) always_push: until_pr: stop, the push is the owner's

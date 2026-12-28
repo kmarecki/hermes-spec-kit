@@ -702,8 +702,12 @@ its skill, or stop, with the reason.
 **The environment and the pipeline**: before the feature's first end-to-end test the agent checks
 `acceptance_e2e_ready` and, if the product is not running, starts it with `run_local` — that key in
 the merge checklist is your permission. With `ci_before_pr: required` the tail pushes the branch
-(`always_push: true`) and reads the pipeline of the head commit, so a red pipeline is met before the
+(when `always_push` allows it) and reads the pipeline of the head commit, so a red pipeline is met before the
 review.
+
+**When the agent pushes** — `always_push` in the git conventions: `true` after each commit · `until-pr` after each commit until a
+pull request is open, then once, with the closing commit, so review and acceptance on local checks do not start the pipeline each
+time (a run the gate or the review itself needs still gets its push) · `false`, or no such line: you push.
 
 **Test-after / TDD bypass**: with Principle 1 = C (or TDD bypassed) the code comes first and
 there is no RED file; the failing run can still be taken by revert.

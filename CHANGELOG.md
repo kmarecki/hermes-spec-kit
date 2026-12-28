@@ -8,6 +8,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — `always_push: until-pr`: one push while a pull request is open
+- Without an open pull request the agent pushes after each commit; with one (a draft counts) it commits locally and pushes
+  once, with the closing commit. A pipeline run the gate or the review needs still gets its push. `true` stays the default.
+- `references/commits.md` § Pushing is the one place that says when to push; the commit procedure, the implement tail, the
+  review's pipeline step and the close point at it. The server's stop rule reads `until-pr` as leave to push.
+- Written down, not changed: without an `always_push` line the push is the owner's, as the implement tail and the server
+  already read it; the template's "absent → the defaults shown" does not apply to this key.
+
 ### Added — owner waivers: one lint rule lifted for one feature, never silently
 - **A `waiver` kind in `decisions.md`.** Taken `rule: <id>[ · <subject>]`, Source `user (<date>): "<quoted words>"`.
   The rule's errors in that feature become warnings "waived by D-### (user: …)" — at every rigor, so a rule that cannot

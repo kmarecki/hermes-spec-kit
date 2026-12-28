@@ -1,0 +1,10 @@
+RESULT: PASS
+$ cd spec-kit-mcp-server && o=$(~/.hermes-venv/bin/python3 test_skills.py); r=$?; printf "%s\n" "$o" | grep -E "AC-003 \(006\)|FAILURES"; exit $r
+exit: 0 · commit: 4f3ecd4 · started: 2026-12-28T23:29:33Z · took: 0s
+---
+  ✓ AC-003 (006) preflight.md points at the rule
+  ✓ AC-003 (006) skills/spec-kit-implement.md points at the rule
+  ✓ AC-003 (006) skills/spec-kit-review.md points at the rule
+  ✓ AC-003 (006) skills/spec-kit-summarize.md points at the rule
+  ✓ AC-003 (006) the close screen pushes before the pull request
+  ✓ AC-003 (006) no other line of a skill or reference pushes by a rule of its own

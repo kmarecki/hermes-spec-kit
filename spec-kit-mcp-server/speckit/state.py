@@ -187,8 +187,8 @@ def _stop_answer(state):
     if ok:
         return go("the close", "spec-kit-summarize")
     problems = _gate_problems(fd)[0]
-    if problems and all(p.startswith("ci_before_pr") for p in problems) and _conventions().get("always_push", "").lower() != "true":
-        return halt(f"the close gate needs a pipeline run and the push is the owner's (always_push is not true) — {problems[0]}")
+    if problems and all(p.startswith("ci_before_pr") for p in problems) and _conventions().get("always_push", "").lower() not in ("true", "until-pr"):
+        return halt(f"the close gate needs a pipeline run and the push is the owner's (always_push gives no leave) — {problems[0]}")
     return go(f"clear the close gate — {reason}", "spec-kit-summarize")
 
 

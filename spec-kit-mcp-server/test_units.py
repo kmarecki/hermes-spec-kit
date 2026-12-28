@@ -425,6 +425,12 @@ def test_blocked_and_stop():
     check("AC-005 the gate shut only by the pipeline, no leave to push: stop", a and a["stop"] is True and "push" in a["why"], str(a))
     a, _ = stop({**ci, "specs/git-conventions.md": "ci_before_pr: required\nalways_push: true\n"})
     check("AC-005 … with always_push: go on and clear the gate", a and a["stop"] is False and "ci_before_pr" in a["next"], str(a))
+    a, _ = stop({**ci, "specs/git-conventions.md": "ci_before_pr: required\nalways_push: until-pr   # one push while a PR is open\n"})
+    check("AC-005 (006) until-pr is leave to push: go on and clear the gate", a and a["stop"] is False and "ci_before_pr" in a["next"], str(a))
+    for line in ("", "always_push: false\n", "always_push: until_pr\n"):
+        a, _ = stop({**ci, "specs/git-conventions.md": "ci_before_pr: required\n" + line})
+        check(f"AC-006 (006) {line.strip() or 'no always_push line'}: stop, the push is the owner's",
+              a and a["stop"] is True and "the push is the owner's" in a["why"] and "gives no leave" in a["why"], str(a))
     with project({**after, "specs/f/review-final.md": rnd.format("READY"), "specs/f/acceptance.md": acc + quoted, "specs/f/close.md": "# Close\n\n## Architecture Decisions\nnone\n"}):
         check("AC-005 a closed feature has no answer", state._stop_answer(state._derive("f")) is None)
 

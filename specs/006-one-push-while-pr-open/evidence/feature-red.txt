@@ -1,0 +1,31 @@
+RESULT: FAIL
+$ cd spec-kit-mcp-server && for t in skills units; do ~/.hermes-venv/bin/python3 test_$t.py; done | grep -E "\(006\)|FAILURES|FAILED|passed"; exit 1
+exit: 1 · commit: 0292c19 + 2 uncommitted paths · started: 2026-12-28T22:58:14Z · took: 2s
+---
+  ✗ AC-001 (006) a row for `true`: after each commit  
+  ✗ AC-001 (006) a row for `until-pr`: after each commit, then once with the closing commit  
+  ✗ AC-001 (006) any other value, or none: the push is the owner's  
+  ✗ AC-001 (006) a draft counts as open, and so does not knowing  
+  ✗ AC-001 (006) how to find out: the project's command or the host's  
+  ✗ AC-002 (006) the pipeline exception names the keys that need it and its limit  
+  ✗ AC-003 (006) preflight.md points at the rule  
+  ✗ AC-003 (006) skills/spec-kit-implement.md points at the rule  
+  ✗ AC-003 (006) skills/spec-kit-review.md points at the rule  
+  ✗ AC-003 (006) skills/spec-kit-summarize.md points at the rule  
+  ✗ AC-003 (006) no other skill or reference restates a value  ['references/skills/spec-kit-implement.md']
+  ✗ AC-004 (006) the template keeps `true` and names the three values  always_push: true
+  FAILURES: 12 check(s) failed
+  ✓ AC-005 the review passed, no round yet: go on with the acceptance round
+  ✗ AC-005 (006) until-pr is leave to push: go on and clear the gate  {'stop': True, 'why': "the close gate needs a pipeline run and the push is the owner's (always_push is not true) — ci_before_pr: required — neither the latest final-review round nor the latest acceptance round cites a ci:<run> for the reviewed commit; the pipeline passes on the branch before the PR is opened", 'waiting': []}
+  ✗ AC-006 (006) no always_push line: stop, the push is the owner's  {'stop': True, 'why': "the close gate needs a pipeline run and the push is the owner's (always_push is not true) — ci_before_pr: required — neither the latest final-review round nor the latest acceptance round cites a ci:<run> for the reviewed commit; the pipeline passes on the branch before the PR is opened", 'waiting': []}
+  ✗ AC-006 (006) always_push: false: stop, the push is the owner's  {'stop': True, 'why': "the close gate needs a pipeline run and the push is the owner's (always_push is not true) — ci_before_pr: required — neither the latest final-review round nor the latest acceptance round cites a ci:<run> for the reviewed commit; the pipeline passes on the branch before the PR is opened", 'waiting': []}
+  ✗ AC-006 (006) always_push: until_pr: stop, the push is the owner's  {'stop': True, 'why': "the close gate needs a pipeline run and the push is the owner's (always_push is not true) — ci_before_pr: required — neither the latest final-review round nor the latest acceptance round cites a ci:<run> for the reviewed commit; the pipeline passes on the branch before the PR is opened", 'waiting': []}
+  ✓ BF-001 a waiver for tasks leaves its record-integrity finding an error (passed in the failing run)
+═══ existing projects: real spellings are read, a passed close stays closed ═══
+  ✓ acceptance rows: a passed row that mentions 'deferred' is settled; a bold id is read; any quote style confirms
+  ✓ a passed run opens it
+  ✓ only the full line close_feature hands out is a stamp: '- Gate: passed'
+  ✓ only the full line close_feature hands out is a stamp: '**Gate**: passed by me'
+  ✓ only the full line close_feature hands out is a stamp: '- Gate: passed? no'
+  ✓ a close refused for a FAILED check is close-blocked (a failed file proves the check was there)
+  FAILURES: 4 check(s) failed
