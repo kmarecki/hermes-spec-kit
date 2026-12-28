@@ -1,0 +1,31 @@
+RESULT: PASS
+$ cd spec-kit-mcp-server; d=$(mktemp -d); for t in units workflow skills; do (~/.hermes-venv/bin/python3 test_$t.py > $d/$t 2>&1; echo $? > $d/$t.rc) & done; wait; grep -hE "\(006\)|✗|FAILURES" $d/units $d/workflow $d/skills; for t in units workflow skills; do echo "test_$t.py exit $(cat $d/$t.rc) · $(grep -c "✓" $d/$t) checks passed"; done; ! grep -Lx 0 $d/*.rc | grep .
+exit: 0 · commit: f57f2bc + 2 uncommitted paths · started: 2026-12-28T23:28:57Z · took: 22s
+---
+  ✓ AC-005 (006) until-pr is leave to push: go on and clear the gate
+  ✓ AC-006 (006) no always_push line: stop, the push is the owner's
+  ✓ AC-006 (006) always_push: false: stop, the push is the owner's
+  ✓ AC-006 (006) always_push: until_pr: stop, the push is the owner's
+  ✓ AC-001 (006) the columns: no open pull request, an open one
+  ✓ AC-001 (006) `true`: after each commit, both columns
+  ✓ AC-001 (006) `until-pr`: after each commit, then once with the closing commit
+  ✓ AC-001 (006) `false`, an unknown value, no line: the owner's
+  ✓ AC-001 (006) a draft counts as open, a merged or closed one does not
+  ✓ AC-001 (006) not knowing means not pushing
+  ✓ AC-001 (006) a branch is asked for, not a known pull request
+  ✓ AC-001 (006) unpushed commits are reported
+  ✓ AC-001 (006) the push after the closing commit needs the table's leave
+  ✓ AC-001 (006) work after the closing commit is one batch, under until-pr only
+  ✓ AC-001 (006) the three host commands list open pull requests by branch; pr_checks, which needs a known one, is not named
+  ✓ AC-002 (006) the pipeline exception: the keys, the commits, one push per batch
+  ✓ AC-003 (006) preflight.md points at the rule
+  ✓ AC-003 (006) skills/spec-kit-implement.md points at the rule
+  ✓ AC-003 (006) skills/spec-kit-review.md points at the rule
+  ✓ AC-003 (006) skills/spec-kit-summarize.md points at the rule
+  ✓ AC-003 (006) the close screen pushes before the pull request
+  ✓ AC-003 (006) no other line of a skill or reference pushes by a rule of its own
+  ✓ AC-004 (006) the template keeps `true` and names the three values
+  ✓ AC-004 (006) the template says what a missing line means
+test_units.py exit 0 · 396 checks passed
+test_workflow.py exit 0 · 483 checks passed
+test_skills.py exit 0 · 395 checks passed

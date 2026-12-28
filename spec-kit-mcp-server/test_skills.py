@@ -584,7 +584,8 @@ def test_one_push_while_a_pr_is_open():
         ("not knowing means not pushing", "The command fails or there is none → you do not know → do not push."),
         ("a branch is asked for, not a known pull request", "Ask by branch, before every push under `until-pr`:"),
         ("unpushed commits are reported", "Whenever you stop with commits that are not pushed, say so and how many."),
-        ("a commit after the closing one", "Work after the closing commit (a reviewer's comment, a fix without a reopen) is one batch: one push when it is done."),
+        ("the push after the closing commit needs the table's leave", "**The closing commit** is the close's (phase 6). Where the table lets you push: push after it, then open the pull request or mark it ready."),
+        ("work after the closing commit is one batch, under until-pr only", "Under `until-pr`, work after the closing commit (a reviewer's comment, a fix without a reopen) is one batch: one push when it is done."),
     ):
         check(f"AC-001 (006) {what}", sentence in rule, sentence)
     check("AC-001 (006) the three host commands list open pull requests by branch; pr_checks, which needs a known one, is not named",

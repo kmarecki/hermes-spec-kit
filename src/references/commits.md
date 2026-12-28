@@ -53,8 +53,9 @@ request starts the pipeline, so the value decides how often it runs.
 - **A pipeline run the workflow needs.** Under `until-pr` with an open pull request, `ci_before_pr: required` or
   `review_run: ci | pr` allows a push before the closing one for exactly these: the head of the implement tail, the fixes of
   a red run (together), and a reviewed commit that has no run yet. Without those keys there is no such push.
-- **The closing commit** is the close's (phase 6); after it push, then open the pull request or mark it ready. Work after
-  the closing commit (a reviewer's comment, a fix without a reopen) is one batch: one push when it is done.
+- **The closing commit** is the close's (phase 6). Where the table lets you push: push after it, then open the pull request
+  or mark it ready. Under `until-pr`, work after the closing commit (a reviewer's comment, a fix without a reopen) is one
+  batch: one push when it is done.
 - Whenever you stop with commits that are not pushed, say so and how many.
 
 ## Rules

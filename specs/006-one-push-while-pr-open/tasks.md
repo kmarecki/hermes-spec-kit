@@ -18,6 +18,7 @@
 - [X] BF-001 [TEST] fix Q3 — whole cells and sentences are compared — spec-kit-mcp-server/test_skills.py
 - [X] BF-002 fix Q1, Q4, Q6 — ask by branch; unpushed work is reported; which commits may be pushed for a run — src/references/commits.md
 - [X] BF-003 fix Q2, Q5 — a missing line is the owner's push, in the template and the changelog; the close screen pushes before the pull request — src/templates/git-conventions-template.md, src/skills/spec-kit-summarize.md, user-guide.md, CHANGELOG.md
+- [X] BF-004 [TEST] fix Q7 — the closing-commit bullet is limited to the values that let the agent push — src/references/commits.md, spec-kit-mcp-server/test_skills.py
 
 ## Dependencies & Execution Order
 

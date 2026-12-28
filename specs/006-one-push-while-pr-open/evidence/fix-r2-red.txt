@@ -1,0 +1,7 @@
+RESULT: FAIL
+$ cd spec-kit-mcp-server && ~/.hermes-venv/bin/python3 test_skills.py | grep -E "✗|FAILURES"; exit 1
+exit: 1 · commit: f57f2bc + 1 uncommitted path · started: 2026-12-28T23:28:57Z · took: 0s
+---
+  ✗ AC-001 (006) the push after the closing commit needs the table's leave  **The closing commit** is the close's (phase 6). Where the table lets you push: push after it, then open the pull request or mark it ready.
+  ✗ AC-001 (006) work after the closing commit is one batch, under until-pr only  Under `until-pr`, work after the closing commit (a reviewer's comment, a fix without a reopen) is one batch: one push when it is done.
+  FAILURES: 2 check(s) failed
